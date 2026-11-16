@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/traversee/partage.jpg?v=2027-02-26",
+        url: "/traversee/partage.jpg?v=2027-02-19",
         width: 1200,
         height: 630,
         alt: "La Traversée — Une journée pour voir plus grand. Une nuit pour fêter 10 ans.",
