@@ -155,6 +155,8 @@ export interface NewsItem {
   extrait: string;
   corps: string;
   images: string[];
+  /** Vidéo jointe à une publication (nom du fichier, lu par /api/videos) */
+  video?: string | null;
   public: boolean;
   auteur?: {
     membreId: string;

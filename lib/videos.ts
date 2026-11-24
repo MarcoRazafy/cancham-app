@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import {
   appendFile,
+  copyFile,
   mkdir,
   open,
   readdir,
@@ -14,6 +15,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { dossierStockage } from "@/lib/stockage";
+import { envoiEnAttente } from "@/lib/televersements";
 import {
   estNomVideo,
   formatVideo,
@@ -247,4 +249,68 @@ export function cheminVideo(fichier: string): string | null {
 export async function supprimerVideo(fichier: string | null | undefined) {
   const chemin = fichier ? cheminVideo(fichier) : null;
   if (chemin) await rm(chemin, { force: true });
+}
+
+// Vidéo d’une publication du fil : reçue par /api/televersements (jeton) ou jointe au formulaire,
+// vérifiée (format et début du fichier), puis rangée avec les autres vidéos. Renvoie son nom.
+export async function enregistrerVideoPublication(
+  entree: FormDataEntryValue | null,
+): Promise<string | null> {
+  const formatRefuse = () =>
+    new VideoRefusee("La vidéo doit être au format MP4, WebM ou MOV.", 415);
+  const illisible = () =>
+    new VideoRefusee(
+      "Ce fichier n’est pas une vidéo lisible. Exportez-la en MP4, puis réessayez.",
+      415,
+    );
+  const nomFinal = (format: FormatVideo) =>
+    nomVideo("actualite", randomBytes(8).toString("hex"), format);
+
+  if (entree instanceof File) {
+    if (!entree.size) return null;
+    const format = formatVideo(entree.name);
+    if (!format) throw formatRefuse();
+    const octets = new Uint8Array(await entree.arrayBuffer());
+    if (!signatureVideo(octets.subarray(0, 12), format)) throw illisible();
+    await mkdir(DOSSIER, { recursive: true });
+    const fichier = nomFinal(format);
+    await writeFile(path.join(DOSSIER, fichier), octets);
+    return fichier;
+  }
+
+  if (typeof entree !== "string" || !entree.trim()) return null;
+  const envoi = await envoiEnAttente(entree);
+  if (!envoi) {
+    throw new VideoRefusee(
+      "La vidéo n’est plus disponible : choisissez-la de nouveau.",
+      410,
+    );
+  }
+  const format = formatVideo(envoi.nom);
+  if (!format) {
+    await envoi.oublier();
+    throw formatRefuse();
+  }
+  const debut = Buffer.alloc(12);
+  const ouvert = await open(envoi.chemin, "r");
+  try {
+    await ouvert.read(debut, 0, 12, 0);
+  } finally {
+    await ouvert.close();
+  }
+  if (!signatureVideo(debut, format)) {
+    await envoi.oublier();
+    throw illisible();
+  }
+  await mkdir(DOSSIER, { recursive: true });
+  const fichier = nomFinal(format);
+  const destination = path.join(DOSSIER, fichier);
+  try {
+    await rename(envoi.chemin, destination);
+  } catch {
+    // Dossiers sur deux disques différents : on copie, puis l’envoi est effacé
+    await copyFile(envoi.chemin, destination);
+  }
+  await envoi.oublier();
+  return fichier;
 }

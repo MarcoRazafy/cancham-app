@@ -386,6 +386,8 @@ model News {
   mediaType     MediaType
   mediaTheme    MediaTheme
   images        String[]   @default([])
+  // Vidéo jointe à une publication (fichier du dossier « videos », lu par /api/videos)
+  video         String?
   mediaDuration String?
 
   createdAt DateTime @default(now())

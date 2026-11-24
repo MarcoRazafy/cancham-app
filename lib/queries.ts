@@ -367,6 +367,7 @@ function versNews(n: NewsRow, userId?: string): NewsItem {
     corps: n.corps,
     public: n.public,
     images: n.images,
+    video: n.video,
     auteur: n.member
       ? {
           membreId: n.member.id,
@@ -409,6 +410,7 @@ export interface ActualitePublique {
   extrait: string;
   corps: string;
   images: string[];
+  video: string | null;
   auteur: string | null;
   libre: boolean;
 }
@@ -421,6 +423,7 @@ function versActualitePublique(n: {
   extrait: string;
   corps: string;
   images: string[];
+  video: string | null;
   libre: boolean;
   member: { nom: string } | null;
 }): ActualitePublique {
@@ -432,6 +435,7 @@ function versActualitePublique(n: {
     extrait: n.extrait,
     corps: n.corps,
     images: n.images,
+    video: n.video,
     auteur: n.member?.nom ?? null,
     libre: n.libre,
   };
@@ -445,6 +449,7 @@ const CHAMPS_ACTUALITE_PUBLIQUE = {
   extrait: true,
   corps: true,
   images: true,
+  video: true,
   libre: true,
   member: { select: { nom: true } },
 } as const;

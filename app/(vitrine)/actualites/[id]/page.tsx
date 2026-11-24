@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Agrandir } from "@/components/Agrandir";
 import { CarteActualite } from "@/components/public/CarteActualite";
+import { VideoPublication } from "@/components/domain";
 import { CarteOffre } from "@/components/public/CarteOffre";
 import { PhotoNaturelle } from "@/components/PhotoNaturelle";
 import { TexteLie } from "@/components/TexteLie";
@@ -81,7 +82,7 @@ export default async function ActualitePubliquePage({
             <h1
               className={`${TITRE_GRAS} text-[clamp(28px,4vw,42px)] m-0 mt-2.5`}
             >
-              {a.libre ? (a.auteur ?? "Publication d’un membre") : a.titre}
+              {a.libre ? (a.auteur ?? "CanCham Madagascar") : a.titre}
             </h1>
             {a.libre ? null : (
               <p className="m-0 mt-4 text-[17px] leading-relaxed text-ink">
@@ -89,6 +90,10 @@ export default async function ActualitePubliquePage({
                 {a.extrait}
               </p>
             )}
+
+            {a.video ? (
+              <VideoPublication fichier={a.video} className="mt-7" />
+            ) : null}
 
             {couverture ? (
               <Agrandir

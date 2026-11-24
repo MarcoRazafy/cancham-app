@@ -55,6 +55,11 @@ import { minutes, tentative } from "@/lib/limite";
 import { notifierEquipe, notifierTousLesMembres } from "@/lib/push";
 import { isAccessLocked } from "@/lib/membership";
 import {
+  VideoRefusee,
+  enregistrerVideoPublication,
+  supprimerVideo,
+} from "@/lib/videos";
+import {
   extraitDePublication,
   LONGUEUR_PUBLICATION,
   PHOTOS_PAR_PUBLICATION,
@@ -371,19 +376,37 @@ export async function publierActualiteEquipe(
   const avecPhotos = formData
     .getAll("images")
     .some((v) => (typeof v === "string" ? v.trim() !== "" : v.size > 0));
-  if (!corps && !avecPhotos) {
-    return refus("Écrivez quelques mots, ou ajoutez une photo.");
+  const entreeVideo = formData.get("video");
+  const avecVideo =
+    typeof entreeVideo === "string"
+      ? entreeVideo.trim() !== ""
+      : Boolean(entreeVideo?.size);
+  if (!corps && !avecPhotos && !avecVideo) {
+    return refus("Écrivez quelques mots, ou ajoutez une photo ou une vidéo.");
+  }
+
+  // La vidéo d’abord : si elle est refusée, aucune photo n’est enregistrée pour rien
+  let video: string | null;
+  try {
+    video = await enregistrerVideoPublication(entreeVideo);
+  } catch (e) {
+    if (e instanceof VideoRefusee) return refus(e.message, true);
+    throw e;
   }
 
   let images: string[];
   try {
     images = await lirePhotos(formData, []);
   } catch (e) {
+    await supprimerVideo(video);
     if (e instanceof PhotosRefusees) return refus(e.message, true);
     throw e;
   }
-  if (!corps && !images.length) {
-    return refus("Écrivez quelques mots, ou ajoutez une photo.", true);
+  if (!corps && !images.length && !video) {
+    return refus(
+      "Écrivez quelques mots, ou ajoutez une photo ou une vidéo.",
+      true,
+    );
   }
 
   const n = await prisma.news.create({
@@ -394,9 +417,10 @@ export async function publierActualiteEquipe(
       cat: "vie_de_la_chambre",
       date: jourBase(),
       images,
+      video,
       public: texte(formData, "diffusion") === "public",
       libre: true,
-      mediaType: "image",
+      mediaType: video ? "video" : "image",
       mediaTheme: Math.random() > 0.5 ? "navy" : "green",
     },
   });
@@ -530,7 +554,11 @@ export async function deleteNews(formData: FormData) {
   const id = texte(formData, "newsId");
   const n = await prisma.news.findUnique({
     where: { id },
-    select: { titre: true, _count: { select: { commentaires: true } } },
+    select: {
+      titre: true,
+      video: true,
+      _count: { select: { commentaires: true } },
+    },
   });
   if (!n) redirectWithErreur("/admin/actualites", "Actualité introuvable.");
 
@@ -541,6 +569,7 @@ export async function deleteNews(formData: FormData) {
     `« ${n.titre} » et ses ${n._count.commentaires} commentaire${n._count.commentaires > 1 ? "s" : ""}.`,
   );
   await prisma.news.delete({ where: { id } });
+  await supprimerVideo(n.video);
   revalideTout();
   redirectWithFlash("/admin/actualites", "Actualité supprimée");
 }

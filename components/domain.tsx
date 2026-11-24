@@ -603,6 +603,25 @@ export function MediaBanner({
   );
 }
 
+// Vidéo d’une publication : lue sur place, comme sur Facebook (le son ne démarre qu’au clic)
+export function VideoPublication({
+  fichier,
+  className = "",
+}: {
+  fichier: string;
+  className?: string;
+}) {
+  return (
+    <video
+      src={`/api/videos/${encodeURIComponent(fichier)}`}
+      controls
+      playsInline
+      preload="metadata"
+      className={`block w-full max-h-[560px] rounded-[var(--radius-m)] border border-line bg-black ${className}`}
+    />
+  );
+}
+
 export function MosaiquePhotos({
   images,
   alt,
@@ -738,9 +757,12 @@ export function NewsFeedItem({
           <TexteLie texte={news.extrait} />
         </div>
       )}
+      {news.video ? (
+        <VideoPublication fichier={news.video} className="mt-3" />
+      ) : null}
       {news.images.length ? (
         <MosaiquePhotos images={news.images} alt={news.titre} href={href} />
-      ) : news.libre ? null : (
+      ) : news.libre || news.video ? null : (
         <MediaBanner media={news.media} />
       )}
       <div className="flex items-center justify-between gap-3 flex-wrap mt-3 pt-3 border-t border-line">

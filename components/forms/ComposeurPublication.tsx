@@ -17,6 +17,7 @@ import {
   Pencil,
   Trash2,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { Modal } from "@/components/Modal";
@@ -35,6 +36,7 @@ import {
   supprimerMaPublication,
 } from "@/lib/actions/content";
 import { PLAFOND_FICHIER, PLAFOND_FICHIER_MO } from "@/lib/plafonds";
+import { ACCEPT_VIDEO, formatVideo } from "@/lib/video-presentation";
 import {
   LONGUEUR_PUBLICATION,
   PHOTOS_PAR_PUBLICATION,
@@ -89,7 +91,18 @@ export function ComposeurPublication({
   const [avis, setAvis] = useState<string | null>(null);
   const zone = useRef<HTMLTextAreaElement>(null);
   const choix = useRef<HTMLInputElement>(null);
-  const versPhotos = useRef(false);
+  const choixVideo = useRef<HTMLInputElement>(null);
+  const versPhotos = useRef<false | "photo" | "video">(false);
+  // Une vidéo par publication (équipe) : envoyée dès qu’elle est choisie, comme les photos
+  const [video, setVideo] = useState<{ fichier: File; apercu: string } | null>(
+    null,
+  );
+  const fichiersVideo = useMemo(() => (video ? [video.fichier] : []), [video]);
+  const { etats: etatsVideo, jetons: jetonsVideo } = useEnvois(fichiersVideo);
+  const envoiVideo = etatsVideo[0] ?? null;
+  const videoEnRoute = Boolean(
+    video && !jetonsVideo && envoiVideo && !envoiVideo.erreur,
+  );
   const rang = useRef(0);
   const [caduque, setCaduque] = useState<EtatPublication | null>(null);
 
@@ -119,6 +132,10 @@ export function ComposeurPublication({
         formData.delete("images");
         fichiers.forEach((f) => formData.append("images", f));
       }
+      if (video && !jetonsVideo) {
+        formData.delete("video");
+        formData.append("video", video.fichier);
+      }
       let r: EtatPublication;
       try {
         r = await (
@@ -145,10 +162,12 @@ export function ComposeurPublication({
         } else {
           setTexte("");
           viderNouvelles();
+          retirerVideo();
           annoncer("Publication partagée dans le fil");
         }
       } else if (r.etape === "erreur" && r.photosPerdues) {
         viderNouvelles();
+        retirerVideo();
       }
       return r;
     },
@@ -159,16 +178,50 @@ export function ComposeurPublication({
     if (!ouvert) return;
     ajuster(zone.current);
     if (versPhotos.current) {
+      const voulu = versPhotos.current;
       versPhotos.current = false;
-      choix.current?.click();
+      (voulu === "video" ? choixVideo : choix).current?.click();
     } else {
       zone.current?.focus();
     }
   }, [ouvert]);
 
+  function retirerVideo() {
+    setVideo((v) => {
+      if (v) URL.revokeObjectURL(v.apercu);
+      return null;
+    });
+  }
+
   const ajouter = (liste: FileList | null) => {
     if (!liste?.length) return;
-    const images = Array.from(liste).filter((f) => f.type.startsWith("image/"));
+    const tous = Array.from(liste);
+    const videos = equipe
+      ? tous.filter(
+          (f) => f.type.startsWith("video/") || formatVideo(f.name) !== null,
+        )
+      : [];
+    if (videos.length) {
+      const v = videos[0];
+      if (!formatVideo(v.name)) {
+        setAvis("La vidéo doit être au format MP4, WebM ou MOV.");
+      } else if (v.size > PLAFOND_FICHIER) {
+        setAvis(
+          `La vidéo dépasse ${PLAFOND_FICHIER_MO} Mo : raccourcissez-la ou compressez-la.`,
+        );
+      } else {
+        retirerVideo();
+        setVideo({ fichier: v, apercu: URL.createObjectURL(v) });
+        setAvis(
+          videos.length > 1 || video
+            ? "Une seule vidéo par publication : la dernière choisie est gardée."
+            : null,
+        );
+      }
+      setCaduque(etat);
+      if (tous.length === videos.length) return;
+    }
+    const images = tous.filter((f) => f.type.startsWith("image/"));
     const place = PHOTOS_PAR_PUBLICATION - photos.length;
     setAvis(
       images.length > place
@@ -196,8 +249,8 @@ export function ComposeurPublication({
   };
 
   const tropLourd = poids > PLAFOND_FICHIER;
-  const vide = !texte.trim() && !photos.length;
-  const bloque = vide || tropLourd || envoi;
+  const vide = !texte.trim() && !photos.length && !video;
+  const bloque = vide || tropLourd || envoi || videoEnRoute;
   const erreur =
     etat.etape === "erreur" && etat !== caduque
       ? etat.photosPerdues
@@ -239,19 +292,41 @@ export function ComposeurPublication({
           >
             <span className="line-clamp-2">{texte.trim() || invite}</span>
           </button>
+          {equipe ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label="Publier une vidéo"
+              title="Publier une vidéo"
+              onClick={() => {
+                versPhotos.current = "video";
+                setOuvert(true);
+              }}
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            >
+              <Video size={20} className="text-bad" aria-hidden />
+              <span className="hidden sm:inline">Vidéo</span>
+            </button>
+          ) : null}
           <button
             type="button"
             aria-haspopup="dialog"
-            aria-label="Publier des photos"
-            title="Publier des photos"
+            aria-label={
+              equipe ? "Publier des photos ou une vidéo" : "Publier des photos"
+            }
+            title={
+              equipe ? "Publier des photos ou une vidéo" : "Publier des photos"
+            }
             onClick={() => {
-              versPhotos.current = true;
+              versPhotos.current = "photo";
               setOuvert(true);
             }}
             className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink"
           >
             <Images size={19} className="text-success-strong" aria-hidden />
-            <span className="hidden sm:inline">Photo</span>
+            <span className="hidden sm:inline">
+              {equipe ? "Photo/vidéo" : "Photo"}
+            </span>
           </button>
         </div>
       )}
@@ -342,6 +417,32 @@ export function ComposeurPublication({
               </span>
             ) : null}
 
+            {video ? (
+              <div className="relative overflow-hidden rounded-[var(--radius-s)] border border-line bg-black">
+                <video
+                  src={video.apercu}
+                  controls
+                  playsInline
+                  muted
+                  preload="metadata"
+                  className="block max-h-[300px] w-full"
+                />
+                {envoiVideo && !envoiVideo.masque ? (
+                  <VoileEnvoi envoi={envoiVideo} />
+                ) : null}
+                <button
+                  type="button"
+                  onClick={retirerVideo}
+                  aria-label="Retirer la vidéo"
+                  title="Retirer la vidéo"
+                  className="absolute right-1.5 top-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-0 bg-[#0f1d2c]/75 text-white hover:bg-[#0f1d2c]"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ) : null}
+            <JetonsEnvoyes name="video" jetons={jetonsVideo} />
+
             {photos.length ? (
               <div className="grid grid-cols-3 gap-2">
                 {photos.map((p, i) => {
@@ -382,30 +483,59 @@ export function ComposeurPublication({
               <span className="text-[13.2px] font-semibold">
                 Ajouter à votre publication
               </span>
-              {photos.length < PHOTOS_PAR_PUBLICATION ? (
-                <label
-                  title="Ajouter des photos"
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-success-strong transition-colors hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent"
-                >
-                  <Images size={21} aria-hidden />
-                  <span className="sr-only">Ajouter des photos</span>
-                  <input
-                    ref={choix}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="sr-only"
-                    onChange={(e) => {
-                      ajouter(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              ) : (
-                <span className="text-[12px] tabular-nums text-faint">
-                  {photos.length} / {PHOTOS_PAR_PUBLICATION} photos
-                </span>
-              )}
+              <span className="flex items-center gap-1">
+                {equipe ? (
+                  <label
+                    title="Ajouter une vidéo"
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-bad transition-colors hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent"
+                  >
+                    <Video size={22} aria-hidden />
+                    <span className="sr-only">Ajouter une vidéo</span>
+                    <input
+                      ref={choixVideo}
+                      type="file"
+                      accept={ACCEPT_VIDEO}
+                      className="sr-only"
+                      onChange={(e) => {
+                        ajouter(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                ) : null}
+                {photos.length < PHOTOS_PAR_PUBLICATION ? (
+                  <label
+                    title={
+                      equipe
+                        ? "Ajouter des photos ou une vidéo"
+                        : "Ajouter des photos"
+                    }
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-success-strong transition-colors hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent"
+                  >
+                    <Images size={21} aria-hidden />
+                    <span className="sr-only">
+                      {equipe
+                        ? "Ajouter des photos ou une vidéo"
+                        : "Ajouter des photos"}
+                    </span>
+                    <input
+                      ref={choix}
+                      type="file"
+                      accept={equipe ? `image/*,${ACCEPT_VIDEO}` : "image/*"}
+                      multiple
+                      className="sr-only"
+                      onChange={(e) => {
+                        ajouter(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                ) : (
+                  <span className="text-[12px] tabular-nums text-faint">
+                    {photos.length} / {PHOTOS_PAR_PUBLICATION} photos
+                  </span>
+                )}
+              </span>
             </div>
 
             {message ? (
@@ -427,6 +557,20 @@ export function ComposeurPublication({
                 <>
                   <LoaderCircle size={15} className="animate-spin" />{" "}
                   {publication ? "Enregistrement…" : "Publication…"}
+                </>
+              ) : videoEnRoute && envoiVideo ? (
+                <>
+                  <LoaderCircle size={15} className="animate-spin" /> Envoi de
+                  la vidéo…{" "}
+                  {envoiVideo.taille
+                    ? Math.min(
+                        99,
+                        Math.round(
+                          (envoiVideo.envoye / envoiVideo.taille) * 100,
+                        ),
+                      )
+                    : 0}{" "}
+                  %
                 </>
               ) : publication ? (
                 "Enregistrer"

@@ -5,6 +5,7 @@ import {
   MediaBanner,
   OfferCard,
   SignaturePublication,
+  VideoPublication,
 } from "@/components/domain";
 import {
   ComposeurPublication,
@@ -105,6 +106,9 @@ export async function ArticlePage({ space, id }: { space: Space; id: string }) {
                   <TexteLie texte={n.corps} />
                 </p>
               ) : null}
+              {n.video ? (
+                <VideoPublication fichier={n.video} className="mt-4" />
+              ) : null}
               {n.images.length ? (
                 <div className="mt-4">
                   <GaleriePhotos images={n.images} alt={n.titre} />
@@ -122,9 +126,12 @@ export async function ArticlePage({ space, id }: { space: Space; id: string }) {
                   : ""}
               </div>
 
+              {n.video ? (
+                <VideoPublication fichier={n.video} className="mb-4" />
+              ) : null}
               {n.images.length ? (
                 <GaleriePhotos images={n.images} alt={n.titre} />
-              ) : (
+              ) : n.video ? null : (
                 <MediaBanner media={n.media} lg />
               )}
 

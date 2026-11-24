@@ -23,6 +23,36 @@ export async function GET(
   const chemin = cheminVideo(fichier);
   if (!chemin) return new Response("Vidéo introuvable.", { status: 404 });
 
+  // Vidéo d’une publication du fil : publique si la publication l’est, sinon réservée à l’équipe et aux membres
+  const publication = await prisma.news.findFirst({
+    where: { video: fichier },
+    select: { public: true },
+  });
+  if (publication) {
+    if (!publication.public) {
+      const lecteur = await utilisateurConnecte();
+      if (!lecteur || (lecteur.role !== "admin" && lecteur.role !== "membre")) {
+        return new Response("Connexion requise.", { status: 401 });
+      }
+    }
+    try {
+      return await servirFichier(
+        requete,
+        chemin,
+        {
+          ...ENTETES,
+          "Cache-Control": publication.public
+            ? "public, max-age=3600"
+            : ENTETES["Cache-Control"],
+          "Content-Type": typeVideo(fichier),
+        },
+        MORCEAU,
+      );
+    } catch {
+      return new Response("Vidéo introuvable.", { status: 404 });
+    }
+  }
+
   const user = await utilisateurConnecte();
   if (!user || (user.role !== "admin" && user.role !== "membre")) {
     return new Response("Connexion requise.", { status: 401 });
