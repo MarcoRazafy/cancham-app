@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, LayoutDashboard, Newspaper, Pencil, Plus } from "lucide-react";
+import { Globe, LayoutDashboard, Newspaper, Pencil } from "lucide-react";
 import { AvatarRond, NewsFeedItem, OfferCard } from "@/components/domain";
 import {
   ComposeurPublication,
@@ -70,19 +70,35 @@ export async function ActualitesPage({
     <>
       <div className="grid gap-7 items-start xl:grid-cols-2">
         <div className="min-w-0">
-          <ViewHead
-            title="Actualités"
-            action={
-              admin ? (
-                <Link
-                  href={`${base}/nouvelle`}
-                  className="btn-action btn-action-sm no-underline"
-                >
-                  <Plus size={15} /> Nouvelle actualité
-                </Link>
-              ) : undefined
-            }
-          />
+          <ViewHead title="Actualités" />
+
+          {admin ? (
+            <ComposeurPublication
+              entreprise="CanCham Madagascar"
+              avatar={
+                <AvatarRond
+                  src={user.photo}
+                  alt=""
+                  initiales={user.initiales}
+                  taille={44}
+                  className="shrink-0 bg-navy-soft text-[13px] font-bold text-navy"
+                />
+              }
+              equipe={{
+                invite: `Quoi de neuf, ${user.nom.split(/\s+/)[0]} ?`,
+                avatarPublication: (
+                  <AvatarRond
+                    src="/marque/sigle.png"
+                    alt=""
+                    initiales="CC"
+                    taille={44}
+                    ajuste="contenu"
+                    className="shrink-0"
+                  />
+                ),
+              }}
+            />
+          ) : null}
 
           {entreprise ? (
             <>

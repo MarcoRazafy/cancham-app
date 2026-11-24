@@ -8,8 +8,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { Images, LoaderCircle, Pencil, Trash2, Users, X } from "lucide-react";
+import {
+  Globe,
+  Images,
+  LoaderCircle,
+  Pencil,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { JetonsEnvoyes, useEnvois } from "@/components/EnvoisSuivis";
 import {
@@ -21,6 +30,7 @@ import {
 } from "@/components/form-bits";
 import {
   modifierPublication,
+  publierActualiteEquipe,
   publierPublication,
   supprimerMaPublication,
 } from "@/lib/actions/content";
@@ -55,12 +65,19 @@ export function ComposeurPublication({
   avatar,
   entreprise,
   publication,
+  equipe,
 }: {
   avatar: ReactNode;
   entreprise: string;
   publication?: PublicationAModifier;
+  /** L’équipe publie au nom de la CanCham : invite « Quoi de neuf ? », choix de diffusion */
+  equipe?: { invite: string; avatarPublication: ReactNode };
 }) {
+  const invite = equipe?.invite ?? INVITE;
   const [ouvert, setOuvert] = useState(false);
+  const [diffusion, setDiffusion] = useState<"plateforme" | "public">(
+    "plateforme",
+  );
   const [texte, setTexte] = useState(publication?.texte ?? "");
   const [photos, setPhotos] = useState<Photo[]>(() =>
     (publication?.images ?? []).map((url) => ({
@@ -104,10 +121,13 @@ export function ComposeurPublication({
       }
       let r: EtatPublication;
       try {
-        r = await (publication ? modifierPublication : publierPublication)(
-          avant,
-          formData,
-        );
+        r = await (
+          publication
+            ? modifierPublication
+            : equipe
+              ? publierActualiteEquipe
+              : publierPublication
+        )(avant, formData);
       } catch (e) {
         unstable_rethrow(e);
         return {
@@ -217,7 +237,7 @@ export function ComposeurPublication({
               texte.trim() ? "text-ink" : "text-muted"
             }`}
           >
-            <span className="line-clamp-2">{texte.trim() || INVITE}</span>
+            <span className="line-clamp-2">{texte.trim() || invite}</span>
           </button>
           <button
             type="button"
@@ -253,14 +273,46 @@ export function ComposeurPublication({
             ) : null}
 
             <div className="flex items-center gap-2.5">
-              {avatar}
+              {equipe?.avatarPublication ?? avatar}
               <div className="min-w-0">
                 <div className="truncate text-[14.2px] font-semibold">
                   {entreprise}
                 </div>
-                <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-muted">
-                  <Users size={11} aria-hidden /> Visible par les membres
-                </span>
+                {equipe ? (
+                  <label className="relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-muted hover:bg-surface-3">
+                    {diffusion === "public" ? (
+                      <Globe size={11} aria-hidden />
+                    ) : (
+                      <Users size={11} aria-hidden />
+                    )}
+                    <select
+                      name="diffusion"
+                      value={diffusion}
+                      onChange={(e) =>
+                        setDiffusion(e.target.value as typeof diffusion)
+                      }
+                      aria-label="Qui peut voir la publication"
+                      className="cursor-pointer appearance-none border-0 bg-transparent pr-3 font-semibold text-muted outline-none"
+                    >
+                      <option value="plateforme">
+                        Membres de la plateforme
+                      </option>
+                      <option value="public">
+                        Public (aussi sur la page publique)
+                      </option>
+                    </select>
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute right-2"
+                    >
+                      ▾
+                    </span>
+                  </label>
+                ) : (
+                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-muted">
+                    <Users size={11} aria-hidden /> Visible par les membres
+                  </span>
+                )}
               </div>
             </div>
 
@@ -275,7 +327,7 @@ export function ComposeurPublication({
               }}
               maxLength={longueurMax}
               rows={3}
-              placeholder={INVITE}
+              placeholder={invite}
               aria-label="Votre publication"
               className={`block min-h-[96px] w-full resize-none border-0 bg-transparent p-0 leading-snug text-ink outline-none placeholder:text-faint ${
                 texte.length > 110 || photos.length
@@ -382,10 +434,23 @@ export function ComposeurPublication({
                 "Publier"
               )}
             </button>
-            <p className="m-0 text-center text-[11.8px] text-faint">
-              Publiée au nom de votre entreprise. L’équipe CanCham peut la
-              modifier ou la retirer.
-            </p>
+            {equipe ? (
+              <p className="m-0 text-center text-[11.8px] text-faint">
+                Publiée au nom de la CanCham, et annoncée aux membres. Besoin
+                d’un titre et d’une catégorie ?{" "}
+                <Link
+                  href="/admin/actualites/nouvelle"
+                  className="font-semibold text-accent no-underline hover:underline"
+                >
+                  Rédiger un article complet
+                </Link>
+              </p>
+            ) : (
+              <p className="m-0 text-center text-[11.8px] text-faint">
+                Publiée au nom de votre entreprise. L’équipe CanCham peut la
+                modifier ou la retirer.
+              </p>
+            )}
           </form>
         )}
       </Modal>

@@ -214,7 +214,10 @@ export async function enregistrerActualite(formData: FormData) {
   const estPublique = texte(formData, "diffusion") === "public";
   const data = {
     titre: resteLibre
-      ? titreDePublication(corps, avant?.member?.nom ?? "un membre")
+      ? titreDePublication(
+          corps,
+          avant?.member ? avant.member.nom : "la CanCham",
+        )
       : titre,
     extrait: resteLibre ? extraitDePublication(corps) : extrait,
     corps,
@@ -344,6 +347,71 @@ export async function publierPublication(
       titre: "Publication d’un membre",
       corps: `${membre.nom} · ${n.titre}`,
       url: `/admin/actualites/${n.id}`,
+    }),
+  );
+
+  revalideTout();
+  return { etape: "publiee", id: n.id };
+}
+
+// Publication de l’équipe depuis la barre « Quoi de neuf ? » du fil (comme sur Facebook) :
+// un texte libre et des photos, au nom de la CanCham, sans titre ni catégorie à remplir.
+export async function publierActualiteEquipe(
+  _avant: EtatPublication,
+  formData: FormData,
+): Promise<EtatPublication> {
+  const refus = (erreur: string, photosPerdues = false): EtatPublication => ({
+    etape: "erreur",
+    erreur,
+    photosPerdues,
+  });
+  await exigerEquipe();
+
+  const corps = textePublication(formData.get("texte"));
+  const avecPhotos = formData
+    .getAll("images")
+    .some((v) => (typeof v === "string" ? v.trim() !== "" : v.size > 0));
+  if (!corps && !avecPhotos) {
+    return refus("Écrivez quelques mots, ou ajoutez une photo.");
+  }
+
+  let images: string[];
+  try {
+    images = await lirePhotos(formData, []);
+  } catch (e) {
+    if (e instanceof PhotosRefusees) return refus(e.message, true);
+    throw e;
+  }
+  if (!corps && !images.length) {
+    return refus("Écrivez quelques mots, ou ajoutez une photo.", true);
+  }
+
+  const n = await prisma.news.create({
+    data: {
+      titre: titreDePublication(corps, "la CanCham"),
+      extrait: extraitDePublication(corps),
+      corps,
+      cat: "vie_de_la_chambre",
+      date: jourBase(),
+      images,
+      public: texte(formData, "diffusion") === "public",
+      libre: true,
+      mediaType: "image",
+      mediaTheme: Math.random() > 0.5 ? "navy" : "green",
+    },
+  });
+
+  await journal(
+    "actualite_publiee",
+    "News",
+    n.id,
+    `« ${n.titre} » · ${n.public ? "plateforme et page publique" : "plateforme uniquement"}`,
+  );
+  after(() =>
+    notifierTousLesMembres({
+      titre: "Nouvelle actualité CanCham",
+      corps: n.titre,
+      url: `/membre/actualites/${n.id}`,
     }),
   );
 
