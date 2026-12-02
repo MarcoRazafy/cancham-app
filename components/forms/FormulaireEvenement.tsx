@@ -422,7 +422,7 @@ export function FormulaireEvenement({
             </Field>
             {payant ? (
               <Field
-                label="Prix membre ($ CAD)"
+                label="Prix membre (Ar)"
                 hint="Une facture est générée à chaque inscription de membre."
               >
                 <input
@@ -452,7 +452,7 @@ export function FormulaireEvenement({
                 </Field>
                 {payantPublic ? (
                   <Field
-                    label="Prix public ($ CAD)"
+                    label="Prix public (Ar)"
                     hint="Réglé auprès de l’équipe : le journal signale chaque inscription."
                   >
                     <input
