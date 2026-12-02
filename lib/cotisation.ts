@@ -41,6 +41,14 @@ export function cotisationEnLigne(formule: FormuleId | null): boolean {
   return payableEnLigne(tarif.montant, tarif.devise);
 }
 
+// Virement Interac : adresse e-mail du compte bancaire canadien de la chambre
+// (variable INTERAC_EMAIL). Proposée seulement aux cotisations en dollars canadiens.
+export function adresseInterac(formule: FormuleId | null): string | null {
+  const adresse = process.env.INTERAC_EMAIL?.trim().toLowerCase() ?? "";
+  if (!formule || FORMULES[formule].devise !== "CAD") return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse) ? adresse : null;
+}
+
 export function factureCotisationOuverte(memberId: string) {
   return prisma.invoice.findFirst({
     where: { memberId, statut: "envoyee", ...COTISATION },

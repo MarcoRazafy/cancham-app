@@ -35,6 +35,25 @@ describe("courriels de cotisation", () => {
     expect(relance(true).texte).toContain("carte bancaire ou mobile money");
   });
 
+  it("indique l’adresse Interac aux membres au Canada quand elle est réglée", () => {
+    const { texte } = courrielDemandeApprouvee("julie@exemple.ca", {
+      nom: "Julie Tremblay",
+      entreprise: "Érable Export",
+      formule: "Canada — Entreprise canadienne",
+      montant: "300 $",
+      enLigne: false,
+      lien: "https://cancham.mg/auth/nouveau-mot-de-passe?jeton=abc",
+      creerMotDePasse: true,
+      interac: "paiements@exemple.ca",
+    });
+    expect(texte).toContain("virement Interac");
+    expect(texte).toContain(
+      "exactement 300 $ à l’adresse paiements@exemple.ca",
+    );
+    expect(texte).toContain("« Cotisation Érable Export »");
+    expect(validation(false).texte).not.toContain("Interac");
+  });
+
   it("renvoie vers l’équipe quand elle ne se règle pas en ligne", () => {
     const { texte } = validation(false);
     expect(texte).toContain("auprès de l’équipe");

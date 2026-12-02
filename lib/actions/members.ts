@@ -10,6 +10,7 @@ import {
   SELECTION_DESTINATAIRE,
 } from "@/lib/factures";
 import {
+  adresseInterac,
   cotisationEnLigne,
   factureCotisationOuverte,
   OBJET_ADHESION,
@@ -199,6 +200,7 @@ export async function donnerAcces(formData: FormData) {
           enLigne: cotisationEnLigne(m.formule),
           lien,
           creerMotDePasse: !contact.motDePasse,
+          interac: adresseInterac(m.formule),
         })
       : courrielInvitation(
           contact.email,

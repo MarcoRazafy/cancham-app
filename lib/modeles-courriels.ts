@@ -140,6 +140,7 @@ export function courrielDemandeApprouvee(
     enLigne: boolean;
     lien: string;
     creerMotDePasse: boolean;
+    interac?: string | null;
   },
 ): Courriel {
   return {
@@ -160,6 +161,11 @@ export function courrielDemandeApprouvee(
                 : "Elle se règle auprès de l’équipe, en espèces, par virement ou par chèque."
             }`
           : "Votre espace s’ouvre ensuite entièrement dès le règlement de la cotisation annuelle. Choisissez d’abord votre formule en complétant votre dossier : c’est elle qui en fixe le montant.",
+        ...(d.interac && d.montant
+          ? [
+              `Vous préférez payer par virement Interac ? Depuis votre banque canadienne, envoyez exactement ${d.montant} à l’adresse ${d.interac}, avec le message « Cotisation ${d.entreprise} ». L’équipe confirme votre règlement dès réception et votre espace s’ouvre aussitôt.`,
+            ]
+          : []),
       ],
       bouton: {
         libelle: d.creerMotDePasse ? "Créer mon mot de passe" : "Me connecter",
