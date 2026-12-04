@@ -192,8 +192,8 @@ function ChoixLogo() {
   return (
     <div className="flex items-center gap-3.5">
       <span className="w-[84px] h-[48px] shrink-0 rounded-[var(--radius-s)] border border-line bg-surface grid place-items-center overflow-hidden text-muted">
-        {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local (blob:) avant l'envoi */}
         {apercu ? (
+          // eslint-disable-next-line @next/next/no-img-element -- aperçu local (blob:) avant l'envoi
           <img
             src={apercu}
             alt="Aperçu du logo"
