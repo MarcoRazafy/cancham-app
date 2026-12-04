@@ -6,11 +6,13 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Download, Share, SquarePlus } from "lucide-react";
+import { Share, SquarePlus, X } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { ModalBody } from "@/components/form-bits";
+import { Btn } from "@/components/ui";
 
 const EN_APPLICATION = "(display-mode: standalone)";
 
@@ -86,7 +88,38 @@ export function EnregistrementApplication() {
   return null;
 }
 
-export function BoutonInstaller() {
+const CLE_FERMETURE = "cancham-installation-fermee";
+const PAUSE_APRES_FERMETURE = 30 * 24 * 60 * 60 * 1000;
+const fermetures = new Set<() => void>();
+let fermeeEnMemoire = "";
+
+function suivreFermeture(rappel: () => void) {
+  fermetures.add(rappel);
+  window.addEventListener("storage", rappel);
+  return () => {
+    fermetures.delete(rappel);
+    window.removeEventListener("storage", rappel);
+  };
+}
+
+function lireFermee(): boolean {
+  let brut = fermeeEnMemoire;
+  try {
+    brut = localStorage.getItem(CLE_FERMETURE) ?? fermeeEnMemoire;
+  } catch {}
+  const quand = Number(brut);
+  return quand > 0 && Date.now() - quand < PAUSE_APRES_FERMETURE;
+}
+
+function fermerInvitation() {
+  fermeeEnMemoire = String(Date.now());
+  try {
+    localStorage.setItem(CLE_FERMETURE, fermeeEnMemoire);
+  } catch {}
+  fermetures.forEach((rappel) => rappel());
+}
+
+export function FenetreInstallation() {
   const dansApplication = useDansApplication();
   const inv = useSyncExternalStore(
     suivreInvitation,
@@ -98,6 +131,7 @@ export function BoutonInstaller() {
     lireConsigne,
     () => null,
   );
+  const fermee = useSyncExternalStore(suivreFermeture, lireFermee, () => true);
   const [aide, setAide] = useState(false);
 
   if (dansApplication || (!inv && !consigne)) return null;
@@ -108,23 +142,51 @@ export function BoutonInstaller() {
       return;
     }
     await inv.prompt();
-    await inv.userChoice;
+    const { outcome } = await inv.userChoice;
     invitation = null;
+    if (outcome === "dismissed") fermerInvitation();
     prevenir();
   };
 
   return (
     <>
-      <button
-        type="button"
-        onClick={installer}
-        title="Installer l’application CanCham"
-        aria-label="Installer l’application CanCham"
-        className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-2.5 text-[13px] font-semibold text-white transition-colors duration-200 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        <Download size={16} aria-hidden />
-        <span className="hidden sm:inline">Installer l’application</span>
-      </button>
+      {fermee ? null : (
+        <aside
+          aria-label="Installer l’application CanCham"
+          className="anim-glisse print:hidden fixed z-[55] inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-max sm:-translate-x-1/2 lg:left-[calc(50%+137px)] flex items-center gap-3 rounded-[var(--radius-l)] border border-line bg-surface p-3 text-ink shadow-[0_22px_60px_-14px_rgba(15,29,44,0.5)]"
+        >
+          <Image
+            src="/icones/icone-192.png"
+            alt=""
+            width={48}
+            height={48}
+            className="h-12 w-12 shrink-0 rounded-[12px] border border-line bg-white object-contain p-0.5"
+          />
+          <p className="m-0 min-w-0 flex-1 text-[14.5px] font-bold leading-tight sm:whitespace-nowrap">
+            <span className="sm:hidden">Application CanCham</span>
+            <span className="hidden sm:inline">
+              Installez l’application CanCham
+            </span>
+          </p>
+          <Btn
+            variant="primary"
+            sm
+            onClick={installer}
+            className="shrink-0"
+          >
+            Installer
+          </Btn>
+          <button
+            type="button"
+            onClick={fermerInvitation}
+            aria-label="Fermer"
+            title="Fermer"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <X size={18} aria-hidden />
+          </button>
+        </aside>
+      )}
 
       {consigne ? (
         <Modal

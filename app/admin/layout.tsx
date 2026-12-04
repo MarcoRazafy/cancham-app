@@ -1,4 +1,5 @@
 import { CoquilleAdmin } from "@/components/admin/CoquilleAdmin";
+import { FenetreInstallation } from "@/components/Application";
 import { BulleSupport } from "@/components/support/BulleSupport";
 import { getMemberStats, getUnreadTotal } from "@/lib/queries";
 import { getNotifications } from "@/lib/notifications";
@@ -28,6 +29,7 @@ export default async function AdminLayout({
     >
       {children}
       <BulleSupport espace="admin" prenom={user.nom.split(" ")[0]} />
+      <FenetreInstallation />
     </CoquilleAdmin>
   );
 }

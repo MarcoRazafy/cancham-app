@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { PAGES_TOUJOURS_OUVERTES } from "@/lib/membership";
 import { Coquille } from "@/components/membre/Coquille";
+import { FenetreInstallation } from "@/components/Application";
 import { BulleSupport } from "@/components/support/BulleSupport";
 import { getMember, getStatsPubliques, getUnreadTotal } from "@/lib/queries";
 import { getNotifications } from "@/lib/notifications";
@@ -68,6 +69,7 @@ export default async function MembreLayout({
     >
       {children}
       <BulleSupport espace="membre" prenom={user.nom.split(" ")[0]} />
+      <FenetreInstallation />
     </Coquille>
   );
 }
