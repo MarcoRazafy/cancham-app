@@ -20,7 +20,8 @@ export interface PieceCourriel {
 }
 
 const EXPEDITEUR =
-  process.env.COURRIEL_EXPEDITEUR || "CanCham Connect <onboarding@resend.dev>";
+  process.env.COURRIEL_EXPEDITEUR ||
+  "L’équipe de la CanCham <onboarding@resend.dev>";
 
 export const COURRIEL_EQUIPE = process.env.COURRIEL_EQUIPE || COORDONNEES.email;
 
