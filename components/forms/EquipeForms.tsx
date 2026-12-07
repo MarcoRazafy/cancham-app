@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowLeftRight,
+  Calculator,
   CalendarDays,
   KeyRound,
   Mail,
@@ -23,6 +24,7 @@ import {
 } from "@/components/form-bits";
 import {
   changerNiveauEquipe,
+  changerProfilCompta,
   creerCompteEquipe,
   promouvoirAdmin,
   retirerAdmin,
@@ -30,6 +32,13 @@ import {
 import { Pastille } from "@/components/messagerie/outils";
 import { Pill } from "@/components/ui";
 import { initialesDe } from "@/lib/avatars";
+import {
+  PROFILS_COMPTA,
+  PROFIL_COMPTA_DROITS,
+  PROFIL_COMPTA_LABEL,
+  profilEffectif,
+  profilParDefaut,
+} from "@/lib/compta/acces";
 import { NIVEAU_EQUIPE_LABEL } from "@/lib/enums";
 import { fmtDate } from "@/lib/format";
 import type { CompteEquipe } from "@/lib/queries-admin";
@@ -281,6 +290,37 @@ export function ChangerNiveauButton({
   );
 }
 
+function ChoixProfilCompta({ compte: a }: { compte: CompteEquipe }) {
+  return (
+    <form
+      action={changerProfilCompta}
+      className="flex flex-wrap items-end gap-2 mt-2"
+    >
+      <input type="hidden" name="userId" value={a.id} />
+      <label className="flex-1 min-w-[200px]">
+        <span className="sr-only">Profil comptable de {a.nom}</span>
+        <select
+          name="profilCompta"
+          defaultValue={a.profilCompta ?? ""}
+          className={INPUT}
+        >
+          <option value="">
+            Selon le rôle ({PROFIL_COMPTA_LABEL[profilParDefaut(a.niveau)]})
+          </option>
+          {PROFILS_COMPTA.map((p) => (
+            <option key={p} value={p}>
+              {PROFIL_COMPTA_LABEL[p]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <SubmitButton variant="line" sm pendingLabel="Enregistrement…">
+        Enregistrer
+      </SubmitButton>
+    </form>
+  );
+}
+
 function Detail({
   icone,
   cle,
@@ -314,6 +354,9 @@ export function CarteEquipier({
     <>
       <Pill tone={a.niveau === "administrateur" ? "ok" : "muted"}>
         {NIVEAU_EQUIPE_LABEL[a.niveau]}
+      </Pill>
+      <Pill tone="info" icon={<Calculator size={11} aria-hidden />}>
+        {PROFIL_COMPTA_LABEL[profilEffectif(a.profilCompta, a.niveau)]}
       </Pill>
       {cestMoi ? <Pill>Vous</Pill> : null}
       {a.sansMotDePasse ? <Pill tone="warn">Jamais connecté</Pill> : null}
@@ -408,8 +451,29 @@ export function CarteEquipier({
                 )}
               </Detail>
               <Detail icone={<ShieldCheck size={15} />} cle="Rôle">
-                <b className="font-semibold">{NIVEAU_EQUIPE_LABEL[a.niveau]}</b>{" "}
-                <span className="text-muted">— {DROITS[a.niveau]}</span>
+                <b className="font-semibold">{NIVEAU_EQUIPE_LABEL[a.niveau]}</b>.{" "}
+                <span className="text-muted">{DROITS[a.niveau]}</span>
+              </Detail>
+              <Detail icone={<Calculator size={15} />} cle="Comptabilité">
+                <b className="font-semibold">
+                  {
+                    PROFIL_COMPTA_LABEL[
+                      profilEffectif(a.profilCompta, a.niveau)
+                    ]
+                  }
+                </b>
+                {a.profilCompta ? null : (
+                  <span className="text-faint"> (selon le rôle)</span>
+                )}
+                .{" "}
+                <span className="text-muted">
+                  {
+                    PROFIL_COMPTA_DROITS[
+                      profilEffectif(a.profilCompta, a.niveau)
+                    ]
+                  }
+                </span>
+                {gere ? <ChoixProfilCompta compte={a} /> : null}
               </Detail>
               <Detail icone={<CalendarDays size={15} />} cle="Dans l’équipe">
                 Depuis le {fmtDate(a.depuis)}

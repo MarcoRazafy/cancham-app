@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { delivrerBillets } from "@/lib/billets";
+import {
+  brancherFacture,
+  enBrouillon,
+  tresoreriePourModeManuel,
+} from "@/lib/compta/branchements";
 import { prisma } from "@/lib/db";
 import { nomFacture, numeroFacture } from "@/lib/factures";
 import { redirectWithErreur, redirectWithFlash } from "@/lib/flash";
@@ -86,6 +91,16 @@ export async function creerFacture(formData: FormData) {
     return f;
   });
 
+  if (payee) {
+    await enBrouillon(() =>
+      brancherFacture(facture.id, {
+        tresorerie: tresoreriePourModeManuel(mode, devise),
+        acteur,
+        date: date.toISOString().slice(0, 10),
+      }),
+    );
+  }
+
   after(() =>
     notifierMembre(
       memberId,
@@ -160,6 +175,13 @@ export async function marquerFacturePayee(formData: FormData) {
     }),
   ]);
 
+  await enBrouillon(() =>
+    brancherFacture(id, {
+      tresorerie: tresoreriePourModeManuel(mode, f.devise),
+      acteur,
+      date: date.toISOString().slice(0, 10),
+    }),
+  );
   await delivrerBillets(id, acteur);
   if (membre) {
     const memberId = membre.id;

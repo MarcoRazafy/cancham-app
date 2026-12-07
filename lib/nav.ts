@@ -1,9 +1,11 @@
-import type { Space } from "@/lib/types";
+import type { Space, User } from "@/lib/types";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: string;
+  /** Actif seulement sur cette adresse exacte, pas sur ses sous-pages */
+  exact?: boolean;
 }
 
 export interface NavGroup {
@@ -103,7 +105,7 @@ export const NAV_ADMIN: NavGroup[] = [
     ],
   },
   {
-    label: "Compta",
+    label: "Facturation",
     items: [
       { href: "/admin/paiements", label: "Paiements & factures", icon: "card" },
       {
@@ -114,6 +116,44 @@ export const NAV_ADMIN: NavGroup[] = [
     ],
   },
 ];
+
+/** Module de comptabilité (toute l’équipe ; droits selon le profil comptable) */
+export const NAV_COMPTA: NavGroup = {
+  label: "Comptabilité",
+  items: [
+    {
+      href: "/admin/comptabilite",
+      label: "Tableau comptable",
+      icon: "calculator",
+      exact: true,
+    },
+    {
+      href: "/admin/comptabilite/operations",
+      label: "Opérations",
+      icon: "operations",
+    },
+    {
+      href: "/admin/comptabilite/tiers",
+      label: "Membres & prestataires",
+      icon: "tiers",
+    },
+    {
+      href: "/admin/comptabilite/rapports",
+      label: "Rapports & remise",
+      icon: "rapports",
+    },
+    {
+      href: "/admin/comptabilite/reglages",
+      label: "Réglages",
+      icon: "reglages",
+    },
+  ],
+};
+
+/** Menu du back-office : la comptabilité est ouverte à toute l’équipe */
+export function navAdminPour(user: Pick<User, "profilCompta">): NavGroup[] {
+  return user.profilCompta ? [...NAV_ADMIN, NAV_COMPTA] : NAV_ADMIN;
+}
 
 export function navFor(space: Space): NavGroup[] {
   return space === "admin" ? NAV_ADMIN : NAV_MEMBRE;
@@ -155,6 +195,11 @@ export const TITLES: Record<string, [string, string]> = {
   "/admin/etiquettes": ["Back-office", "Tags"],
   "/admin/actualites": ["Back-office", "Actualités"],
   "/admin/ressources": ["Back-office", "Ressources"],
+  "/admin/comptabilite": ["Comptabilité", "Tableau comptable"],
+  "/admin/comptabilite/operations": ["Comptabilité", "Opérations"],
+  "/admin/comptabilite/tiers": ["Comptabilité", "Membres & prestataires"],
+  "/admin/comptabilite/rapports": ["Comptabilité", "Rapports & remise"],
+  "/admin/comptabilite/reglages": ["Comptabilité", "Réglages"],
 };
 
 export function titrePour(

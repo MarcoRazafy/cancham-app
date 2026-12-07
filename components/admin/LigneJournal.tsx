@@ -13,6 +13,7 @@ import {
   Briefcase,
   BriefcaseBusiness,
   CalendarCog,
+  Calculator,
   CalendarDays,
   CalendarPlus,
   CalendarX2,
@@ -93,6 +94,7 @@ const ICONES: Record<string, LucideIcon> = {
 const ICONES_FAMILLE: Record<FamilleJournal, LucideIcon> = {
   adhesion: UserRound,
   finance: CreditCard,
+  comptabilite: Calculator,
   programme: CalendarDays,
   contenu: FileText,
 };

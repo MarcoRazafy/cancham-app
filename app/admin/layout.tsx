@@ -4,7 +4,7 @@ import { BulleSupport } from "@/components/support/BulleSupport";
 import { getMemberStats, getUnreadTotal } from "@/lib/queries";
 import { getNotifications } from "@/lib/notifications";
 import { getCurrentUser } from "@/lib/session";
-import { NAV_ADMIN } from "@/lib/nav";
+import { navAdminPour } from "@/lib/nav";
 
 export default async function AdminLayout({
   children,
@@ -23,7 +23,7 @@ export default async function AdminLayout({
   return (
     <CoquilleAdmin
       user={user}
-      nav={NAV_ADMIN}
+      nav={navAdminPour(user)}
       badges={{ "/admin/membres": aTraiter, "/admin/messagerie": unread }}
       notifications={notifications}
     >

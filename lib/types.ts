@@ -1,4 +1,5 @@
 import type { Cadrage } from "@/lib/cadrage";
+import type { ProfilCompta } from "@/lib/compta/types";
 import type { Devise, FormuleId } from "@/lib/membership";
 
 export type MemberStatus =
@@ -16,6 +17,8 @@ export interface User {
   id: string;
   role: UserRole;
   niveauEquipe: NiveauEquipe | null;
+  /** Accès au module de comptabilité ; null = pas d’accès */
+  profilCompta: ProfilCompta | null;
   space: Space;
   memberId: string | null;
   nom: string;

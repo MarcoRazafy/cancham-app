@@ -172,6 +172,7 @@ async function main() {
         id: u.id,
         role: u.role,
         niveauEquipe: u.niveauEquipe,
+        profilCompta: u.profilCompta,
         nom: u.nom,
         fonction: u.fonction,
         email: u.email,

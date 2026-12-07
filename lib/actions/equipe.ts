@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { nomDepuisCourriel, telephoneValide } from "@/lib/accueil";
 import { courrielsActifs, envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { exigerAdministrateur } from "@/lib/autorisations";
+import { PROFIL_COMPTA_LABEL, estProfilCompta } from "@/lib/compta/acces";
 import { rattacherEquipe } from "@/lib/fil-equipe";
 import { prisma } from "@/lib/db";
 import { NIVEAU_EQUIPE_LABEL } from "@/lib/enums";
@@ -321,4 +322,42 @@ export async function changerNiveauEquipe(formData: FormData) {
   );
   revalidatePath("/", "layout");
   redirectWithFlash(EQUIPE, `${u.nom} est désormais ${enClair(niveau)}`);
+}
+
+/** Profil du module de comptabilité, choisi par un super admin (vide = selon le rôle) */
+export async function changerProfilCompta(formData: FormData) {
+  const acteur = await exigerAdministrateur(EQUIPE);
+  const userId = texte(formData, "userId");
+  const saisi = texte(formData, "profilCompta");
+  if (saisi && !estProfilCompta(saisi)) {
+    redirectWithErreur(EQUIPE, "Profil comptable inconnu.");
+  }
+  const profil = saisi && estProfilCompta(saisi) ? saisi : null;
+
+  const u = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { nom: true, email: true, role: true, profilCompta: true },
+  });
+  if (!u || u.role !== "admin") {
+    redirectWithErreur(EQUIPE, "Ce compte ne fait pas partie de l’équipe.");
+  }
+  const libelle = profil
+    ? `profil comptable « ${PROFIL_COMPTA_LABEL[profil]} »`
+    : "profil comptable selon son rôle";
+  if (u.profilCompta === profil) {
+    redirectWithFlash(EQUIPE, `${u.nom} est déjà ${libelle}`);
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { profilCompta: profil },
+  });
+  await journal(
+    "profil_compta_modifie",
+    userId,
+    acteur.nom,
+    `${u.nom} (${u.email}) · désormais ${libelle}.`,
+  );
+  revalidatePath("/", "layout");
+  redirectWithFlash(EQUIPE, `${u.nom} : ${libelle}`);
 }

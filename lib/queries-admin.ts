@@ -8,6 +8,7 @@ import { codesDeFamille, type FamilleJournal } from "@/lib/journal";
 import type { Devise, FormuleId } from "@/lib/membership";
 import { originePays, type RepartitionPays } from "@/lib/origine-pays";
 import type { MemberStatus, NiveauEquipe, NoteMembre } from "@/lib/types";
+import type { ProfilCompta } from "@/lib/compta/types";
 import { exigerEquipe } from "@/lib/autorisations";
 
 export interface EntreeJournal {
@@ -306,6 +307,7 @@ export interface CompteEquipe {
   depuis: string;
   sansMotDePasse: boolean;
   niveau: NiveauEquipe;
+  profilCompta: ProfilCompta | null;
 }
 
 export async function getAdministrateurs(): Promise<CompteEquipe[]> {
@@ -322,6 +324,7 @@ export async function getAdministrateurs(): Promise<CompteEquipe[]> {
       createdAt: true,
       motDePasse: true,
       niveauEquipe: true,
+      profilCompta: true,
     },
   });
   return rows.map((u) => ({
@@ -334,10 +337,12 @@ export async function getAdministrateurs(): Promise<CompteEquipe[]> {
     depuis: u.createdAt.toISOString().slice(0, 10),
     sansMotDePasse: !u.motDePasse,
     niveau: u.niveauEquipe ?? "manager",
+    profilCompta: u.profilCompta,
   }));
 }
 
-export interface CompteMembre extends Omit<CompteEquipe, "niveau"> {
+export interface CompteMembre
+  extends Omit<CompteEquipe, "niveau" | "profilCompta"> {
   membre: {
     id: string;
     nom: string;

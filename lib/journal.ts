@@ -1,4 +1,5 @@
-export type FamilleJournal = "adhesion" | "finance" | "programme" | "contenu";
+export type FamilleJournal =
+  "adhesion" | "finance" | "comptabilite" | "programme" | "contenu";
 
 export interface ActionJournal {
   libelle: string;
@@ -318,6 +319,136 @@ export const ACTIONS_JOURNAL: Record<string, ActionJournal> = {
     famille: "contenu",
     ton: "bad",
   },
+  operation_saisie: {
+    libelle: "Opération saisie",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  operation_modifiee: {
+    libelle: "Opération modifiée",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  operation_validee: {
+    libelle: "Opération validée",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  operations_validees: {
+    libelle: "Opérations validées",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  operation_supprimee: {
+    libelle: "Brouillon supprimé",
+    famille: "comptabilite",
+    ton: "bad",
+  },
+  operation_reclassee: {
+    libelle: "Activité corrigée",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  operation_contre_passee: {
+    libelle: "Contre-passation",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  piece_jointe: {
+    libelle: "Pièce justificative jointe",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  piece_retiree: {
+    libelle: "Pièce justificative retirée",
+    famille: "comptabilite",
+    ton: "bad",
+  },
+  question_posee: {
+    libelle: "Question au comptable",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  question_repondue: {
+    libelle: "Réponse du comptable",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  rapprochement_saisi: {
+    libelle: "Rapprochement saisi",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  rapprochement_supprime: {
+    libelle: "Rapprochement supprimé",
+    famille: "comptabilite",
+    ton: "bad",
+  },
+  compta_mois_remis: {
+    libelle: "Mois remis au comptable",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  compta_mois_rouvert: {
+    libelle: "Mois rouvert",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  compta_budget_modifie: {
+    libelle: "Budget modifié",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  compta_activite_ajoutee: {
+    libelle: "Activité comptable ajoutée",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  compta_parametres: {
+    libelle: "Paramètres de l’exercice",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  compta_compte_ajoute: {
+    libelle: "Sous-compte ajouté",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  compta_exercice_ouvert: {
+    libelle: "Exercice ouvert",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  compta_import: {
+    libelle: "Classeur Excel importé",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  compta_tiers_cree: {
+    libelle: "Fiche comptable créée",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  compta_tiers_modifie: {
+    libelle: "Fiche comptable modifiée",
+    famille: "comptabilite",
+    ton: "info",
+  },
+  compta_tiers_supprime: {
+    libelle: "Fiche comptable supprimée",
+    famille: "comptabilite",
+    ton: "bad",
+  },
+  compta_tiers_membres: {
+    libelle: "Membres ajoutés à la comptabilité",
+    famille: "comptabilite",
+    ton: "ok",
+  },
+  profil_compta_modifie: {
+    libelle: "Profil comptable modifié",
+    famille: "comptabilite",
+    ton: "info",
+  },
   seed: {
     libelle: "Chargement des données",
     famille: "contenu",
@@ -328,6 +459,7 @@ export const ACTIONS_JOURNAL: Record<string, ActionJournal> = {
 export const FAMILLES_JOURNAL: Record<FamilleJournal, string> = {
   adhesion: "Adhésions",
   finance: "Paiements",
+  comptabilite: "Comptabilité",
   programme: "Événements",
   contenu: "Contenus",
 };
@@ -373,6 +505,14 @@ export function lienJournal(
       return `/admin/messagerie?t=${entiteId}`;
     case "User":
       return "/admin/equipe";
+    case "OperationCompta":
+      return `/admin/comptabilite/operations?q=${encodeURIComponent(entiteId)}`;
+    case "Comptabilite":
+      return action.startsWith("compta_tiers")
+        ? "/admin/comptabilite/tiers"
+        : /mois|budget|activite/.test(action)
+          ? "/admin/comptabilite/rapports"
+          : "/admin/comptabilite/reglages";
     default:
       return null;
   }

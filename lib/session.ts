@@ -1,6 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { profilEffectif } from "@/lib/compta/acces";
 import { prisma } from "@/lib/db";
 import { fermerSession, sessionCourante, sessionPerimee } from "@/lib/auth";
 import type { Space, User, UserRole } from "@/lib/types";
@@ -65,6 +66,10 @@ export async function getCurrentUser(space: Space): Promise<User> {
     id: u.id,
     role: u.role,
     niveauEquipe: u.role === "admin" ? (u.niveauEquipe ?? "manager") : null,
+    profilCompta:
+      u.role === "admin"
+        ? profilEffectif(u.profilCompta, u.niveauEquipe ?? "manager")
+        : null,
     space,
     memberId: u.memberId,
     nom: u.nom,

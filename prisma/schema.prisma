@@ -31,6 +31,14 @@ enum NiveauEquipe {
   manager
 }
 
+// Comptabilité : ce que chaque personne de l’équipe peut faire dans le module
+enum ProfilCompta {
+  saisie
+  direction
+  comptable
+  lecture
+}
+
 enum EventFormat {
   presentiel @map("Présentiel")
   webinaire  @map("Webinaire")
@@ -178,6 +186,7 @@ model Member {
   acces         AccesRessource[]
   accesDossiers AccesDossier[]
   reglements    Paiement[]
+  tiersCompta   TiersCompta?
 
   @@index([statut])
   @@map("members")
@@ -187,6 +196,7 @@ model User {
   id           String        @id @default(cuid())
   role         UserRole      @default(membre)
   niveauEquipe NiveauEquipe?
+  profilCompta ProfilCompta?
   nom          String
   fonction     String
   email        String        @unique
@@ -303,6 +313,7 @@ model Event {
   programme         EventAgenda[]
   intervenants      EventIntervenant[]
   factures          Invoice[]
+  activiteCompta    ActiviteCompta?
 
   @@index([date])
   @@map("events")
@@ -1015,4 +1026,168 @@ model RegleTag {
 
   @@unique([statut, tag])
   @@map("regles_tags")
+}
+
+// ───────────────────────── Comptabilité (PCG 2005 Madagascar) ─────────────────────────
+// Les écritures en partie double ne sont pas stockées : elles se recalculent à partir des opérations.
+
+enum SensOperation {
+  entree
+  sortie
+}
+
+enum TypeTiers {
+  membre
+  client
+  prestataire
+  bailleur
+}
+
+enum StatutOperation {
+  brouillon
+  validee
+}
+
+// Plan comptable : numéro PCG à six chiffres et intitulé
+model CompteCompta {
+  numero    String   @id
+  libelle   String
+  createdAt DateTime @default(now())
+
+  @@map("compta_comptes")
+}
+
+// Comptes de trésorerie : banques, MVola, caisses (id court : BQ, TF, MV, CA, CD)
+model TresorerieCompta {
+  id          String @id
+  nom         String
+  compte      String
+  devise      Devise @default(MGA)
+  compteFrais String
+  ordre       Int    @default(0)
+
+  operations     OperationCompta[]
+  rapprochements RapprochementCompta[]
+
+  @@map("compta_tresoreries")
+}
+
+// Paramètres d’un exercice : taux $CA → ariary et soldes d’ouverture au 1er janvier ({"BQ": 0, …})
+model ExerciceCompta {
+  annee      Int      @id
+  tauxCad    Float    @default(3240)
+  ouvertures Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+
+  @@map("compta_exercices")
+}
+
+// Activités et projets : chaque opération y est imputée, avec un budget facultatif
+model ActiviteCompta {
+  id             String   @id @default(cuid())
+  nom            String
+  groupe         String
+  budgetRecettes Decimal  @default(0) @db.Decimal(14, 2)
+  budgetDepenses Decimal  @default(0) @db.Decimal(14, 2)
+  ordre          Int      @default(0)
+  eventId        String?  @unique
+  event          Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+
+  operations OperationCompta[]
+
+  @@map("compta_activites")
+}
+
+// Membres, clients, prestataires et bailleurs, avec leurs identifiants fiscaux
+model TiersCompta {
+  id        String    @id @default(cuid())
+  nom       String
+  type      TypeTiers
+  nif       String    @default("")
+  stat      String    @default("")
+  rcs       String    @default("")
+  cin       String    @default("")
+  adresse   String    @default("")
+  memberId  String?   @unique
+  member    Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  operations OperationCompta[]
+
+  @@index([nom])
+  @@map("compta_tiers")
+}
+
+// Une recette, une dépense ou un côté de virement sur un compte de trésorerie
+model OperationCompta {
+  id              String           @id @default(cuid())
+  ref             String           @unique
+  refExterne      String           @default("")
+  date            DateTime         @db.Date
+  tresorerieId    String
+  tresorerie      TresorerieCompta @relation(fields: [tresorerieId], references: [id])
+  sens            SensOperation
+  compte          String           @default("")
+  categorie       String           @default("")
+  montant         Decimal          @db.Decimal(14, 2)
+  frais           Decimal          @default(0) @db.Decimal(14, 2)
+  compteFrais     String
+  taux            Float            @default(1)
+  tiersId         String?
+  tiers           TiersCompta?     @relation(fields: [tiersId], references: [id], onDelete: SetNull)
+  activiteId      String?
+  activite        ActiviteCompta?  @relation(fields: [activiteId], references: [id], onDelete: SetNull)
+  libelle         String
+  pieceNom        String?
+  pieceFichier    String?
+  question        String           @default("")
+  reponse         String           @default("")
+  questionTraitee Boolean          @default(false)
+  statut          StatutOperation  @default(brouillon)
+  virement        String?
+  contrepartie    String?
+  importee        Boolean          @default(false)
+  // Branchement automatique (ex. « paiement:<id> ») : une seule opération par paiement
+  origine         String?          @unique
+  creePar         String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([date])
+  @@index([tresorerieId, date])
+  @@index([virement])
+  @@map("compta_operations")
+}
+
+// Solde réel constaté (relevé, MVola, comptage de caisse) à comparer au solde calculé
+model RapprochementCompta {
+  id           String           @id @default(cuid())
+  tresorerieId String
+  tresorerie   TresorerieCompta @relation(fields: [tresorerieId], references: [id], onDelete: Cascade)
+  date         DateTime         @db.Date
+  soldeReel    Decimal          @db.Decimal(14, 2)
+  creePar      String?
+  createdAt    DateTime         @default(now())
+
+  @@index([tresorerieId, date])
+  @@map("compta_rapprochements")
+}
+
+// Mois remis au comptable, donc verrouillé (AAAA-MM)
+model ClotureCompta {
+  mois    String   @id
+  remisLe DateTime @db.Date
+  par     String?
+
+  @@map("compta_clotures")
+}
+
+// Numérotation des pièces par trésorerie et par année (« BQ-2026 » → 12)
+model CompteurCompta {
+  cle    String @id
+  valeur Int
+
+  @@map("compta_compteurs")
 }

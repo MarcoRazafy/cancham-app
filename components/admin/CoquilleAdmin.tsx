@@ -88,6 +88,7 @@ export function CoquilleAdmin({
                 const actif =
                   pathname === item.href ||
                   (item.href !== "/admin" &&
+                    !item.exact &&
                     pathname.startsWith(`${item.href}/`));
                 const badge = badges[item.href];
 

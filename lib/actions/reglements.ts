@@ -11,6 +11,7 @@ import { vanillaPayActif } from "@/lib/vanillapay";
 import { ouvrirFactureCotisation, payableEnLigne } from "@/lib/cotisation";
 import { detailAchat, estTypeAchat, pageAchat } from "@/lib/achat";
 import { examinerAchat } from "@/lib/achats-en-ligne";
+import { brancherPaiement, enBrouillon } from "@/lib/compta/branchements";
 import { prisma } from "@/lib/db";
 import { exigerEquipe } from "@/lib/autorisations";
 import { redirectWithErreur, redirectWithFlash } from "@/lib/flash";
@@ -425,6 +426,7 @@ export async function confirmerReglement(formData: FormData) {
     `${montant} par ${moyen.toLowerCase()} · ${p.member?.nom ?? payeurPublic(p.detail) ?? "—"} · réf. ${p.reference}`,
     user.nom,
   );
+  await enBrouillon(() => brancherPaiement(p.id, user.nom));
   if (p.invoice) await delivrerBillets(p.invoice.id, user.nom);
   const publique = p.invoice ? null : inscriptionPublique(p.detail);
   if (publique) {

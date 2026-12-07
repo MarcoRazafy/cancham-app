@@ -2,6 +2,7 @@ import { estCodeInscription } from "@/lib/codes-accueil";
 import "server-only";
 import { achatDe } from "@/lib/achat";
 import { conclureAchat } from "@/lib/achats-en-ligne";
+import { brancherPaiement, enBrouillon } from "@/lib/compta/branchements";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { delivrerBillets, delivrerBilletsPublics } from "@/lib/billets";
 import { prisma } from "@/lib/db";
@@ -76,7 +77,7 @@ export async function conclurePaiement(
   const f = p.invoice;
   const achat = f ? null : achatDe(p.detail);
   if (achat && p.memberId) {
-    return conclureAchat(
+    const issue = await conclureAchat(
       {
         id: p.id,
         montant: p.montant,
@@ -89,6 +90,9 @@ export async function conclurePaiement(
       etat.transaction,
       trace,
     );
+    if (issue === "reglee")
+      await enBrouillon(() => brancherPaiement(p.id, "Vanilla Pay"));
+    return issue;
   }
   const membre = f?.member ?? null;
   const cotisation =
@@ -139,6 +143,8 @@ export async function conclurePaiement(
       },
     }),
   ]);
+
+  await enBrouillon(() => brancherPaiement(p.id, "Vanilla Pay"));
 
   if (f) {
     await delivrerBillets(f.id, "Vanilla Pay");
