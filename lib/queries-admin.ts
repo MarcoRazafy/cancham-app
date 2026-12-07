@@ -6,6 +6,7 @@ import { RESOURCE_CAT_LABEL } from "@/lib/enums";
 import { jourBase } from "@/lib/format";
 import { codesDeFamille, type FamilleJournal } from "@/lib/journal";
 import type { Devise, FormuleId } from "@/lib/membership";
+import { originePays, type RepartitionPays } from "@/lib/origine-pays";
 import type { MemberStatus, NiveauEquipe, NoteMembre } from "@/lib/types";
 import { exigerEquipe } from "@/lib/autorisations";
 
@@ -169,17 +170,35 @@ export async function getAnneesFactures(): Promise<number[]> {
   return rows.map((r) => r.annee);
 }
 
+const ADHERENTS = {
+  statut: { notIn: ["candidature", "refusee"] as MemberStatus[] },
+};
+
 export async function getRepartitionFormules(): Promise<
   { formule: FormuleId; n: number }[]
 > {
   const rows = await prisma.member.groupBy({
     by: ["formule"],
-    where: { statut: { not: "candidature" }, formule: { not: null } },
+    where: { ...ADHERENTS, formule: { not: null } },
     _count: { _all: true },
   });
   return rows
     .map((r) => ({ formule: r.formule as FormuleId, n: r._count._all }))
     .sort((a, b) => b.n - a.n);
+}
+
+export async function getRepartitionPays(): Promise<RepartitionPays> {
+  const rows = await prisma.member.groupBy({
+    by: ["pays", "formule"],
+    where: ADHERENTS,
+    _count: { _all: true },
+  });
+  const repartition: RepartitionPays = { madagascar: 0, canada: 0, autres: 0 };
+  for (const r of rows) {
+    repartition[originePays(r.pays, r.formule as FormuleId | null)] +=
+      r._count._all;
+  }
+  return repartition;
 }
 
 export async function getDemandesAchat(limite = 5): Promise<EntreeJournal[]> {

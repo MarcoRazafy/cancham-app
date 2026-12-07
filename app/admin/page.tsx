@@ -20,6 +20,7 @@ import {
   Vide,
 } from "@/components/admin/ui";
 import { LigneJournal, ilYa } from "@/components/admin/LigneJournal";
+import { PanneauPays } from "@/components/admin/PanneauPays";
 import { AddMemberButton } from "@/components/forms/MemberForms";
 import { Pastille } from "@/components/messagerie/outils";
 import { Saillant, StatusPill } from "@/components/ui";
@@ -36,6 +37,7 @@ import {
   getFinancesAnnee,
   getJournal,
   getRepartitionFormules,
+  getRepartitionPays,
 } from "@/lib/queries-admin";
 import { getCurrentUser } from "@/lib/session";
 import { derniersMessagesMembres } from "@/lib/support";
@@ -54,6 +56,7 @@ export default async function TableauDeBord() {
     journal,
     nonLus,
     achats,
+    pays,
   ] = await Promise.all([
     getMemberStats(),
     derniersMessagesMembres(user.id),
@@ -64,6 +67,7 @@ export default async function TableauDeBord() {
     getJournal({ limite: 6 }),
     getUnreadTotal(user.id),
     getDemandesAchat(3),
+    getRepartitionPays(),
   ]);
 
   const aVenir = events.filter((e) => !isPast(e.date)).slice(0, 4);
@@ -211,34 +215,41 @@ export default async function TableauDeBord() {
           )}
         </Panneau>
 
-        <Panneau
-          titre="Répartition des adhérents"
-          sousTitre={`${adherents} adhésions, candidatures exclues`}
-          teinte="degrade"
-        >
-          <div className="flex flex-col gap-3.5">
-            {formules.map((f) => (
-              <div key={f.formule}>
-                <div className="flex items-baseline justify-between gap-3 text-[13px] mb-1.5">
-                  <span className="text-ink">{libelleFormule(f.formule)}</span>
-                  <span className="text-muted tabular-nums shrink-0">
-                    {f.n}
-                  </span>
+        <div className="flex flex-col gap-4">
+          <PanneauPays repartition={pays} />
+
+          <Panneau
+            titre="Répartition des adhérents"
+            sousTitre={`${adherents} adhésions, candidatures exclues`}
+            teinte="degrade"
+          >
+            <div className="flex flex-col gap-3.5">
+              {formules.map((f) => (
+                <div key={f.formule}>
+                  <div className="flex items-baseline justify-between gap-3 text-[13px] mb-1.5">
+                    <span className="text-ink">
+                      {libelleFormule(f.formule)}
+                    </span>
+                    <span className="text-muted tabular-nums shrink-0">
+                      {f.n}
+                    </span>
+                  </div>
+                  <Jauge
+                    valeur={f.n}
+                    max={adherents}
+                    teinte={
+                      FORMULES[f.formule].devise === "CAD" ? "bleu" : "vert"
+                    }
+                  />
                 </div>
-                <Jauge
-                  valeur={f.n}
-                  max={adherents}
-                  teinte={
-                    FORMULES[f.formule].devise === "CAD" ? "bleu" : "vert"
-                  }
-                />
-              </div>
-            ))}
-          </div>
-          <p className="text-[12px] text-faint m-0 mt-4">
-            En vert les formules en Ariary, en bleu celles en dollars canadiens.
-          </p>
-        </Panneau>
+              ))}
+            </div>
+            <p className="text-[12px] text-faint m-0 mt-4">
+              En vert les formules en Ariary, en bleu celles en dollars
+              canadiens.
+            </p>
+          </Panneau>
+        </div>
       </div>
 
       <div className="grid gap-4 mb-5 lg:grid-cols-2 items-start">
