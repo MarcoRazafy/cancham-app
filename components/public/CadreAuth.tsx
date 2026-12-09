@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { LienSite } from "@/components/Application";
 import { LogoOfficiel } from "@/components/public/Marque";
@@ -111,7 +112,13 @@ export function CadreAuth({
 
           <p className="text-[12px] text-faint text-center m-0 mt-8">
             © {new Date().getFullYear()} CanCham · Chambre de Commerce et de
-            Coopération Canada–Madagascar
+            Coopération Canada–Madagascar ·{" "}
+            <Link
+              href="/a-propos"
+              className="text-faint no-underline hover:text-muted hover:underline"
+            >
+              À propos
+            </Link>
           </p>
         </div>
       </div>

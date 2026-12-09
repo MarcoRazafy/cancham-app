@@ -283,6 +283,12 @@ export function PiedPublique() {
             aria-label="Informations légales"
             className="flex flex-wrap gap-x-6 gap-y-2"
           >
+            <Link
+              href="/a-propos"
+              className="text-white/50 no-underline hover:text-white/80"
+            >
+              À propos
+            </Link>
             {LEGAL.map((l) => (
               <a
                 key={l.href}
