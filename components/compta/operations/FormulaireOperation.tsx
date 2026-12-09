@@ -3,7 +3,7 @@
 // Saisie d’une recette, d’une dépense ou d’un virement interne, et
 // modification d’une opération existante (même formulaire, prérempli).
 
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -26,6 +26,7 @@ import {
   bloquantsValidation,
   categorieDuCompte,
   COMPTES_SANS_ACTIVITE,
+  MESSAGE_PIECE_EXIGEE,
 } from "@/lib/compta/calculs";
 import { CLASSES_PCG } from "@/lib/compta/reference";
 import { fmtCompta, fmtMois, lireNombre } from "@/lib/compta/format";
@@ -36,6 +37,10 @@ import type {
   ProfilCompta,
   Tresorerie,
 } from "@/lib/compta/types";
+import {
+  ChoixTiers,
+  type FicheConnue,
+} from "@/components/compta/operations/ChoixTiers";
 import { useFermerFenetre } from "@/components/compta/operations/FenetreUrl";
 
 export type SensSaisie = "entree" | "sortie" | "virement";
@@ -45,8 +50,8 @@ export interface DonneesSaisie {
   tresoreries: Tresorerie[];
   comptes: Compte[];
   activites: Activite[];
-  /** Noms des membres, clients et prestataires connus */
-  tiers: string[];
+  /** Membres, clients et prestataires connus */
+  tiers: FicheConnue[];
   /** Mois remis au comptable (AAAA-MM) */
   clotures: string[];
   tauxCad: number;
@@ -87,7 +92,6 @@ export function FormulaireOperation({
   onAnnuler?: () => void;
 }) {
   const fermer = useFermerFenetre();
-  const idListe = useId();
   const profil = { profilCompta: d.profil };
   const validateur = peutValider(profil);
   const op = operation;
@@ -110,6 +114,7 @@ export function FormulaireOperation({
   const [libelle, setLibelle] = useState(op?.libelle ?? "");
   const [tiers, setTiers] = useState(tiersNom);
   const [piece, setPiece] = useState<string | null>(null);
+  const [refExterne, setRefExterne] = useState(op?.refExterne ?? "");
   const [erreur, setErreur] = useState("");
 
   const virement = sens === "virement";
@@ -157,21 +162,19 @@ export function FormulaireOperation({
     if (lireNombre(fd.get("frais")) < 0)
       return "Les frais ne peuvent pas être négatifs.";
     if (virement && tr === vers) return "Choisissez deux comptes différents.";
-    if (statut !== "validee") return "";
 
     const f = fd.get("piece");
     const nouvelle = f instanceof File && f.size > 0;
     const retiree = fd.get("retirerPiece") === "1";
     const pieceApres =
       nouvelle || (op?.piece && !retiree) ? { nom: "x", fichier: "x" } : null;
-    if (virement)
-      return pieceApres
-        ? ""
-        : "Joignez la pièce justificative pour valider, ou enregistrez en brouillon.";
+    const ref = String(fd.get("refExterne") ?? "").trim();
+    if (ref && !pieceApres && !op?.importee) return MESSAGE_PIECE_EXIGEE;
+    if (statut !== "validee" || virement) return "";
     const manque = bloquantsValidation({
       id: "",
       ref: "",
-      refExterne: "",
+      refExterne: ref,
       date: jour,
       tresorerie: tr,
       sens,
@@ -401,25 +404,13 @@ export function FormulaireOperation({
             </Field>
 
             <div className="grid gap-3.5 sm:grid-cols-2">
-              <Field
+              <ChoixTiers
                 label={sens === "entree" ? "Reçu de" : "Payé à"}
-                hint="Un nom inconnu crée une nouvelle fiche."
-              >
-                <input
-                  name="tiers"
-                  list={idListe}
-                  value={tiers}
-                  onChange={(e) => setTiers(e.target.value)}
-                  autoComplete="off"
-                  placeholder="Membre, client ou prestataire"
-                  className={INPUT}
-                />
-                <datalist id={idListe}>
-                  {d.tiers.map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
-              </Field>
+                valeur={tiers}
+                onChange={setTiers}
+                fiches={d.tiers}
+                sens={sens === "entree" ? "entree" : "sortie"}
+              />
               <Field
                 label="Activité ou projet"
                 hint={
@@ -469,10 +460,11 @@ export function FormulaireOperation({
         </Field>
 
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <Field label="Référence externe">
+          <Field label="Référence externe (facultatif)">
             <input
               name="refExterne"
-              defaultValue={op?.refExterne ?? ""}
+              value={refExterne}
+              onChange={(e) => setRefExterne(e.target.value)}
               maxLength={120}
               placeholder="N° de facture, réf. MVola, n° de chèque"
               className={INPUT}
@@ -480,7 +472,12 @@ export function FormulaireOperation({
           </Field>
           <div>
             <span className="block text-[12.3px] font-semibold text-muted mb-1.5">
-              Pièce justificative
+              Pièce justificative{" "}
+              {refExterne.trim() && !op?.importee ? (
+                <span className="text-accent">(obligatoire avec une référence)</span>
+              ) : (
+                "(facultatif)"
+              )}
             </span>
             <label className="flex items-center gap-2 min-h-10 w-full border border-dashed border-line bg-surface rounded-[var(--radius-s)] px-3 py-2 text-[13.2px] text-ink cursor-pointer hover:border-faint has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
               <Paperclip size={15} className="text-faint shrink-0" aria-hidden />

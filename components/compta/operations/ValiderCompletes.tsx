@@ -40,8 +40,8 @@ export function ValiderCompletes({
           <ModalBody>
             <p className="m-0 text-[13.6px] text-muted">
               {n > 1 ? `Ces ${n} brouillons sont complets` : "Ce brouillon est complet"}{" "}
-              (date, compte, pièce justificative et activité quand le compte
-              l’exige). Une fois {n > 1 ? "validés" : "validé"}, seul le
+              (date, compte, activité quand le compte l’exige, pièce quand une
+              référence externe est indiquée). Une fois {n > 1 ? "validés" : "validé"}, seul le
               profil Comptable pourra {n > 1 ? "les" : "le"} corriger.
             </p>
           </ModalBody>

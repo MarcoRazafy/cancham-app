@@ -172,3 +172,45 @@ export async function ajouterMembresPlateforme(formData: FormData) {
     `${crees} fiche${crees > 1 ? "s" : ""} créée${crees > 1 ? "s" : ""}${rattaches ? `, ${rattaches} rattachée${rattaches > 1 ? "s" : ""} à leur membre` : ""}`,
   );
 }
+
+export type ResultatFicheRapide =
+  | { ok: true; nom: string; type: TypeTiers; existait: boolean }
+  | { ok: false; erreur: string };
+
+/**
+ * Fiche créée depuis la saisie d’une opération, sans quitter le formulaire :
+ * elle apparaît aussitôt dans Membres & prestataires.
+ */
+export async function creerFicheRapide(entree: {
+  nom: string;
+  type: string;
+  nif?: string;
+  stat?: string;
+}): Promise<ResultatFicheRapide> {
+  const user = await exigerSaisie(TIERS);
+  const propre = (v: unknown, max: number) =>
+    String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const nom = propre(entree.nom, 160);
+  const type = entree.type as TypeTiers;
+  if (!nom) return { ok: false, erreur: "Indiquez le nom de la fiche." };
+  if (!TYPES.includes(type)) return { ok: false, erreur: "Type de fiche inconnu." };
+
+  const cherche = normaliser(nom);
+  const tous = await prisma.tiersCompta.findMany({
+    select: { nom: true, type: true },
+  });
+  const existe = tous.find((t) => normaliser(t.nom) === cherche);
+  if (existe) return { ok: true, nom: existe.nom, type: existe.type, existait: true };
+
+  await prisma.tiersCompta.create({
+    data: {
+      nom,
+      type,
+      nif: propre(entree.nif, 40),
+      stat: propre(entree.stat, 40),
+    },
+  });
+  await journal("compta_tiers_cree", nom, user.nom, `${nom} (${type}), créée pendant une saisie.`);
+  revalidatePath("/admin/comptabilite", "layout");
+  return { ok: true, nom, type, existait: false };
+}

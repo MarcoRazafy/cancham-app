@@ -93,6 +93,16 @@ export interface Probleme {
   libelle: string;
 }
 
+/**
+ * La pièce justificative est facultative, sauf quand une référence externe
+ * est indiquée (les lignes reprises d’un classeur en sont dispensées).
+ */
+export const pieceExigee = (op: Pick<Operation, "refExterne" | "importee">) =>
+  !op.importee && op.refExterne.trim() !== "";
+
+export const MESSAGE_PIECE_EXIGEE =
+  "Joignez la pièce justificative : elle est obligatoire quand une référence externe est indiquée.";
+
 /** Ce qui manque sur une opération, dans l’ordre du module d’origine */
 export function problemes(op: Operation): Probleme[] {
   const out: Probleme[] = [];
@@ -100,7 +110,7 @@ export function problemes(op: Operation): Probleme[] {
   if (!op.compte) out.push({ cle: "compte", libelle: "Compte à affecter" });
   if (op.compte && !op.virement && !sansActivite(op.compte) && !op.activiteId)
     out.push({ cle: "activite", libelle: "Activité à préciser" });
-  if (!op.importee && !op.piece)
+  if (pieceExigee(op) && !op.piece)
     out.push({ cle: "piece", libelle: "Pièce justificative" });
   if (
     op.compte &&

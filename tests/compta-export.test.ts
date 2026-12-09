@@ -77,6 +77,7 @@ const etat: EtatCompta = {
       montant: 40_000.5,
       frais: 1_000,
       libelle: "Papier; encre\nbureau",
+      refExterne: "FAC-77",
       piece: null,
     }),
   ],

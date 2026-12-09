@@ -35,7 +35,7 @@ import {
   validerOperation,
 } from "@/lib/actions/compta-operations";
 import { estComptable, peutSaisir, peutValider } from "@/lib/compta/acces";
-import { bloquantsValidation, problemes } from "@/lib/compta/calculs";
+import { bloquantsValidation, pieceExigee, problemes } from "@/lib/compta/calculs";
 import {
   fmtCompta,
   fmtEntier,
@@ -368,8 +368,10 @@ export function DetailOperation({
               </span>
             ) : op.importee ? (
               <span className="text-muted">Reprise du classeur Excel</span>
-            ) : (
+            ) : pieceExigee(op) ? (
               <Pill tone="warn">Manquante</Pill>
+            ) : (
+              <span className="text-faint">Aucune</span>
             )}
           </Ligne>
           <Ligne cle="État">
@@ -455,7 +457,7 @@ export function DetailOperation({
         {gererPiece ? (
           <Section titre="Pièce justificative">
             <FormPiece op={op} retour={retour} retourErreur={retourErreur} />
-            {op.piece && (brouillon || comptable) ? (
+            {op.piece && (brouillon || comptable) && !pieceExigee(op) ? (
               <form action={retirerPiece}>
                 {cachees}
                 <SubmitButton variant="ghost" sm pendingLabel="Retrait…">

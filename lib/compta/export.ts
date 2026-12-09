@@ -16,6 +16,7 @@ import {
   lignesBalance,
   nomActivite,
   nomTiers,
+  pieceExigee,
   problemes,
   realiseActivite,
   soldeAu,
@@ -505,7 +506,7 @@ export async function dossierComptable(
   const plateforme: string[] = [];
   for (const o of ops) {
     if (!o.piece) {
-      if (!o.importee) manquantes.push(o.ref);
+      if (pieceExigee(o)) manquantes.push(o.ref);
       continue;
     }
     if (!o.piece.fichier) {

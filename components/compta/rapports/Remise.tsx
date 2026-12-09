@@ -139,7 +139,7 @@ export function OngletRemise({
                 ? `${nbAFaire} opération${nbAFaire > 1 ? "s" : ""} à compléter`
                 : `Les ${c.operations.length} opérations sont complètes`
             }
-            detail="Chaque ligne doit avoir sa pièce, son compte, son activité et être validée."
+            detail="Chaque ligne doit avoir son compte, son activité, sa pièce si elle a une référence externe, et être validée."
             action={
               nbAFaire ? (
                 <BtnLink

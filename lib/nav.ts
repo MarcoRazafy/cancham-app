@@ -123,7 +123,7 @@ export const NAV_COMPTA: NavGroup = {
   items: [
     {
       href: "/admin/comptabilite",
-      label: "Tableau comptable",
+      label: "Tableau de bord",
       icon: "calculator",
       exact: true,
     },
@@ -195,7 +195,7 @@ export const TITLES: Record<string, [string, string]> = {
   "/admin/etiquettes": ["Back-office", "Tags"],
   "/admin/actualites": ["Back-office", "Actualités"],
   "/admin/ressources": ["Back-office", "Ressources"],
-  "/admin/comptabilite": ["Comptabilité", "Tableau comptable"],
+  "/admin/comptabilite": ["Comptabilité", "Tableau de bord"],
   "/admin/comptabilite/operations": ["Comptabilité", "Opérations"],
   "/admin/comptabilite/tiers": ["Comptabilité", "Membres & prestataires"],
   "/admin/comptabilite/rapports": ["Comptabilité", "Rapports & remise"],

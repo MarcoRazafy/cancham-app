@@ -11,6 +11,7 @@ import {
   bloquantsValidation,
   CATEGORIE_VIREMENT,
   categorie,
+  MESSAGE_PIECE_EXIGEE,
   categorieDuCompte,
   COMPTE_VIREMENT,
   concordant,
@@ -294,6 +295,8 @@ export async function creerOperation(formData: FormData) {
     return creerVirement(formData, user, ok, ko);
 
   const s = await lireSaisie(formData, user, ko);
+  if (s.refExterne && !fichierRecu(formData.get("piece")))
+    redirectWithErreur(ko, MESSAGE_PIECE_EXIGEE);
   const valider = texte(formData, "statut") === "validee" && peutValider(user);
   if (valider) {
     const manque = listeBloquants(
@@ -397,15 +400,12 @@ async function creerVirement(
   }
 
   const valider = texte(fd, "statut") === "validee" && peutValider(user);
-  if (valider && !fichierRecu(fd.get("piece")))
-    redirectWithErreur(
-      ko,
-      "Joignez la pièce justificative pour valider, ou enregistrez en brouillon.",
-    );
+  const refExterne = texte(fd, "refExterne").slice(0, 120);
+  if (refExterne && !fichierRecu(fd.get("piece")))
+    redirectWithErreur(ko, MESSAGE_PIECE_EXIGEE);
 
   const piece = await recevoir(fd, ko);
   const libelle = (texte(fd, "libelle") || "Virement interne").slice(0, 200);
-  const refExterne = texte(fd, "refExterne").slice(0, 120);
   const annee = Number(jour.slice(0, 4));
   const groupe = randomUUID();
   const commun = {
@@ -496,6 +496,8 @@ export async function modifierOperation(formData: FormData) {
       : retirer || !op.pieceNom
         ? null
         : { nom: op.pieceNom, fichier: op.pieceFichier };
+  if (s.refExterne && !pieceApres && !op.importee)
+    redirectWithErreur(ko, MESSAGE_PIECE_EXIGEE);
 
   const demande = texte(formData, "statut");
   const statut =
@@ -863,6 +865,11 @@ export async function retirerPiece(formData: FormData) {
     redirectWithErreur(
       ko,
       "Cette opération est validée. Seul le profil Comptable peut retirer sa pièce.",
+    );
+  if (op.refExterne.trim() && !op.importee)
+    redirectWithErreur(
+      ko,
+      "Cette opération a une référence externe : sa pièce peut être remplacée, mais pas retirée.",
     );
 
   const groupe = await groupeDe(op);

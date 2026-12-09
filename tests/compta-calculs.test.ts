@@ -113,6 +113,7 @@ describe("problemes", () => {
     const p = problemes(
       op({
         piece: null,
+        refExterne: "FAC-12",
         activiteId: null,
         question: "Quel compte ?",
         statut: "brouillon",
@@ -121,8 +122,15 @@ describe("problemes", () => {
     expect(p).toEqual(["activite", "piece", "question", "valider"]);
   });
 
+  it("sans référence externe, la pièce est facultative", () => {
+    expect(problemes(op({ piece: null }))).toEqual([]);
+    expect(problemes(op({ piece: null, refExterne: "  " }))).toEqual([]);
+  });
+
   it("une ligne reprise d’un classeur n’exige pas de pièce", () => {
-    expect(problemes(op({ piece: null, importee: true }))).toEqual([]);
+    expect(
+      problemes(op({ piece: null, refExterne: "FAC-12", importee: true })),
+    ).toEqual([]);
   });
 
   it("signale une recette sur un compte de charge, sauf les frais 627", () => {
@@ -139,7 +147,7 @@ describe("problemes", () => {
   });
 
   it("filtre par état", () => {
-    const o = op({ piece: null });
+    const o = op({ piece: null, refExterne: "FAC-12" });
     expect(correspondEtat(o, "")).toBe(true);
     expect(correspondEtat(o, "todo")).toBe(true);
     expect(correspondEtat(o, "piece")).toBe(true);

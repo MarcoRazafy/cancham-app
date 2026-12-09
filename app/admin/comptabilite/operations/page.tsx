@@ -209,7 +209,7 @@ export default async function PageOperations({
     tresoreries: etat.tresoreries,
     comptes: etat.comptes,
     activites: etat.activites,
-    tiers: etat.tiers.map((x) => x.nom),
+    tiers: etat.tiers.map((x) => ({ nom: x.nom, type: x.type })),
     clotures: Object.keys(etat.clotures),
     tauxCad: etat.tauxCad,
     annee,
