@@ -22,7 +22,6 @@ export function TunnelCarte({
   titulaire,
   statut,
   raccorde,
-  marchand,
   retour,
 }: {
   reglementId: string;
@@ -32,7 +31,6 @@ export function TunnelCarte({
   titulaire: string;
   statut: string;
   raccorde: boolean;
-  marchand: string | null;
   retour: string;
 }) {
   const somme = fmtMontant(montant, devise);
@@ -117,7 +115,7 @@ export function TunnelCarte({
                   Numéro de carte, expiration et code de sécurité
                 </b>{" "}
                 se saisissent à l’étape suivante, sur la page sécurisée de
-                Vanilla Pay. La CanCham ne les voit jamais.
+                Papi. La CanCham ne les voit jamais.
               </p>
             </div>
 
@@ -159,16 +157,7 @@ export function TunnelCarte({
               <Lock size={15} aria-hidden className="text-[#b8860b]" />
               Paiement sécurisé
             </p>
-            {raccorde ? (
-              marchand ? (
-                <p className="m-0 mt-3 rounded-[10px] bg-surface-2 px-4 py-3 text-[13px] leading-snug text-muted">
-                  Sur la page de paiement, le marchand affiché est{" "}
-                  <b className="text-ink">{marchand}</b> : il encaisse pour le
-                  compte de la CanCham. C’est aussi ce nom qui figurera sur
-                  votre relevé.
-                </p>
-              ) : null
-            ) : (
+            {raccorde ? null : (
               <p className="m-0 mt-2 text-center text-[12.5px] leading-snug text-muted">
                 Le raccordement au prestataire est en cours de mise en place.
               </p>
@@ -177,7 +166,7 @@ export function TunnelCarte({
         )}
       </section>
       <p className="m-0 mt-4 text-center text-[12.5px] text-muted">
-        Paiement opéré par Vanilla Pay International
+        Paiement opéré par Papi
       </p>
     </div>
   );

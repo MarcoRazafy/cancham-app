@@ -25,7 +25,6 @@ export function PaiementPublic({
   reglement,
   ecarte = null,
   coordonnees,
-  marchand,
   page,
 }: {
   eventId: string;
@@ -39,7 +38,6 @@ export function PaiementPublic({
   } | null;
   ecarte?: string | null;
   coordonnees: Coordonnees;
-  marchand: string | null;
   page: string;
 }) {
   const cles = (
@@ -89,13 +87,6 @@ export function PaiementPublic({
                 </SubmitButton>
               ))}
             </div>
-            {marchand && modes.includes("carte") ? (
-              <p className="m-0 mt-3 text-[12.5px] text-muted">
-                Par carte, la page de paiement affiche le marchand{" "}
-                <b className="text-ink">{marchand}</b> : il encaisse pour le
-                compte de la CanCham.
-              </p>
-            ) : null}
           </form>
         ) : (
           <p className="m-0 mt-3 text-[13.5px] text-muted">

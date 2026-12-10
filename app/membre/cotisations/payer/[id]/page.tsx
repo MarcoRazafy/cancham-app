@@ -21,12 +21,8 @@ import {
 } from "@/lib/reglements";
 import { aujourdhuiISO } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
-import {
-  marchandAffiche,
-  mobileMoneyEnLigne,
-  MONTANT_MINIMUM_EN_LIGNE,
-  vanillaPayActif,
-} from "@/lib/vanillapay";
+import { payableEnLigneAvec } from "@/lib/prestataires-paiement";
+import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/vanillapay";
 
 export default async function PageReglement({
   params,
@@ -77,8 +73,7 @@ export default async function PageReglement({
           typeof detail.titulaire === "string" ? detail.titulaire : user.nom
         }
         statut={p.statut}
-        raccorde={vanillaPayActif()}
-        marchand={marchandAffiche()}
+        raccorde={payableEnLigneAvec("carte")}
         retour={retour}
       />
     );
@@ -120,11 +115,10 @@ export default async function PageReglement({
         retour={retour}
         plusTard={plusTard}
         raccorde={
-          mobileMoneyEnLigne() &&
+          payableEnLigneAvec(p.mode) &&
           p.devise === "MGA" &&
           p.montant >= MONTANT_MINIMUM_EN_LIGNE
         }
-        marchand={marchandAffiche()}
       />
     );
   }

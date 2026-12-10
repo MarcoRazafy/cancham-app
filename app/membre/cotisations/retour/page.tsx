@@ -12,9 +12,14 @@ import { achatDe, pageAchat } from "@/lib/achat";
 import { Banner, BtnLink, Card, ViewHead } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { fmtMontant } from "@/lib/membership";
-import { conclurePaiement, estCotisation } from "@/lib/paiements";
+import {
+  conclurePaiement,
+  estCotisation,
+  interrogerPrestataire,
+} from "@/lib/paiements";
+import { NOMS_PRESTATAIRES, prestataireDu } from "@/lib/prestataires-paiement";
 import { getCurrentUser } from "@/lib/session";
-import { canalVanillaPay, interrogerStatut } from "@/lib/vanillapay";
+import { canalVanillaPay } from "@/lib/vanillapay";
 
 export default async function RetourPaiementPage({
   searchParams,
@@ -45,12 +50,13 @@ export default async function RetourPaiementPage({
   let p = trouve;
   if (p.statut === "en_cours") {
     const canal = canalVanillaPay(p.mode);
-    const etat =
-      canal && p.transaction
-        ? await interrogerStatut(p.transaction, canal)
-        : null;
+    const etat = canal ? await interrogerPrestataire(ref, p, canal) : null;
     if (etat) {
-      await conclurePaiement(etat, etat);
+      await conclurePaiement(
+        etat,
+        etat,
+        NOMS_PRESTATAIRES[prestataireDu(p.detail)],
+      );
       p = (await charger()) ?? p;
     }
   }

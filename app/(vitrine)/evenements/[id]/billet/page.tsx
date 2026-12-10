@@ -21,7 +21,7 @@ import {
   getCoordonneesPaiement,
   modesPublics,
 } from "@/lib/reglements";
-import { marchandAffiche, canalVanillaPay } from "@/lib/vanillapay";
+import { canalVanillaPay } from "@/lib/vanillapay";
 import { plageHoraire } from "@/lib/agenda";
 import { fmtDate } from "@/lib/format";
 import { matriceQr } from "@/lib/qr";
@@ -136,7 +136,6 @@ export default async function BilletsPublics({
               }
               ecarte={reglement ? null : (ecarte?.reference ?? null)}
               coordonnees={coordonnees}
-              marchand={marchandAffiche()}
               page={`/evenements/${e.id}/billet?${new URLSearchParams({ code: base })}`}
             />
           ) : null}

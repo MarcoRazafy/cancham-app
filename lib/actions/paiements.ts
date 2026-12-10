@@ -26,12 +26,8 @@ import {
   type ModeReglement,
 } from "@/lib/reglements";
 import { getCurrentUser } from "@/lib/session";
-import {
-  canalVanillaPay,
-  mobileMoneyEnLigne,
-  MONTANT_MINIMUM_EN_LIGNE,
-  vanillaPayActif,
-} from "@/lib/vanillapay";
+import { payableEnLigneAvec } from "@/lib/prestataires-paiement";
+import { canalVanillaPay, MONTANT_MINIMUM_EN_LIGNE } from "@/lib/vanillapay";
 
 const texte = (fd: FormData, k: string) =>
   String(fd.get(k) ?? "")
@@ -76,7 +72,7 @@ export async function payerParCarte(formData: FormData) {
     data: { detail },
   });
 
-  if (!vanillaPayActif()) {
+  if (!payableEnLigneAvec("carte")) {
     redirectWithErreur(
       page,
       "Le paiement par carte n’est pas encore raccordé : la chambre attend ses accès au prestataire. En attendant, choisissez un autre moyen.",
@@ -87,7 +83,11 @@ export async function payerParCarte(formData: FormData) {
   }
 
   const ouverture = await ouvrirChezLePrestataire(
-    { id: p.id, montant: p.montant, numeroFacture: p.invoice?.numero ?? null },
+    {
+      id: p.id,
+      montant: p.montant,
+      numeroFacture: p.invoice?.numero ?? null,
+    },
     "international",
     detail,
   );
@@ -119,7 +119,7 @@ export async function payerParPortefeuille(formData: FormData) {
   if (p.statut === "reussie" || p.invoice?.statut === "payee") {
     redirectWithFlash("/membre/cotisations", "Ce règlement est déjà encaissé.");
   }
-  if (!mobileMoneyEnLigne()) {
+  if (!payableEnLigneAvec(p.mode)) {
     redirectWithErreur(
       page,
       "Le paiement depuis la plateforme n’est pas encore raccordé pour ce moyen : faites l’envoi depuis votre téléphone, comme indiqué.",
@@ -138,6 +138,7 @@ export async function payerParPortefeuille(formData: FormData) {
       montant: p.montant,
       numeroFacture: p.invoice?.numero ?? null,
       portefeuille: p.mode,
+      payeur: user.nom,
     },
     "mobile_money",
   );
@@ -243,7 +244,7 @@ export async function choisirPaiementPublic(formData: FormData) {
     mode === "carte" ||
     (estModeReglement(mode) &&
       estPortefeuilleConnu(mode) &&
-      mobileMoneyEnLigne())
+      payableEnLigneAvec(mode))
   ) {
     return payerInscriptionPublique(formData, mode);
   }
@@ -323,9 +324,8 @@ export async function payerInscriptionPublique(
   const canal = canalVanillaPay(mode);
   if (
     !canal ||
-    !vanillaPayActif() ||
-    montant < MONTANT_MINIMUM_EN_LIGNE ||
-    (canal === "mobile_money" && !mobileMoneyEnLigne())
+    !payableEnLigneAvec(mode) ||
+    montant < MONTANT_MINIMUM_EN_LIGNE
   ) {
     redirectWithErreur(
       page,

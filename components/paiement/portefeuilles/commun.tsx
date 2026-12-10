@@ -20,7 +20,6 @@ export interface PropsTunnel {
   retour: string;
   plusTard: string;
   raccorde: boolean;
-  marchand?: string | null;
 }
 
 export function PaiementDirect({
@@ -77,13 +76,6 @@ export function PaiementDirect({
           Payer {somme} par {titre} <ArrowRight size={17} />
         </BoutonMarque>
       </form>
-      {p.marchand ? (
-        <p className="m-0 mt-3 text-[12.5px] leading-snug text-muted">
-          Sur la page de paiement, le marchand affiché est{" "}
-          <b className="text-ink">{p.marchand}</b> : il encaisse pour le compte
-          de la CanCham.
-        </p>
-      ) : null}
     </div>
   );
 }

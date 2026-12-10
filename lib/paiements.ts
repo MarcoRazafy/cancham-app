@@ -10,10 +10,13 @@ import { jourBase } from "@/lib/format";
 import { nomFacture } from "@/lib/factures";
 import { fmtMontant } from "@/lib/membership";
 import { MODES } from "@/lib/modes-reglement";
+import { statutPapi } from "@/lib/papi";
+import { NOMS_PRESTATAIRES, prestataireDu } from "@/lib/prestataires-paiement";
 import {
   canalVanillaPay,
   interrogerStatut,
   type EtatPaiement,
+  type ModePaiement,
 } from "@/lib/vanillapay";
 
 export const estCotisation = (objet: string) => /^cotisation/i.test(objet);
@@ -29,6 +32,7 @@ export type Issue =
 export async function conclurePaiement(
   etat: EtatPaiement,
   charge: unknown,
+  source = "Vanilla Pay",
 ): Promise<Issue> {
   const trace = charge as Prisma.InputJsonValue;
 
@@ -66,7 +70,7 @@ export async function conclurePaiement(
           action: "paiement_refuse",
           entite: "Invoice",
           entiteId: p.invoice?.numero ?? p.reference,
-          acteur: "Vanilla Pay",
+          acteur: source,
           detail: `Montant annoncé ${fmtMontant(etat.montant, p.devise)} au lieu de ${fmtMontant(p.montant, p.devise)} — règlement non enregistré.`,
         },
       }),
@@ -91,7 +95,7 @@ export async function conclurePaiement(
       trace,
     );
     if (issue === "reglee")
-      await enBrouillon(() => brancherPaiement(p.id, "Vanilla Pay"));
+      await enBrouillon(() => brancherPaiement(p.id, source));
     return issue;
   }
   const membre = f?.member ?? null;
@@ -144,17 +148,17 @@ export async function conclurePaiement(
     }),
   ]);
 
-  await enBrouillon(() => brancherPaiement(p.id, "Vanilla Pay"));
+  await enBrouillon(() => brancherPaiement(p.id, source));
 
   if (f) {
-    await delivrerBillets(f.id, "Vanilla Pay");
+    await delivrerBillets(f.id, source);
   } else {
     const inscription = inscriptionPublique(p.detail);
     if (inscription) {
       await delivrerBilletsPublics(
         inscription.eventId,
         inscription.code,
-        "Vanilla Pay",
+        source,
       );
     }
   }
@@ -236,10 +240,14 @@ export async function suivrePaiementPublic(
   ) {
     return null;
   }
-  if (p.statut === "en_cours" && p.transaction) {
-    const etat = await interrogerStatut(p.transaction, canal);
+  if (p.statut === "en_cours") {
+    const etat = await interrogerPrestataire(reference, p, canal);
     if (etat) {
-      await conclurePaiement(etat, etat);
+      await conclurePaiement(
+        etat,
+        etat,
+        NOMS_PRESTATAIRES[prestataireDu(p.detail)],
+      );
       const apres = await prisma.paiement.findUnique({
         where: { reference },
         select: { statut: true },
@@ -248,6 +256,16 @@ export async function suivrePaiementPublic(
     }
   }
   return etatSimple(p.statut);
+}
+
+/** État du règlement chez le prestataire qui l’a ouvert, pour un payeur revenu avant la notification */
+export async function interrogerPrestataire(
+  reference: string,
+  p: { transaction: string | null; detail: unknown },
+  canal: ModePaiement,
+): Promise<EtatPaiement | null> {
+  if (prestataireDu(p.detail) === "papi") return statutPapi(reference);
+  return p.transaction ? interrogerStatut(p.transaction, canal) : null;
 }
 
 const etatSimple = (statut: string): "reussie" | "echouee" | "en_cours" =>

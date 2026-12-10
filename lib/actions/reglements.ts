@@ -7,7 +7,7 @@ import { inscriptionPublique } from "@/lib/paiements";
 import { envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { courrielReglementEcarte } from "@/lib/modeles-courriels";
 import { ouvrirChezLePrestataire } from "@/lib/paiement-en-ligne";
-import { vanillaPayActif } from "@/lib/vanillapay";
+import { payableEnLigneAvec } from "@/lib/prestataires-paiement";
 import { ouvrirFactureCotisation, payableEnLigne } from "@/lib/cotisation";
 import { detailAchat, estTypeAchat, pageAchat } from "@/lib/achat";
 import { examinerAchat } from "@/lib/achats-en-ligne";
@@ -126,7 +126,7 @@ async function ouvrirTunnel(
     }));
   const page = `/membre/cotisations/payer/${p.id}`;
 
-  if (mode === "carte" && vanillaPayActif() && f.devise === "MGA") {
+  if (mode === "carte" && payableEnLigneAvec("carte") && f.devise === "MGA") {
     const ouverture = await ouvrirChezLePrestataire(
       { id: p.id, montant: p.montant, numeroFacture: f.numero },
       "international",
@@ -202,7 +202,7 @@ export async function reglerAchat(formData: FormData) {
       });
   const page = `/membre/cotisations/payer/${p.id}`;
 
-  if (mode === "carte") {
+  if (mode === "carte" && payableEnLigneAvec("carte")) {
     const ouverture = await ouvrirChezLePrestataire(
       { id: p.id, montant: achat.prix, numeroFacture: null },
       "international",

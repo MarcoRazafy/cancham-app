@@ -1,11 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
-import {
-  mobileMoneyEnLigne,
-  MONTANT_MINIMUM_EN_LIGNE,
-  vanillaPayActif,
-} from "@/lib/vanillapay";
+import { payableEnLigneAvec } from "@/lib/prestataires-paiement";
+import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/vanillapay";
 import {
   COORDONNEES_VIDES,
   MODES_EN_LIGNE,
@@ -38,9 +35,7 @@ export async function getCoordonneesPaiement(): Promise<Coordonnees> {
 }
 
 export async function modesProposes(): Promise<ModeReglement[]> {
-  return MODES_EN_LIGNE.filter((m) =>
-    m === "carte" ? vanillaPayActif() : mobileMoneyEnLigne(),
-  );
+  return MODES_EN_LIGNE.filter(payableEnLigneAvec);
 }
 
 export async function modesPublics(montant: number): Promise<ModeReglement[]> {
@@ -49,7 +44,7 @@ export async function modesPublics(montant: number): Promise<ModeReglement[]> {
 }
 
 export function modesBientot(): ModeReglement[] {
-  return vanillaPayActif() ? [] : ["carte"];
+  return payableEnLigneAvec("carte") ? [] : ["carte"];
 }
 
 export function referenceReglement(annee = new Date().getFullYear()): string {

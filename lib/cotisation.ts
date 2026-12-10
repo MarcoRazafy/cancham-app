@@ -10,7 +10,8 @@ import {
   type Devise,
   type FormuleId,
 } from "@/lib/membership";
-import { MONTANT_MINIMUM_EN_LIGNE, vanillaPayActif } from "@/lib/vanillapay";
+import { payableEnLigneAvec } from "@/lib/prestataires-paiement";
+import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/vanillapay";
 
 export const OBJET_ADHESION = "Cotisation annuelle — adhésion";
 export const OBJET_RENOUVELLEMENT = "Cotisation annuelle";
@@ -31,7 +32,9 @@ export interface CotisationDue {
 
 export function payableEnLigne(montant: number, devise: Devise): boolean {
   return (
-    vanillaPayActif() && devise === "MGA" && montant >= MONTANT_MINIMUM_EN_LIGNE
+    payableEnLigneAvec("carte") &&
+    devise === "MGA" &&
+    montant >= MONTANT_MINIMUM_EN_LIGNE
   );
 }
 
