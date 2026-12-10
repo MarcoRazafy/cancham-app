@@ -84,7 +84,7 @@ export default async function BilletsPublics({
         <div className="rounded-2xl border border-line bg-surface shadow-[var(--shadow)] p-6 md:p-8">
           {enAttente ? (
             <span className="inline-flex items-center gap-2 surtitre text-warn">
-              <Clock size={15} /> Inscription en attente de validation
+              <Clock size={15} /> Paiement en attente
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 surtitre text-marque-vert">
@@ -107,7 +107,7 @@ export default async function BilletsPublics({
 
           <p className="m-0 mt-5 text-[14.5px] text-muted leading-relaxed">
             {enAttente
-              ? `${billets.length} inscription${plusieurs ? "s" : ""} enregistrée${plusieurs ? "s" : ""} pour ${billets[0].entreprise}. Vos QR codes partent par e-mail dès le règlement confirmé.`
+              ? `${billets.length} inscription${plusieurs ? "s" : ""} pour ${billets[0].entreprise}, pas encore payée${plusieurs ? "s" : ""}. Payez en ligne ci-dessous : la place n’est réservée qu’une fois le paiement reçu, et ${plusieurs ? "les QR codes partent" : "le QR code part"} alors par e-mail.`
               : plusieurs
                 ? `${billets.length} participants pour ${billets[0].entreprise}. Chacun présente son QR code à l’accueil.`
                 : `Présentez ce QR code à l’accueil : il vous pointe présent.`}{" "}

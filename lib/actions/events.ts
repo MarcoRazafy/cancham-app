@@ -17,13 +17,14 @@ import { envoyerAttente, envoyerBillets, lignesDe } from "@/lib/billets";
 import {
   choisirBillet,
   lireBilletsSaisis,
+  PLACES_PRISES,
   prixLePlusBas,
   selectionBillets,
   versBillet,
   type BilletSaisi,
 } from "@/lib/billets-evenement";
 import { numeroFacture } from "@/lib/factures";
-import { modesProposes } from "@/lib/reglements";
+import { modesPublics } from "@/lib/reglements";
 import {
   codeInscription,
   codeRepresentant,
@@ -38,11 +39,7 @@ import { INTERVENANTS_MAX, lireIntervenants } from "@/lib/intervenants";
 import { poserTags } from "@/lib/poser-tags";
 import { lireTags } from "@/lib/tags";
 import type { EventFormat } from "@/lib/types";
-import {
-  notifierEquipe,
-  notifierMembre,
-  notifierTousLesMembres,
-} from "@/lib/push";
+import { notifierEquipe, notifierTousLesMembres } from "@/lib/push";
 
 const texte = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const revalideTout = () => revalidatePath("/", "layout");
@@ -68,6 +65,9 @@ async function codeAcces(eventId: string): Promise<string> {
 }
 
 const REPRESENTANTS_MAX = 10;
+
+const PAIEMENT_INDISPONIBLE =
+  "Le paiement en ligne est momentanément indisponible : les inscriptions à ce billet rouvriront dès qu’il sera rétabli.";
 
 const ADRESSE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -103,7 +103,7 @@ export async function registerForEvent(formData: FormData) {
     prisma.event.findUnique({
       where: { id: eventId },
       include: {
-        _count: { select: { participants: true } },
+        _count: PLACES_PRISES,
         billets: selectionBillets(false),
       },
     }),
@@ -159,6 +159,10 @@ export async function registerForEvent(formData: FormData) {
   if (typeof billet === "string") redirectWithErreur(fiche, billet);
   // Prix figé à l'inscription : celui du billet choisi, par représentant
   const payant = billet.prix > 0;
+  // Un billet payant se règle uniquement en ligne
+  if (payant && !(await modesPublics(billet.prix)).length) {
+    redirectWithErreur(fiche, PAIEMENT_INDISPONIBLE);
+  }
   const total = billet.prix * n;
   const nomBillet = event.billets.length > 1 ? ` · ${billet.nom}` : "";
 
@@ -219,28 +223,29 @@ export async function registerForEvent(formData: FormData) {
   } else {
     envoyerBillets(event, participants, email, lien);
   }
-  after(() =>
-    notifierEquipe({
-      titre: `Inscription : ${event.titre}`,
-      corps: `${membre.nom} · ${n} représentant${n > 1 ? "s" : ""}${nomBillet}${payant ? ` · ${fmtMoney(total)} à régler` : ""}`,
-      url: `/admin/evenements/${eventId}`,
-    }),
-  );
+  // Une inscription payante n'est annoncée à l'équipe qu'une fois réglée (delivrerBillets)
+  if (!payant) {
+    after(() =>
+      notifierEquipe({
+        titre: `Inscription : ${event.titre}`,
+        corps: `${membre.nom} · ${n} représentant${n > 1 ? "s" : ""}${nomBillet}`,
+        url: `/admin/evenements/${eventId}`,
+      }),
+    );
+  }
 
   revalideTout();
 
-  if (facture && (await modesProposes()).length) {
+  if (facture) {
     redirectWithFlash(
       `${fiche}?regler=${facture.id}`,
-      `Inscription enregistrée · ${n} représentant${n > 1 ? "s" : ""} · choisissez votre moyen de paiement`,
+      `${fmtMoney(total)} à payer en ligne pour confirmer ${n > 1 ? `vos ${n} places` : "votre place"}`,
     );
   }
 
   redirectWithFlash(
     fiche,
-    payant
-      ? `Inscription enregistrée · ${n} représentant${n > 1 ? "s" : ""} · facture générée · billets envoyés dès validation du règlement`
-      : `Inscription confirmée · ${n} représentant${n > 1 ? "s" : ""} · billets envoyés à ${email}`,
+    `Inscription confirmée · ${n} représentant${n > 1 ? "s" : ""} · billets envoyés à ${email}`,
   );
 }
 
@@ -265,7 +270,7 @@ export async function inscriptionPublique(formData: FormData) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     include: {
-      _count: { select: { participants: true } },
+      _count: PLACES_PRISES,
       billets: selectionBillets(true),
     },
   });
@@ -320,12 +325,14 @@ export async function inscriptionPublique(formData: FormData) {
       email: { equals: email, mode: "insensitive" },
       code: { not: null },
     },
-    select: { code: true },
+    select: { code: true, statut: true },
   });
   if (deja) {
     redirectWithErreur(
       fiche,
-      `${email} est déjà inscrite à cet événement : l’e-mail de confirmation contient vos billets.`,
+      deja.statut === "a_valider"
+        ? `Une inscription attend déjà son paiement pour ${email} : payez-la depuis le lien reçu par e-mail.`
+        : `${email} est déjà inscrite à cet événement : l’e-mail de confirmation contient vos billets.`,
     );
   }
 
@@ -336,6 +343,10 @@ export async function inscriptionPublique(formData: FormData) {
     n,
   );
   if (typeof billet === "string") redirectWithErreur(fiche, billet);
+  // Un billet payant se règle uniquement en ligne
+  if (billet.prix > 0 && !(await modesPublics(billet.prix)).length) {
+    redirectWithErreur(fiche, PAIEMENT_INDISPONIBLE);
+  }
   const aRegler = billet.prix > 0 ? fmtMoney(billet.prix * n) : null;
   const nomBillet = event.billets.length > 1 ? ` · billet ${billet.nom}` : "";
 
@@ -378,13 +389,16 @@ export async function inscriptionPublique(formData: FormData) {
   } else {
     envoyerBillets(event, participants, email, lien);
   }
-  after(() =>
-    notifierEquipe({
-      titre: `Inscription publique : ${event.titre}`,
-      corps: `${entreprise} · ${n} personne${n > 1 ? "s" : ""}${nomBillet}${aRegler ? ` · ${aRegler} à régler` : ""}`,
-      url: `/admin/evenements/${eventId}`,
-    }),
-  );
+  // Une inscription payante n'est annoncée à l'équipe qu'une fois réglée (delivrerBilletsPublics)
+  if (!aRegler) {
+    after(() =>
+      notifierEquipe({
+        titre: `Inscription publique : ${event.titre}`,
+        corps: `${entreprise} · ${n} personne${n > 1 ? "s" : ""}${nomBillet}`,
+        url: `/admin/evenements/${eventId}`,
+      }),
+    );
+  }
 
   revalideTout();
   redirect(`/evenements/${eventId}/billet?${new URLSearchParams({ code })}`);
@@ -680,88 +694,6 @@ export async function deleteEvent(formData: FormData) {
   redirectWithFlash("/admin/evenements", `« ${e.titre} » supprimé`);
 }
 
-export async function validerInscription(formData: FormData) {
-  await exigerEquipe();
-  const attendeeId = texte(formData, "attendeeId");
-  const eventId = texte(formData, "eventId");
-  const retour = retourListe(formData, eventId);
-
-  const ligne = await prisma.attendee.findUnique({
-    where: { id: attendeeId },
-    include: { event: true },
-  });
-  if (!ligne || ligne.eventId !== eventId) {
-    redirectWithErreur(retour, "Participant introuvable.");
-  }
-  if (ligne.statut !== "a_valider") {
-    redirectWithErreur(
-      retour,
-      `L’inscription de ${ligne.nom} est déjà validée.`,
-    );
-  }
-
-  const racine = ligne.code ? codeInscription(ligne.code) : null;
-  const groupe = racine
-    ? await prisma.attendee.findMany({
-        where: { eventId, statut: "a_valider", ...lignesDe(racine) },
-        orderBy: { createdAt: "asc" },
-      })
-    : [ligne];
-  const n = groupe.length;
-
-  await prisma.$transaction([
-    prisma.attendee.updateMany({
-      where: { id: { in: groupe.map((g) => g.id) } },
-      data: { statut: "confirme" },
-    }),
-    prisma.auditLog.create({
-      data: {
-        action: "inscription_validee",
-        entite: "Event",
-        entiteId: eventId,
-        acteur: await acteurEquipe(),
-        detail: `« ${ligne.event.titre} » · ${ligne.entreprise} · ${n} personne${n > 1 ? "s" : ""} · ${ligne.email} · billets envoyés.`,
-      },
-    }),
-  ]);
-
-  const inscriptionMembre = racine
-    ? await prisma.registration.findUnique({
-        where: { code: racine },
-        select: { id: true, memberId: true },
-      })
-    : null;
-  const lien = await urlPublique(
-    inscriptionMembre || !racine
-      ? `/membre/evenements/${eventId}`
-      : `/evenements/${eventId}/billet?${new URLSearchParams({ code: racine })}`,
-  );
-  const participants = groupe.flatMap((g) =>
-    g.code ? [{ nom: g.nom, code: g.code }] : [],
-  );
-  if (participants.length && ligne.email.includes("@")) {
-    envoyerBillets(ligne.event, participants, ligne.email, lien);
-  }
-  if (inscriptionMembre) {
-    const memberId = inscriptionMembre.memberId;
-    after(() =>
-      notifierMembre(memberId, {
-        titre: `Billets prêts : ${ligne.event.titre}`,
-        corps: `Inscription validée · ${n} participant${n > 1 ? "s" : ""}`,
-        url: `/membre/evenements/${eventId}`,
-      }),
-    );
-  }
-
-  revalideTout();
-  redirectWithFlash(
-    retour,
-    participants.length && ligne.email.includes("@")
-      ? `Inscription validée · billets envoyés à ${ligne.email}`
-      : "Inscription validée",
-  );
-}
-
 export async function toggleAttendance(formData: FormData) {
   await exigerEquipe();
   const attendeeId = texte(formData, "attendeeId");
@@ -1005,7 +937,7 @@ export async function pointerParCode(
     return {
       etat: "erreur",
       code,
-      message: `${ligne.nom} : inscription en attente de validation. Le règlement n’a pas encore été constaté.`,
+      message: `${ligne.nom} : inscription pas encore payée, ce billet n’est pas valable.`,
     };
   }
 
@@ -1023,35 +955,85 @@ export async function pointerParCode(
   return { etat: "present", code, arrivee };
 }
 
+// « Inscrire quelqu'un » depuis le back-office : un invité de l'équipe, inscrit tout de suite
+// sans paiement. Il reçoit son QR code par e-mail ; en arrivée directe, il est pointé présent.
 export async function addAttendee(formData: FormData) {
   await exigerEquipe();
   const eventId = texte(formData, "eventId");
-  const nom = texte(formData, "nom");
-  if (!nom) {
+  const retour = retourListe(formData, eventId);
+  const direct = texte(formData, "direct") === "1";
+
+  const nom = texte(formData, "representant").replace(/\s+/g, " ").slice(0, 80);
+  const entreprise = texte(formData, "entreprise")
+    .replace(/\s+/g, " ")
+    .slice(0, 120);
+  if (!nom) redirectWithErreur(retour, "Indiquez le nom du représentant.");
+  if (!direct && !entreprise) {
     redirectWithErreur(
-      retourListe(formData, eventId),
-      "Le nom de la personne est requis.",
+      retour,
+      "Indiquez le nom de l’entreprise (ou N/A à titre personnel).",
     );
   }
 
-  const direct = texte(formData, "direct") === "1";
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    include: { billets: { select: { id: true, nom: true } } },
+  });
+  if (!event) redirectWithErreur("/admin/evenements", "Événement introuvable.");
+  const choisi = texte(formData, "billet");
+  const billet =
+    event.billets.find((b) => b.id === choisi) ??
+    (event.billets.length === 1 ? event.billets[0] : null);
+  if (event.billets.length && !billet) {
+    redirectWithErreur(retour, "Choisissez le billet.");
+  }
+
+  // En arrivée directe, la personne est là : ses coordonnées sont facultatives
+  let email = "—";
+  let telephone: string | null = null;
+  if (!direct) {
+    ({ email, telephone } = coordonneesSaisies(formData, retour));
+  } else {
+    const saisi = texte(formData, "email").toLowerCase().slice(0, 120);
+    if (ADRESSE.test(saisi)) email = saisi;
+    const tel = texte(formData, "telephone").replace(/\s+/g, " ");
+    if (telephoneValide(tel)) telephone = tel;
+  }
+
+  const code = direct ? null : await codeAcces(eventId);
   await prisma.attendee.create({
     data: {
       eventId,
       nom,
-      entreprise: texte(formData, "entreprise") || "Participant individuel",
-      email: texte(formData, "email") || "—",
+      entreprise: entreprise || "Participant individuel",
+      email,
+      telephone,
       statut: direct ? "present" : "confirme",
       presentLe: direct ? new Date() : null,
+      code,
+      billetId: billet?.id ?? null,
+      billetNom: billet?.nom ?? null,
+      montant: 0,
+      parEquipe: true,
     },
   });
+  if (code) {
+    envoyerBillets(
+      event,
+      [{ nom, code }],
+      email,
+      await urlPublique(
+        `/evenements/${eventId}/billet?${new URLSearchParams({ code })}`,
+      ),
+    );
+  }
 
   revalideTout();
   redirectWithFlash(
     retourListe(formData, eventId, direct ? "presents" : undefined),
     direct
       ? `${nom} enregistré comme présent (arrivée directe)`
-      : `${nom} inscrit à l’événement`,
+      : `${nom} inscrit · QR code envoyé à ${email}`,
   );
 }
 

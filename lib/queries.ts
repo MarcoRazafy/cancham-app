@@ -20,7 +20,12 @@ import {
 } from "@/lib/agenda";
 
 import { PROVISOIRE } from "@/lib/accueil";
-import { selectionBillets, versBillet } from "@/lib/billets-evenement";
+import {
+  INSCRIPTION_COMPTEE,
+  PLACES_PRISES,
+  selectionBillets,
+  versBillet,
+} from "@/lib/billets-evenement";
 import { initialesDe, LOGO_EQUIPE } from "@/lib/avatars";
 import {
   codeInscription,
@@ -182,7 +187,7 @@ function billetsParListe(
 export async function getEvents(): Promise<CanchamEvent[]> {
   const rows = await prisma.event.findMany({
     include: {
-      _count: { select: { participants: true } },
+      _count: PLACES_PRISES,
       billets: BILLETS_EVENEMENT,
     },
     orderBy: { date: "asc" },
@@ -240,7 +245,7 @@ export async function getEvent(id: string): Promise<CanchamEvent | null> {
   const e = await prisma.event.findUnique({
     where: { id },
     include: {
-      _count: { select: { participants: true } },
+      _count: PLACES_PRISES,
       programme: { orderBy: { ordre: "asc" } },
       intervenants: { orderBy: { ordre: "asc" } },
       billets: BILLETS_EVENEMENT,
@@ -1278,7 +1283,7 @@ export async function getAgendaEquipe(
           lieu: true,
           format: true,
           cap: true,
-          _count: { select: { participants: true } },
+          _count: PLACES_PRISES,
         },
       }),
       prisma.invoice.findMany({
@@ -1736,7 +1741,7 @@ export async function getStatsPubliques(): Promise<StatsPubliques> {
 }
 
 type LigneEvenementPublic = Prisma.EventGetPayload<{
-  include: { _count: { select: { participants: true } } };
+  include: { _count: typeof PLACES_PRISES };
 }>;
 
 const versEvenementPublic = (e: LigneEvenementPublic): CanchamEvent => ({
@@ -1760,7 +1765,7 @@ const versEvenementPublic = (e: LigneEvenementPublic): CanchamEvent => ({
 export async function getProchainsEvenements(n = 3): Promise<CanchamEvent[]> {
   const rows = await prisma.event.findMany({
     where: { date: { gte: jourBase() }, public: true },
-    include: { _count: { select: { participants: true } } },
+    include: { _count: PLACES_PRISES },
     orderBy: { date: "asc" },
     take: n,
   });
@@ -1771,7 +1776,7 @@ export async function getProchainsEvenements(n = 3): Promise<CanchamEvent[]> {
 export async function getDerniersEvenements(n = 3): Promise<CanchamEvent[]> {
   const rows = await prisma.event.findMany({
     where: { date: { lt: jourBase() }, public: true },
-    include: { _count: { select: { participants: true } } },
+    include: { _count: PLACES_PRISES },
     orderBy: { date: "desc" },
     take: n,
   });
@@ -1784,7 +1789,7 @@ export async function getEvenementsPublics(): Promise<{
   passes: CanchamEvent[];
 }> {
   const aujourdhui = jourBase();
-  const inclure = { _count: { select: { participants: true } } };
+  const inclure = { _count: PLACES_PRISES };
   const [aVenir, passes] = await Promise.all([
     prisma.event.findMany({
       where: { public: true, date: { gte: aujourdhui } },
@@ -1812,7 +1817,7 @@ export async function getProchainEvenementIntitule(
       date: { gte: jourBase() },
       titre: { contains: nom, mode: "insensitive" },
     },
-    include: { _count: { select: { participants: true } } },
+    include: { _count: PLACES_PRISES },
     orderBy: { date: "asc" },
   });
   if (!e) return null;
@@ -1840,7 +1845,7 @@ export async function getEntreprisesInscrites(
   n = 12,
 ): Promise<{ noms: string[]; total: number }> {
   const rows = await prisma.attendee.findMany({
-    where: { eventId },
+    where: { eventId, ...INSCRIPTION_COMPTEE },
     select: { entreprise: true },
     distinct: ["entreprise"],
     orderBy: { entreprise: "asc" },

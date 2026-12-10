@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PLACES_PRISES } from "@/lib/billets-evenement";
 import { estCodeInscription } from "@/lib/codes-accueil";
 import { after } from "next/server";
 import { plageHoraire } from "@/lib/agenda";
@@ -128,7 +129,47 @@ export async function delivrerBillets(
       url: page,
     }),
   );
+  // L'équipe n'apprend une inscription payante qu'une fois réglée
+  after(() =>
+    notifierEquipe({
+      titre: `Inscription réglée : ${event.titre}`,
+      corps: `${lignes[0].entreprise} · ${n} participant${n > 1 ? "s" : ""} · facture ${f.numero}`,
+      url: `/admin/evenements/${eventId}`,
+    }),
+  );
   return true;
+}
+
+// Juste avant d'ouvrir un paiement : une inscription non réglée n'occupe pas de place,
+// on vérifie donc qu'il en reste pour elle dans l'événement et dans son billet.
+export async function placesManquantes(
+  eventId: string,
+  lignes: { billetId: string | null }[],
+): Promise<string | null> {
+  const e = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: {
+      cap: true,
+      _count: PLACES_PRISES,
+      billets: {
+        select: { id: true, nom: true, places: true, _count: PLACES_PRISES },
+      },
+    },
+  });
+  if (!e) return "Événement introuvable.";
+  const reste = e.cap - e._count.participants;
+  if (lignes.length > reste) {
+    return reste > 0
+      ? `Il ne reste que ${reste} place${reste > 1 ? "s" : ""} pour cet événement : le paiement n’a pas été ouvert.`
+      : "L’événement est complet : le paiement n’a pas été ouvert.";
+  }
+  for (const b of e.billets) {
+    const n = lignes.filter((l) => l.billetId === b.id).length;
+    if (n && b.places !== null && b._count.participants + n > b.places) {
+      return `Le billet « ${b.nom} » est complet : le paiement n’a pas été ouvert.`;
+    }
+  }
+  return null;
 }
 
 export async function delivrerBilletsPublics(

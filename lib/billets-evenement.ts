@@ -1,4 +1,10 @@
 import { fmtMoney } from "@/lib/format";
+import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/modes-reglement";
+
+// Une inscription payante pas encore réglée n'existe pas pour l'équipe : elle n'occupe
+// aucune place et n'apparaît dans aucune liste tant que le paiement n'est pas confirmé.
+export const INSCRIPTION_COMPTEE = { statut: { not: "a_valider" } } as const;
+export const PLACES_PRISES = { select: { participants: { where: INSCRIPTION_COMPTEE } } } as const;
 
 // Types de billets d'un événement (Standard, VIP…) : une liste pour les membres, une pour le public.
 export type Billet = { id: string; nom: string; prix: number; places: number | null; restantes: number | null };
@@ -26,6 +32,9 @@ export function lireBilletsSaisis(formData: FormData, liste: ListeBillets): Bill
     const montant = prix[i] === "" || prix[i] === undefined ? 0 : Number(prix[i]);
     if (!Number.isInteger(montant) || montant < 0 || montant > PRIX_BILLET_MAX)
       return `Le prix du billet « ${nom} » doit être un nombre entier d’ariary (0 si c’est gratuit).`;
+    // Un billet payant se règle en ligne, qui demande un montant minimum
+    if (montant > 0 && montant < MONTANT_MINIMUM_EN_LIGNE)
+      return `Le billet « ${nom} » doit coûter au moins ${fmtMoney(MONTANT_MINIMUM_EN_LIGNE)}, le minimum du paiement en ligne (ou 0 s’il est gratuit).`;
     const brut = places[i] ?? "";
     const limite = brut === "" ? null : Number(brut);
     if (limite !== null && (!Number.isInteger(limite) || limite < 1))
@@ -72,7 +81,7 @@ export const versBillet = (b: BilletVendu): Billet => ({
 export const selectionBillets = (estPublic: boolean) => ({
   where: { public: estPublic },
   orderBy: { ordre: "asc" as const },
-  select: { id: true, nom: true, prix: true, places: true, _count: { select: { participants: true } } },
+  select: { id: true, nom: true, prix: true, places: true, _count: PLACES_PRISES },
 });
 
 // Choix du billet à l'inscription : celui demandé, ou le seul proposé.

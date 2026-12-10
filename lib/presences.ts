@@ -39,7 +39,7 @@ export async function marquerAbsentsPasses(eventId?: string): Promise<void> {
     where: {
       ...(eventId ? { id: eventId } : {}),
       date: { lte: jourBase() },
-      participants: { some: { statut: { in: ["a_valider", "confirme"] } } },
+      participants: { some: { statut: "confirme" } },
     },
     select: { id: true, date: true, fin: true },
   });
@@ -48,7 +48,8 @@ export async function marquerAbsentsPasses(eventId?: string): Promise<void> {
   await prisma.attendee.updateMany({
     where: {
       eventId: { in: termines },
-      statut: { in: ["a_valider", "confirme"] },
+      // Les inscriptions non réglées restent hors liste : elles ne deviennent pas « absentes »
+      statut: "confirme",
     },
     data: { statut: "absent" },
   });

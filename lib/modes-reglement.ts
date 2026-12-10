@@ -59,6 +59,9 @@ export const MODES: Record<ModeReglement, DescriptionMode> = {
 
 export const ORDRE_MODES = Object.keys(MODES) as ModeReglement[];
 
+// Montant minimum d'un paiement en ligne, en Ar
+export const MONTANT_MINIMUM_EN_LIGNE = 5000;
+
 export const MODES_EN_LIGNE: ModeReglement[] = [
   "carte",
   "mvola",

@@ -156,7 +156,8 @@ export async function envoyerRappelsDus(
     );
     if (!dus.length) continue;
     const inscrits = await prisma.attendee.findMany({
-      where: { eventId: e.id, statut: { in: ["confirme", "a_valider"] } },
+      // Une inscription non réglée n'a pas de place : pas de rappel
+      where: { eventId: e.id, statut: "confirme" },
       orderBy: [{ createdAt: "asc" }, { code: "asc" }],
       select: {
         nom: true,

@@ -26,6 +26,7 @@ export async function GET(requete: Request) {
     getEvents(),
     prisma.attendee.groupBy({
       by: ["eventId", "statut"],
+      where: { statut: { not: "a_valider" } },
       _count: { _all: true },
     }),
     prisma.registration.groupBy({ by: ["eventId"], _count: { _all: true } }),

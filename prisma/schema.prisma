@@ -386,6 +386,9 @@ model Attendee {
   billetNom String?
   montant   Int              @default(0)
 
+  // Ajouté depuis le back-office (« Inscrire quelqu'un » ou arrivée directe), sans paiement
+  parEquipe Boolean @default(false)
+
   createdAt DateTime @default(now())
 
   @@index([eventId])

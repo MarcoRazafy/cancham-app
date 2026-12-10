@@ -4,6 +4,8 @@ import { useState, type MouseEvent } from "react";
 import { Check, Pencil, Plus, Ticket, Trash2 } from "lucide-react";
 import { INPUT } from "@/components/style-champs";
 import { BILLETS_MAX, prixBillet, type ListeBillets } from "@/lib/billets-evenement";
+import { fmtMoney } from "@/lib/format";
+import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/modes-reglement";
 
 // Un billet est « en saisie » (champs ouverts, bouton ✓ pour le valider) ou « validé » (une ligne, crayon pour le rouvrir).
 // Dans les deux cas ses valeurs partent avec le formulaire de l'événement, dans le même ordre.
@@ -160,7 +162,11 @@ export function EditeurBillets({
                 </button>
               ) : null}
             </div>
-            <span className="text-[12px] text-faint">{Number(l.prix) > 0 ? "Payant" : "Gratuit (0 Ar)"}</span>
+            <span className="text-[12px] text-faint">
+              {Number(l.prix) > 0
+                ? `Payant, réglé en ligne (${fmtMoney(MONTANT_MINIMUM_EN_LIGNE)} minimum)`
+                : "Gratuit (0 Ar)"}
+            </span>
           </div>
         ),
       )}

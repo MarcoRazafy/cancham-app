@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { lignesDe } from "@/lib/billets";
+import { lignesDe, placesManquantes } from "@/lib/billets";
 import {
   codeInscription,
   estCodeInscription,
@@ -34,6 +34,33 @@ const texte = (fd: FormData, k: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Facture d'inscription d'un membre à un événement : on revérifie les places avant d'ouvrir le paiement
+async function placesFacture(
+  invoiceId: string | null,
+  memberId: string,
+): Promise<string | null> {
+  if (!invoiceId) return null;
+  const f = await prisma.invoice.findUnique({
+    where: { id: invoiceId },
+    select: { eventId: true },
+  });
+  if (!f?.eventId) return null;
+  const inscription = await prisma.registration.findUnique({
+    where: { eventId_memberId: { eventId: f.eventId, memberId } },
+    select: { code: true },
+  });
+  if (!inscription) return null;
+  const lignes = await prisma.attendee.findMany({
+    where: {
+      eventId: f.eventId,
+      statut: "a_valider",
+      ...lignesDe(inscription.code),
+    },
+    select: { billetId: true },
+  });
+  return lignes.length ? placesManquantes(f.eventId, lignes) : null;
+}
+
 function detailExistant(detail: unknown): Prisma.InputJsonObject {
   return detail && typeof detail === "object" && !Array.isArray(detail)
     ? (detail as Prisma.InputJsonObject)
@@ -60,6 +87,9 @@ export async function payerParCarte(formData: FormData) {
   if (p.statut === "reussie" || p.invoice?.statut === "payee") {
     redirectWithFlash("/membre/cotisations", "Ce règlement est déjà encaissé.");
   }
+
+  const complet = await placesFacture(p.invoiceId, user.memberId);
+  if (complet) redirectWithErreur(page, complet);
 
   const titulaire = texte(formData, "titulaire").slice(0, 80);
   if (!titulaire) {
@@ -125,6 +155,8 @@ export async function payerParPortefeuille(formData: FormData) {
       "Le paiement depuis la plateforme n’est pas encore raccordé pour ce moyen : faites l’envoi depuis votre téléphone, comme indiqué.",
     );
   }
+  const complet = await placesFacture(p.invoiceId, user.memberId);
+  if (complet) redirectWithErreur(page, complet);
   if (p.devise !== "MGA") {
     redirectWithErreur(
       page,
@@ -180,7 +212,7 @@ async function inscriptionAPayer(formData: FormData) {
     prisma.attendee.findMany({
       where: { eventId, statut: "a_valider", ...lignesDe(code) },
       orderBy: { createdAt: "asc" },
-      select: { nom: true, email: true, montant: true },
+      select: { nom: true, email: true, montant: true, billetId: true },
     }),
     prisma.registration.findUnique({ where: { code }, select: { id: true } }),
   ]);
@@ -190,6 +222,8 @@ async function inscriptionAPayer(formData: FormData) {
   if (!lignes.length) {
     redirectWithFlash(page, "Cette inscription est déjà réglée.");
   }
+  const complet = await placesManquantes(eventId, lignes);
+  if (complet) redirectWithErreur(page, complet);
   return {
     eventId,
     code,
@@ -330,7 +364,7 @@ export async function payerInscriptionPublique(
   ) {
     redirectWithErreur(
       page,
-      "Le paiement en ligne n’est pas disponible pour cette inscription : réglez-la auprès de l’équipe CanCham.",
+      "Le paiement en ligne est momentanément indisponible : réessayez un peu plus tard.",
     );
   }
 

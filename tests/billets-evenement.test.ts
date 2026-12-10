@@ -42,9 +42,17 @@ describe("billets d’un événement", () => {
     expect(lireBilletsSaisis(saisie([["", "", "10", ""]]), "membres")).toMatch(/Donnez un nom/);
     expect(lireBilletsSaisis(saisie([["", "VIP", "-5", ""]]), "membres")).toMatch(/prix du billet « VIP »/);
     expect(lireBilletsSaisis(saisie([["", "VIP", "12,5", ""]]), "membres")).toMatch(/ariary/);
-    expect(lireBilletsSaisis(saisie([["", "VIP", "5", "0"]]), "membres")).toMatch(/nombre de places/);
-    expect(lireBilletsSaisis(saisie([["", "VIP", "5", ""], ["", "vip", "9", ""]]), "membres")).toMatch(/même nom/);
+    expect(lireBilletsSaisis(saisie([["", "VIP", "5000", "0"]]), "membres")).toMatch(/nombre de places/);
+    expect(lireBilletsSaisis(saisie([["", "VIP", "5000", ""], ["", "vip", "9000", ""]]), "membres")).toMatch(/même nom/);
     expect(lireBilletsSaisis(new FormData(), "public")).toBe("Ajoutez au moins un billet du public.");
+  });
+
+  it("refuse un billet payant sous le minimum du paiement en ligne (5 000 Ar)", () => {
+    expect(lireBilletsSaisis(saisie([["", "Standard", "4999", ""]], "public"), "public")).toMatch(/minimum du paiement en ligne/);
+    expect(lireBilletsSaisis(saisie([["", "Standard", "1", ""]]), "membres")).toMatch(/minimum du paiement en ligne/);
+    expect(lireBilletsSaisis(saisie([["", "Standard", "5000", ""]], "public"), "public")).toEqual([
+      { id: null, nom: "Standard", prix: 5000, places: null, ordre: 0 },
+    ]);
   });
 
   it("places restantes, prix le plus bas et libellés du prix", () => {

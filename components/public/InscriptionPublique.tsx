@@ -11,7 +11,7 @@ import {
   ModalFooter,
   SubmitButton,
 } from "@/components/form-bits";
-import { ChampsCoordonnees } from "@/components/forms/EventForms";
+import { ChampsCoordonnees, NoteIndisponible } from "@/components/forms/EventForms";
 import { ChoixBillet, premierBilletLibre } from "@/components/forms/ChoixBillet";
 import { inscriptionPublique } from "@/lib/actions/events";
 import type { Billet } from "@/lib/billets-evenement";
@@ -34,6 +34,8 @@ export function InscriptionPublique({
   const [billet, setBillet] = useState(() => premierBilletLibre(event.billets));
   const payant = (billet?.prix ?? 0) > 0;
   const enLigne = payant && !!billet && event.enLigne.includes(billet.id);
+  // Un billet payant se règle uniquement en ligne : sans paiement en ligne, pas d'inscription
+  const bloque = payant && !enLigne;
 
   return (
     <div className="flex flex-col gap-4">
@@ -43,7 +45,7 @@ export function InscriptionPublique({
       <Modal
         title="Inscription à l’événement"
         trigger={(ouvrir) => (
-          <button type="button" onClick={ouvrir} disabled={!billet} className="btn-action w-full">
+          <button type="button" onClick={ouvrir} disabled={!billet || bloque} className="btn-action w-full">
             S’inscrire <ArrowRight size={16} />
           </button>
         )}
@@ -99,9 +101,8 @@ export function InscriptionPublique({
                     {fmtMoney(billet.prix)} par personne
                   </b>
                   <br />
-                  {enLigne
-                    ? "À l’étape suivante, vous choisissez comment régler."
-                    : "À régler auprès de l’équipe CanCham avant l’événement."}
+                  À l’étape suivante, vous payez en ligne. Votre place est
+                  confirmée, et votre QR code envoyé, dès le paiement reçu.
                 </p>
               ) : null}
             </ModalBody>
@@ -122,6 +123,7 @@ export function InscriptionPublique({
           </form>
         )}
       </Modal>
+      {bloque ? <NoteIndisponible /> : null}
     </div>
   );
 }

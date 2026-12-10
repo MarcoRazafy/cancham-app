@@ -1,6 +1,7 @@
 import "server-only";
 
 import { blocsEnregistres, type Bloc } from "@/lib/blocs";
+import { INSCRIPTION_COMPTEE } from "@/lib/billets-evenement";
 import { codeInscription } from "@/lib/codes-accueil";
 import { prisma } from "@/lib/db";
 import { RESOURCE_CAT_LABEL } from "@/lib/enums";
@@ -218,7 +219,8 @@ export interface Participant {
   entreprise: string;
   email: string;
   telephone: string | null;
-  statut: "a_valider" | "confirme" | "present" | "absent";
+  /** Jamais « a_valider » : une inscription non réglée n'est pas listée */
+  statut: "confirme" | "present" | "absent";
   /** Billet choisi et son prix figé à l'inscription (0 = gratuit) */
   billetNom: string | null;
   montant: number;
@@ -228,8 +230,9 @@ export interface Participant {
 
 export async function getParticipants(eventId: string): Promise<Participant[]> {
   const [lignes, inscriptions] = await Promise.all([
+    // Les inscriptions payantes non réglées n'apparaissent qu'une fois le paiement confirmé
     prisma.attendee.findMany({
-      where: { eventId },
+      where: { eventId, ...INSCRIPTION_COMPTEE },
       orderBy: { nom: "asc" },
       select: {
         id: true,
@@ -241,6 +244,7 @@ export async function getParticipants(eventId: string): Promise<Participant[]> {
         billetNom: true,
         montant: true,
         code: true,
+        parEquipe: true,
       },
     }),
     prisma.registration.findMany({
@@ -249,14 +253,21 @@ export async function getParticipants(eventId: string): Promise<Participant[]> {
     }),
   ]);
   const deMembres = new Set(inscriptions.map((r) => r.code));
-  return lignes.map(({ code, ...p }) => ({
-    ...p,
-    origine: !code
-      ? "equipe"
-      : deMembres.has(codeInscription(code))
-        ? "membre"
-        : "public",
-  }));
+  return lignes.flatMap(({ code, parEquipe, statut, ...p }) =>
+    statut === "a_valider"
+      ? []
+      : [
+          {
+            ...p,
+            statut,
+            origine: parEquipe || !code
+              ? ("equipe" as const)
+              : deMembres.has(codeInscription(code))
+                ? ("membre" as const)
+                : ("public" as const),
+          },
+        ],
+  );
 }
 
 export interface RessourceAdmin {

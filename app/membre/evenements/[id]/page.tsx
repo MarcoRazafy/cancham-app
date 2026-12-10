@@ -80,6 +80,15 @@ export default async function EvenementDetailPage({
         })
       : null;
 
+  // Inscription pas encore payée : sa facture, pour la payer en ligne depuis la fiche
+  const factureEnAttente =
+    reg?.aValider && user.memberId
+      ? await prisma.invoice.findFirst({
+          where: { memberId: user.memberId, eventId: e.id, statut: "envoyee" },
+          select: { id: true },
+        })
+      : null;
+
   const past = isPast(e.date);
   const restantes = e.cap - e.inscrits;
   const remplissage = Math.min(100, Math.round((e.inscrits / e.cap) * 100));
@@ -245,7 +254,7 @@ export default async function EvenementDetailPage({
                 {billets.length > 1
                   ? billets.map((b) => `${b.nom} · ${prixBillet(b.prix)}`).join(" — ")
                   : aPayer
-                    ? "Réglable sur place"
+                    ? "Payable en ligne à l’inscription"
                     : "Ouvert à tous les membres"}
               </div>
             </div>
@@ -259,10 +268,19 @@ export default async function EvenementDetailPage({
                 <Banner
                   tone="warn"
                   icon={<Clock size={18} />}
-                  title="Inscription en attente de validation"
+                  title="Paiement en attente"
                 >
-                  {`${fmtMoney(reg.aRegler || e.prix * (reg.representants?.length ?? 1))}${billets.length > 1 && reg.billetNom ? ` (billet ${reg.billetNom})` : ""} à régler auprès de l’équipe CanCham. Vos billets et vos QR codes partent par e-mail dès que le règlement est constaté.`}
+                  {`${fmtMoney(reg.aRegler || e.prix * (reg.representants?.length ?? 1))}${billets.length > 1 && reg.billetNom ? ` (billet ${reg.billetNom})` : ""} à payer en ligne. Votre place n’est réservée qu’une fois le paiement reçu ; vos billets et QR codes partent alors par e-mail.`}
                 </Banner>
+                {factureEnAttente && modesPaiement.length ? (
+                  <BtnLink
+                    href={`/membre/evenements/${e.id}?regler=${factureEnAttente.id}`}
+                    variant="primary"
+                    className="mt-3.5 w-full justify-center"
+                  >
+                    Payer en ligne
+                  </BtnLink>
+                ) : null}
                 <ul className="list-none m-0 mt-3.5 p-0 flex flex-col gap-1 text-[13px] text-muted">
                   {(reg.representants ?? []).map((r) => (
                     <li key={r.code}>{r.nom}</li>

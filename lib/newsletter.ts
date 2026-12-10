@@ -79,7 +79,7 @@ export async function destinataires(a: Audience): Promise<Destinataire[]> {
     });
     if (!e) return [];
     const inscrits = await prisma.attendee.findMany({
-      where: { eventId: a.evenement, statut: { not: "absent" } },
+      where: { eventId: a.evenement, statut: { in: ["confirme", "present"] } },
       orderBy: { createdAt: "asc" },
       select: { email: true, nom: true },
     });

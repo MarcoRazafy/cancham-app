@@ -32,7 +32,6 @@ import { ScannerQr } from "@/components/admin/ScannerQr";
 import { CourrielEvenement } from "@/components/admin/CourrielEvenement";
 import {
   AddAttendeeButton,
-  ValiderInscriptionButton,
   AttendanceButton,
   DeleteEventButton,
   RetirerParticipantButton,
@@ -49,14 +48,12 @@ import { plat } from "@/lib/texte";
 
 const ONGLETS = [
   { cle: "tous", libelle: "Tous" },
-  { cle: "a_valider", libelle: "À valider" },
   { cle: "attendus", libelle: "À accueillir" },
   { cle: "presents", libelle: "Présents" },
   { cle: "absents", libelle: "Absents" },
 ] as const;
 
 const STATUT_ONGLET = {
-  a_valider: "a_valider",
   attendus: "confirme",
   presents: "present",
   absents: "absent",
@@ -372,14 +369,15 @@ export default async function EvenementAdmin({
                 <Download size={14} /> Exporter
               </a>
               <AddAttendeeButton
-                eventId={e.id}
+                event={{
+                  id: e.id,
+                  titre: e.titre,
+                  lieu: e.lieu,
+                  restantes,
+                }}
+                billets={{ membres: billetsMembres, public: billetsPublic }}
                 retour={ici}
-                membres={membres.map((m) => ({
-                  id: m.id,
-                  nom: m.nom,
-                  contact: m.nom,
-                  email: "",
-                }))}
+                membres={membres.map((m) => m.nom)}
               />
               <Link
                 href={base}
@@ -456,40 +454,28 @@ export default async function EvenementAdmin({
                     })()}
                     {p.billetNom ? (
                       <Pill icon={<Ticket size={11} />}>
-                        {p.billetNom} · {prixBillet(p.montant)}
+                        {/* Invité de l'équipe : le billet sans prix, rien n'a été payé */}
+                        {p.origine === "equipe"
+                          ? p.billetNom
+                          : `${p.billetNom} · ${prixBillet(p.montant)}`}
                       </Pill>
                     ) : null}
                     {p.montant > 0 ? (
-                      p.statut === "a_valider" ? (
-                        <Pill tone="warn">À payer</Pill>
-                      ) : (
-                        <Pill tone="ok" icon={<Check size={11} />}>
-                          Payé
-                        </Pill>
-                      )
-                    ) : null}
-                    {p.statut === "a_valider" && p.montant > 0 ? null : (
-                      <Pill tone={PASTILLES[p.statut].ton}>
-                        {PASTILLES[p.statut].libelle}
+                      <Pill tone="ok" icon={<Check size={11} />}>
+                        Payé
                       </Pill>
-                    )}
+                    ) : null}
+                    <Pill tone={PASTILLES[p.statut].ton}>
+                      {PASTILLES[p.statut].libelle}
+                    </Pill>
                   </span>
                   <span className="flex items-center gap-1">
-                    {p.statut === "a_valider" ? (
-                      <ValiderInscriptionButton
-                        attendeeId={p.id}
-                        eventId={e.id}
-                        nom={p.nom}
-                        retour={ici}
-                      />
-                    ) : (
-                      <AttendanceButton
-                        attendeeId={p.id}
-                        eventId={e.id}
-                        statut={p.statut}
-                        retour={ici}
-                      />
-                    )}
+                    <AttendanceButton
+                      attendeeId={p.id}
+                      eventId={e.id}
+                      statut={p.statut}
+                      retour={ici}
+                    />
                     <RetirerParticipantButton
                       attendeeId={p.id}
                       eventId={e.id}

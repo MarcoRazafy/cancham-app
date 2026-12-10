@@ -28,7 +28,7 @@ interface Config {
 
 const VERSION = "2023-01-12";
 
-export const MONTANT_MINIMUM_EN_LIGNE = 5000;
+export { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/modes-reglement";
 
 function config(): Config | null {
   const base = process.env.VANILLAPAY_BASE?.trim().replace(/\/+$/, "");

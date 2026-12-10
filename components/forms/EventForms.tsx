@@ -7,8 +7,6 @@ import {
   Check,
   ChevronDown,
   LogIn,
-  Plus,
-  TicketCheck,
   Trash2,
   UserPlus,
   X,
@@ -29,9 +27,9 @@ import {
   registerForEvent,
   retirerParticipant,
   toggleAttendance,
-  validerInscription,
 } from "@/lib/actions/events";
 import { ChoixBillet, premierBilletLibre } from "@/components/forms/ChoixBillet";
+import { prixBillet, type Billet } from "@/lib/billets-evenement";
 import { fmtMoney } from "@/lib/format";
 import type { ModeReglement } from "@/lib/modes-reglement";
 import type { CanchamEvent } from "@/lib/types";
@@ -70,6 +68,8 @@ export function RegisterButton({
   // Prix du billet choisi ; sans billets chargés, le tarif résumé de l'événement
   const prix = billets.length ? (billet?.prix ?? 0) : event.payant ? event.prix : 0;
   const paiementEnLigne = prix > 0 && modesPaiement.length > 0;
+  // Un billet payant se règle uniquement en ligne : sans paiement en ligne, pas d'inscription
+  const bloque = prix > 0 && !paiementEnLigne;
   const plusieurs = billets.length > 1;
   const surLaPage = choixSurLaPage && plusieurs;
   const fenetre = (
@@ -78,7 +78,8 @@ export function RegisterButton({
       trigger={(ouvrir) => (
         <button
           onClick={ouvrir}
-          disabled={plusieurs && !billet}
+          disabled={(plusieurs && !billet) || bloque}
+          title={bloque ? PAIEMENT_INDISPONIBLE : undefined}
           className={`${BTN_PRIMARY} justify-center text-[13.4px] px-[18px] py-[10px]${surLaPage ? " w-full" : ""}`}
         >
           {libelle}
@@ -130,9 +131,8 @@ export function RegisterButton({
                   {fmtMoney(prix)} par personne
                 </b>
                 <br />
-                {paiementEnLigne
-                  ? "Une facture est générée à l’inscription. Vous choisirez votre moyen de paiement à l’écran suivant."
-                  : "Une facture sera générée à l’inscription, réglable auprès de l’équipe."}
+                Vous payez en ligne à l’écran suivant. Votre place est
+                confirmée, et vos billets envoyés, dès le paiement reçu.
               </p>
             ) : null}
           </ModalBody>
@@ -156,12 +156,31 @@ export function RegisterButton({
   );
 
   // Fiche de l'événement : le billet se choisit sur la page, avant d'ouvrir la fenêtre
-  if (!surLaPage) return fenetre;
+  if (!surLaPage) {
+    return bloque ? (
+      <div className="flex flex-col gap-2">
+        {fenetre}
+        <NoteIndisponible />
+      </div>
+    ) : (
+      fenetre
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} />
       {fenetre}
+      {bloque ? <NoteIndisponible /> : null}
     </div>
+  );
+}
+
+const PAIEMENT_INDISPONIBLE =
+  "Paiement en ligne momentanément indisponible : les inscriptions à ce billet rouvriront dès qu’il sera rétabli.";
+
+export function NoteIndisponible() {
+  return (
+    <p className="text-[12.5px] text-muted m-0">{PAIEMENT_INDISPONIBLE}</p>
   );
 }
 
@@ -424,55 +443,6 @@ function BoutonPresence({
   );
 }
 
-export function ValiderInscriptionButton({
-  attendeeId,
-  eventId,
-  nom,
-  retour,
-}: {
-  attendeeId: string;
-  eventId: string;
-  nom: string;
-  retour?: string;
-}) {
-  return (
-    <Modal
-      title="Valider l’inscription"
-      trigger={(ouvrir) => (
-        <button
-          type="button"
-          onClick={ouvrir}
-          className="inline-flex items-center gap-1.5 shrink-0 rounded-[var(--radius-s)] border border-line bg-transparent text-ink px-2.5 py-1.5 text-[12.4px] font-semibold cursor-pointer hover:border-faint hover:bg-surface-2"
-        >
-          <TicketCheck size={14} /> Valider
-        </button>
-      )}
-    >
-      {(fermer) => (
-        <form action={validerInscription}>
-          <input type="hidden" name="attendeeId" value={attendeeId} />
-          <input type="hidden" name="eventId" value={eventId} />
-          {retour ? <input type="hidden" name="retour" value={retour} /> : null}
-          <ModalBody>
-            <p className="text-[13.6px] text-muted m-0">
-              Le règlement de <b className="text-ink">{nom}</b> est bien
-              constaté ? L’inscription passe « inscrite » — tous ses
-              représentants avec elle — et les billets partent aussitôt par
-              e-mail, avec leur QR code d’entrée.
-            </p>
-          </ModalBody>
-          <ModalFooter>
-            <CancelButton onClick={fermer} />
-            <SubmitButton pendingLabel="Validation…">
-              <TicketCheck size={14} /> Valider et envoyer les billets
-            </SubmitButton>
-          </ModalFooter>
-        </form>
-      )}
-    </Modal>
-  );
-}
-
 export function RetirerParticipantButton({
   attendeeId,
   eventId,
@@ -524,14 +494,24 @@ export function RetirerParticipantButton({
 }
 
 export function AddAttendeeButton({
-  eventId,
+  event,
   membres,
+  billets,
   retour,
 }: {
-  eventId: string;
-  membres: { id: string; nom: string; contact: string; email: string }[];
+  event: { id: string; titre: string; lieu: string; restantes: number };
+  /** Noms des entreprises membres, proposés à la saisie */
+  membres: string[];
+  billets: { membres: Billet[]; public: Billet[] };
   retour?: string;
 }) {
+  const tous = [...billets.membres, ...billets.public];
+  const options = (liste: Billet[]) =>
+    liste.map((b) => (
+      <option key={b.id} value={b.id}>
+        {b.nom} · {prixBillet(b.prix)}
+      </option>
+    ));
   return (
     <Modal
       title="Inscrire quelqu’un"
@@ -546,46 +526,82 @@ export function AddAttendeeButton({
     >
       {(fermer) => (
         <form action={addAttendee}>
-          <input type="hidden" name="eventId" value={eventId} />
+          <input type="hidden" name="eventId" value={event.id} />
           {retour ? <input type="hidden" name="retour" value={retour} /> : null}
           <ModalBody>
-            <Field label="Nom">
+            <div>
+              <div className="font-semibold text-[15px]">{event.titre}</div>
+              <div className="text-[12.5px] text-muted">
+                {event.lieu} · {event.restantes} place
+                {event.restantes > 1 ? "s" : ""} restante
+                {event.restantes > 1 ? "s" : ""}
+              </div>
+            </div>
+
+            <Field label="Nom de l’entreprise">
               <input
                 type="text"
-                name="nom"
+                name="entreprise"
                 required
-                placeholder="Nom complet"
+                maxLength={120}
+                list="membres-connus"
+                autoComplete="off"
+                placeholder="Son entreprise — N/A à titre personnel"
+                className={INPUT}
+              />
+              <datalist id="membres-connus">
+                {[...new Set(membres)].map((nom) => (
+                  <option key={nom} value={nom} />
+                ))}
+              </datalist>
+            </Field>
+
+            <Field
+              label="Nom du représentant"
+              hint="Il reçoit son QR code par e-mail."
+            >
+              <input
+                type="text"
+                name="representant"
+                required
+                maxLength={80}
+                autoComplete="off"
+                placeholder="Prénom et nom"
                 className={INPUT}
               />
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Entreprise">
-                <input
-                  type="text"
-                  name="entreprise"
-                  list="membres-connus"
-                  placeholder="Ex. Participant individuel"
+
+            <ChampsCoordonnees />
+
+            {tous.length > 1 ? (
+              <Field label="Billet">
+                <select
+                  name="billet"
+                  required
+                  defaultValue={(billets.public[0] ?? tous[0]).id}
                   className={INPUT}
-                />
-                <datalist id="membres-connus">
-                  {membres.map((m) => (
-                    <option key={m.id} value={m.nom} />
-                  ))}
-                </datalist>
+                >
+                  {billets.membres.length ? (
+                    <optgroup label="Billets des membres">
+                      {options(billets.membres)}
+                    </optgroup>
+                  ) : null}
+                  {billets.public.length ? (
+                    <optgroup label="Billets du public">
+                      {options(billets.public)}
+                    </optgroup>
+                  ) : null}
+                </select>
               </Field>
-              <Field label="Courriel">
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="contact@exemple.mg"
-                  className={INPUT}
-                />
-              </Field>
-            </div>
-            <p className="text-[12px] text-faint m-0">
-              Pour une personne qui se présente sans inscription préalable,
-              utilisez « Arrivée directe » : elle est enregistrée comme présente
-              immédiatement.
+            ) : tous.length === 1 ? (
+              <input type="hidden" name="billet" value={tous[0].id} />
+            ) : null}
+
+            <p className="text-[13px] text-muted bg-surface-2 rounded-[var(--radius-s)] px-3.5 py-3 m-0">
+              <b className="text-ink">Inscrit tout de suite, sans paiement.</b>
+              <br />
+              Déjà sur place ? « Arrivée directe » l’enregistre présent, sans
+              QR code : e-mail et téléphone deviennent facultatifs.
             </p>
           </ModalBody>
           <ModalFooter>
@@ -594,12 +610,13 @@ export function AddAttendeeButton({
               name="direct"
               value="1"
               variant="line"
+              formNoValidate
               pendingLabel="…"
             >
               <LogIn size={14} /> Arrivée directe
             </SubmitButton>
             <SubmitButton pendingLabel="Inscription…">
-              <Plus size={14} /> Inscrire
+              <Check size={14} /> Inscrire
             </SubmitButton>
           </ModalFooter>
         </form>
