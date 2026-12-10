@@ -8,10 +8,8 @@ import { envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { prisma } from "@/lib/db";
 import { toISODate } from "@/lib/enums";
 import { fmtDate } from "@/lib/format";
-import {
-  courrielBilletsEvenement,
-  courrielInscriptionEnAttente,
-} from "@/lib/modeles-courriels";
+import { courrielBilletsEvenement } from "@/lib/modeles-courriels";
+import { poserTags } from "@/lib/poser-tags";
 import { notifierEquipe, notifierMembre } from "@/lib/push";
 
 export type EvenementCourriel = {
@@ -47,27 +45,6 @@ export function envoyerBillets(
         lieu: e.lieu,
         participants,
         lien,
-      }),
-    ),
-  );
-}
-
-export function envoyerAttente(
-  e: EvenementCourriel,
-  participants: { nom: string }[],
-  email: string,
-  lien: string,
-  aRegler: string,
-): void {
-  after(() =>
-    envoyerCourriel(
-      courrielInscriptionEnAttente(email, {
-        evenement: e.titre,
-        quand: quandEvenement(e),
-        lieu: e.lieu,
-        participants,
-        lien,
-        aRegler,
       }),
     ),
   );
@@ -119,6 +96,8 @@ export async function delivrerBillets(
     l.code ? [{ nom: l.nom, code: l.code }] : [],
   );
   const page = `/membre/evenements/${eventId}`;
+  // L'entreprise, désormais inscrite, reçoit les tags de l'événement
+  await poserTags([memberId], event.etiquettes);
   if (participants.length && email.includes("@")) {
     envoyerBillets(event, participants, email, await urlPublique(page));
   }

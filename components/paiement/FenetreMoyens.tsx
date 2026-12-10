@@ -68,6 +68,12 @@ export function FenetreMoyens({
                 · {facture.objet} ·{" "}
                 <b className="text-ink">{facture.montant}</b>
               </p>
+            ) : achat?.type === "inscription" ? (
+              <p className="m-0 text-[14px] text-muted">
+                {achat.titre} · <b className="text-ink">{achat.somme}</b>.
+                Votre inscription est confirmée, et vos billets envoyés, dès le
+                paiement reçu. Sans paiement, vous n’êtes pas inscrit.
+              </p>
             ) : achat ? (
               <p className="m-0 text-[14px] text-muted">
                 {achat.type === "ressource" ? "Ressource" : "Service"} ·{" "}

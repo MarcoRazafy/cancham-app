@@ -63,8 +63,10 @@ export default async function RetourPaiementPage({
 
   const statut = p.statut;
   const montant = fmtMontant(p.montant, p.devise);
-  const evenement = p.invoice?.eventId ?? null;
   const achat = achatDe(p.detail);
+  // Inscription à un événement : la facture n'existe qu'une fois le paiement confirmé
+  const evenement =
+    p.invoice?.eventId ?? (achat?.type === "inscription" ? achat.id : null);
   const cotisation = !p.invoice || estCotisation(p.invoice.objet);
 
   return (
@@ -120,11 +122,13 @@ export default async function RetourPaiementPage({
           >
             Le prestataire n’a pas encore confirmé. Cela prend parfois quelques
             minutes : revenez sur cette page ou rechargez-la.{" "}
-            {achat
-              ? achat.type === "ressource"
-                ? "La ressource s’ouvrira d’elle-même dès la confirmation."
-                : "L’équipe sera prévenue dès la confirmation."
-              : `La facture sera marquée réglée d’elle-même dès la confirmation${evenement ? ", et vos billets partiront au même moment" : ""}.`}
+            {achat?.type === "inscription"
+              ? "Votre inscription sera confirmée, et vos billets envoyés, dès la confirmation."
+              : achat
+                ? achat.type === "ressource"
+                  ? "La ressource s’ouvrira d’elle-même dès la confirmation."
+                  : "L’équipe sera prévenue dès la confirmation."
+                : `La facture sera marquée réglée d’elle-même dès la confirmation${evenement ? ", et vos billets partiront au même moment" : ""}.`}
           </Banner>
         )}
 
@@ -141,7 +145,7 @@ export default async function RetourPaiementPage({
               <Ticket size={14} /> Voir mes billets
             </BtnLink>
           ) : null}
-          {achat && statut === "reussie" ? (
+          {achat && achat.type !== "inscription" && statut === "reussie" ? (
             achat.type === "ressource" ? (
               <BtnLink href={pageAchat(achat)} variant="primary" sm>
                 <BookOpen size={14} /> Ouvrir la ressource
@@ -157,7 +161,9 @@ export default async function RetourPaiementPage({
               <ArrowLeft size={14} />{" "}
               {achat.type === "ressource"
                 ? "Retour à la ressource"
-                : "Retour aux services"}
+                : achat.type === "inscription"
+                  ? "Retour à l’événement"
+                  : "Retour aux services"}
             </BtnLink>
           ) : (
             <BtnLink href="/membre/cotisations" variant="ghost" sm>

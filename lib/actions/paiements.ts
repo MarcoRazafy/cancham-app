@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { achatDe } from "@/lib/achat";
 import { lignesDe, placesManquantes } from "@/lib/billets";
 import {
   codeInscription,
@@ -34,31 +35,35 @@ const texte = (fd: FormData, k: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// Facture d'inscription d'un membre à un événement : on revérifie les places avant d'ouvrir le paiement
-async function placesFacture(
-  invoiceId: string | null,
+// Inscription d'un membre à un événement (achat « inscription », ou ancienne facture
+// d'événement) : on revérifie les places juste avant d'ouvrir le paiement.
+async function placesPaiement(
+  p: { invoiceId: string | null; detail: unknown },
   memberId: string,
 ): Promise<string | null> {
-  if (!invoiceId) return null;
-  const f = await prisma.invoice.findUnique({
-    where: { id: invoiceId },
-    select: { eventId: true },
-  });
-  if (!f?.eventId) return null;
+  const achat = achatDe(p.detail);
+  const eventId =
+    achat?.type === "inscription"
+      ? achat.id
+      : p.invoiceId
+        ? ((
+            await prisma.invoice.findUnique({
+              where: { id: p.invoiceId },
+              select: { eventId: true },
+            })
+          )?.eventId ?? null)
+        : null;
+  if (!eventId) return null;
   const inscription = await prisma.registration.findUnique({
-    where: { eventId_memberId: { eventId: f.eventId, memberId } },
+    where: { eventId_memberId: { eventId, memberId } },
     select: { code: true },
   });
   if (!inscription) return null;
   const lignes = await prisma.attendee.findMany({
-    where: {
-      eventId: f.eventId,
-      statut: "a_valider",
-      ...lignesDe(inscription.code),
-    },
+    where: { eventId, statut: "a_valider", ...lignesDe(inscription.code) },
     select: { billetId: true },
   });
-  return lignes.length ? placesManquantes(f.eventId, lignes) : null;
+  return lignes.length ? placesManquantes(eventId, lignes) : null;
 }
 
 function detailExistant(detail: unknown): Prisma.InputJsonObject {
@@ -88,7 +93,7 @@ export async function payerParCarte(formData: FormData) {
     redirectWithFlash("/membre/cotisations", "Ce règlement est déjà encaissé.");
   }
 
-  const complet = await placesFacture(p.invoiceId, user.memberId);
+  const complet = await placesPaiement(p, user.memberId);
   if (complet) redirectWithErreur(page, complet);
 
   const titulaire = texte(formData, "titulaire").slice(0, 80);
@@ -155,7 +160,7 @@ export async function payerParPortefeuille(formData: FormData) {
       "Le paiement depuis la plateforme n’est pas encore raccordé pour ce moyen : faites l’envoi depuis votre téléphone, comme indiqué.",
     );
   }
-  const complet = await placesFacture(p.invoiceId, user.memberId);
+  const complet = await placesPaiement(p, user.memberId);
   if (complet) redirectWithErreur(page, complet);
   if (p.devise !== "MGA") {
     redirectWithErreur(

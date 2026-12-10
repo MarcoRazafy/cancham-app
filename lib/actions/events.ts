@@ -13,7 +13,7 @@ import { redirectWithErreur, redirectWithFlash } from "@/lib/flash";
 import { fmtDate, fmtMoney, jourBase } from "@/lib/format";
 import { urlPublique } from "@/lib/courriel";
 import { minutes, origineAppelante, tentative } from "@/lib/limite";
-import { envoyerAttente, envoyerBillets, lignesDe } from "@/lib/billets";
+import { envoyerBillets, lignesDe } from "@/lib/billets";
 import {
   choisirBillet,
   lireBilletsSaisis,
@@ -23,7 +23,6 @@ import {
   versBillet,
   type BilletSaisi,
 } from "@/lib/billets-evenement";
-import { numeroFacture } from "@/lib/factures";
 import { modesPublics } from "@/lib/reglements";
 import {
   codeInscription,
@@ -65,6 +64,33 @@ async function codeAcces(eventId: string): Promise<string> {
 }
 
 const REPRESENTANTS_MAX = 10;
+
+const PAIEMENT_EN_COURS =
+  "Un paiement est en cours de confirmation pour cette inscription : attendez quelques minutes avant de recommencer.";
+
+// Une tentative de paiement récente (moins de 15 minutes) : on ne remplace pas son inscription,
+// sinon le paiement confirmé ensuite ne retrouverait plus ses billets.
+async function paiementEnCours(
+  cible: { memberId: string; eventId: string } | { code: string },
+): Promise<boolean> {
+  const recent = new Date(Date.now() - 15 * 60 * 1000);
+  const n = await prisma.paiement.count({
+    where: {
+      statut: "en_cours",
+      updatedAt: { gte: recent },
+      ...("code" in cible
+        ? { detail: { path: ["inscription"], equals: cible.code } }
+        : {
+            memberId: cible.memberId,
+            AND: [
+              { detail: { path: ["achat"], equals: "inscription" } },
+              { detail: { path: ["cible"], equals: cible.eventId } },
+            ],
+          }),
+    },
+  });
+  return n > 0;
+}
 
 const PAIEMENT_INDISPONIBLE =
   "Le paiement en ligne est momentanément indisponible : les inscriptions à ce billet rouvriront dès qu’il sera rétabli.";
@@ -118,9 +144,24 @@ export async function registerForEvent(formData: FormData) {
 
   const deja = await prisma.registration.findUnique({
     where: { eventId_memberId: { eventId, memberId: user.memberId } },
+    select: { id: true, code: true },
   });
-  if (deja)
-    redirectWithErreur(fiche, "Vous êtes déjà inscrit à cet événement.");
+  if (deja) {
+    // Une inscription non payée n'existe pas : la nouvelle tentative la remplace
+    const reglees = await prisma.attendee.count({
+      where: { eventId, statut: { not: "a_valider" }, ...lignesDe(deja.code) },
+    });
+    if (reglees) {
+      redirectWithErreur(fiche, "Vous êtes déjà inscrit à cet événement.");
+    }
+    if (await paiementEnCours({ memberId: user.memberId, eventId })) {
+      redirectWithErreur(fiche, PAIEMENT_EN_COURS);
+    }
+    await prisma.$transaction([
+      prisma.attendee.deleteMany({ where: { eventId, ...lignesDe(deja.code) } }),
+      prisma.registration.delete({ where: { id: deja.id } }),
+    ]);
+  }
 
   const { email, telephone } = coordonneesSaisies(formData, fiche);
 
@@ -163,12 +204,11 @@ export async function registerForEvent(formData: FormData) {
   if (payant && !(await modesPublics(billet.prix)).length) {
     redirectWithErreur(fiche, PAIEMENT_INDISPONIBLE);
   }
-  const total = billet.prix * n;
   const nomBillet = event.billets.length > 1 ? ` · ${billet.nom}` : "";
 
   const code = await codeAcces(eventId);
 
-  const ecritures: Prisma.PrismaPromise<unknown>[] = [
+  await prisma.$transaction([
     prisma.registration.create({
       data: { eventId, memberId: user.memberId, code },
     }),
@@ -186,62 +226,31 @@ export async function registerForEvent(formData: FormData) {
         montant: billet.prix,
       })),
     }),
-  ];
+  ]);
 
+  // Billet payant : rien n'est confirmé, ni facturé, ni annoncé avant le paiement.
+  // La facture (réglée) et les billets naissent à la confirmation (conclureAchat).
   if (payant) {
-    const date = jourBase();
-    ecritures.push(
-      prisma.invoice.create({
-        data: {
-          numero: await numeroFacture(date),
-          date,
-          objet: `Participation — ${event.titre}${nomBillet}${n > 1 ? ` (${n} personnes)` : ""}`,
-          montant: total,
-          statut: "envoyee",
-          memberId: user.memberId,
-          eventId,
-        },
-        select: { id: true },
-      }),
-    );
+    revalideTout();
+    redirect(`${fiche}?payer=1`);
   }
 
-  const ecrit = await prisma.$transaction(ecritures);
   // L'entreprise inscrite reçoit les tags de l'événement
   await poserTags([user.memberId], event.etiquettes);
-  const facture = payant
-    ? (ecrit[ecrit.length - 1] as { id: string })
-    : null;
-
   const participants = representants.map((r, i) => ({
     nom: r.nom,
     code: codeRepresentant(code, i),
   }));
-  const lien = await urlPublique(fiche);
-  if (payant) {
-    envoyerAttente(event, participants, email, lien, fmtMoney(total));
-  } else {
-    envoyerBillets(event, participants, email, lien);
-  }
-  // Une inscription payante n'est annoncée à l'équipe qu'une fois réglée (delivrerBillets)
-  if (!payant) {
-    after(() =>
-      notifierEquipe({
-        titre: `Inscription : ${event.titre}`,
-        corps: `${membre.nom} · ${n} représentant${n > 1 ? "s" : ""}${nomBillet}`,
-        url: `/admin/evenements/${eventId}`,
-      }),
-    );
-  }
+  envoyerBillets(event, participants, email, await urlPublique(fiche));
+  after(() =>
+    notifierEquipe({
+      titre: `Inscription : ${event.titre}`,
+      corps: `${membre.nom} · ${n} représentant${n > 1 ? "s" : ""}${nomBillet}`,
+      url: `/admin/evenements/${eventId}`,
+    }),
+  );
 
   revalideTout();
-
-  if (facture) {
-    redirectWithFlash(
-      `${fiche}?regler=${facture.id}`,
-      `${fmtMoney(total)} à payer en ligne pour confirmer ${n > 1 ? `vos ${n} places` : "votre place"}`,
-    );
-  }
 
   redirectWithFlash(
     fiche,
@@ -319,7 +328,7 @@ export async function inscriptionPublique(formData: FormData) {
     );
   }
 
-  const deja = await prisma.attendee.findFirst({
+  const anciennes = await prisma.attendee.findMany({
     where: {
       eventId,
       email: { equals: email, mode: "insensitive" },
@@ -327,13 +336,39 @@ export async function inscriptionPublique(formData: FormData) {
     },
     select: { code: true, statut: true },
   });
-  if (deja) {
+  if (anciennes.some((a) => a.statut !== "a_valider")) {
     redirectWithErreur(
       fiche,
-      deja.statut === "a_valider"
-        ? `Une inscription attend déjà son paiement pour ${email} : payez-la depuis le lien reçu par e-mail.`
-        : `${email} est déjà inscrite à cet événement : l’e-mail de confirmation contient vos billets.`,
+      `${email} est déjà inscrite à cet événement : l’e-mail de confirmation contient vos billets.`,
     );
+  }
+  // Une inscription non payée n'existe pas : la nouvelle tentative la remplace
+  // (sauf celles d'un espace membre, qui se remplacent depuis cet espace)
+  const candidates = [
+    ...new Set(anciennes.flatMap((a) => (a.code ? [codeInscription(a.code)] : []))),
+  ];
+  const deMembres = new Set(
+    (
+      await prisma.registration.findMany({
+        where: { code: { in: candidates } },
+        select: { code: true },
+      })
+    ).map((r) => r.code),
+  );
+  const abandonnees = candidates.filter((c) => !deMembres.has(c));
+  for (const base of abandonnees) {
+    if (await paiementEnCours({ code: base })) {
+      redirectWithErreur(fiche, PAIEMENT_EN_COURS);
+    }
+  }
+  if (abandonnees.length) {
+    await prisma.attendee.deleteMany({
+      where: {
+        eventId,
+        statut: "a_valider",
+        OR: abandonnees.flatMap((base) => lignesDe(base).OR),
+      },
+    });
   }
 
   const n = noms.length;
@@ -366,31 +401,37 @@ export async function inscriptionPublique(formData: FormData) {
         montant: billet.prix,
       })),
     }),
-    prisma.auditLog.create({
-      data: {
-        action: "inscription_publique",
-        entite: "Event",
-        entiteId: eventId,
-        acteur: noms[0],
-        detail: `« ${event.titre} » · ${entreprise} · ${n} personne${n > 1 ? "s" : ""}${nomBillet} · ${email} · ${telephone}${aRegler ? ` · ${aRegler} à régler` : ""}.`,
-      },
-    }),
+    // Billet payant : rien n'est journalisé avant le paiement (delivrerBilletsPublics)
+    ...(aRegler
+      ? []
+      : [
+          prisma.auditLog.create({
+            data: {
+              action: "inscription_publique",
+              entite: "Event",
+              entiteId: eventId,
+              acteur: noms[0],
+              detail: `« ${event.titre} » · ${entreprise} · ${n} personne${n > 1 ? "s" : ""}${nomBillet} · ${email} · ${telephone}.`,
+            },
+          }),
+        ]),
   ]);
 
-  const lien = await urlPublique(
-    `/evenements/${eventId}/billet?${new URLSearchParams({ code })}`,
-  );
-  const participants = noms.map((nom, i) => ({
-    nom,
-    code: codeRepresentant(code, i),
-  }));
-  if (aRegler) {
-    envoyerAttente(event, participants, email, lien, aRegler);
-  } else {
-    envoyerBillets(event, participants, email, lien);
-  }
-  // Une inscription payante n'est annoncée à l'équipe qu'une fois réglée (delivrerBilletsPublics)
+  // Billet payant : pas d'e-mail ni d'annonce avant le paiement, on passe directement au paiement.
+  // Les billets partent à la confirmation (delivrerBilletsPublics).
   if (!aRegler) {
+    const participants = noms.map((nom, i) => ({
+      nom,
+      code: codeRepresentant(code, i),
+    }));
+    envoyerBillets(
+      event,
+      participants,
+      email,
+      await urlPublique(
+        `/evenements/${eventId}/billet?${new URLSearchParams({ code })}`,
+      ),
+    );
     after(() =>
       notifierEquipe({
         titre: `Inscription publique : ${event.titre}`,

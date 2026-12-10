@@ -6,7 +6,7 @@ import {
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
-  Clock,
+  CreditCard,
   MapPin,
 } from "lucide-react";
 import { CodeAccueil } from "@/components/CodeAccueil";
@@ -83,8 +83,8 @@ export default async function BilletsPublics({
 
         <div className="rounded-2xl border border-line bg-surface shadow-[var(--shadow)] p-6 md:p-8">
           {enAttente ? (
-            <span className="inline-flex items-center gap-2 surtitre text-warn">
-              <Clock size={15} /> Paiement en attente
+            <span className="inline-flex items-center gap-2 surtitre text-marque-rouge">
+              <CreditCard size={15} /> Paiement de l’inscription
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 surtitre text-marque-vert">
@@ -105,15 +105,23 @@ export default async function BilletsPublics({
             </span>
           </div>
 
-          <p className="m-0 mt-5 text-[14.5px] text-muted leading-relaxed">
-            {enAttente
-              ? `${billets.length} inscription${plusieurs ? "s" : ""} pour ${billets[0].entreprise}, pas encore payée${plusieurs ? "s" : ""}. Payez en ligne ci-dessous : la place n’est réservée qu’une fois le paiement reçu, et ${plusieurs ? "les QR codes partent" : "le QR code part"} alors par e-mail.`
-              : plusieurs
+          {enAttente ? (
+            // Payé ou pas inscrit : tant que ce n'est pas payé, rien n'est enregistré
+            <p className="m-0 mt-5 text-[14.5px] text-muted leading-relaxed">
+              Payez ci-dessous pour vous inscrire
+              {plusieurs ? ` (${billets.length} personnes, ${billets[0].entreprise})` : ""}.
+              Dès le paiement reçu, {plusieurs ? "les QR codes partent" : "votre QR code part"}{" "}
+              par e-mail à <b className="text-ink">{billets[0].email}</b>.
+            </p>
+          ) : (
+            <p className="m-0 mt-5 text-[14.5px] text-muted leading-relaxed">
+              {plusieurs
                 ? `${billets.length} participants pour ${billets[0].entreprise}. Chacun présente son QR code à l’accueil.`
                 : `Présentez ce QR code à l’accueil : il vous pointe présent.`}{" "}
-            Un e-mail est parti à <b className="text-ink">{billets[0].email}</b>
-            , avec le lien de cette page.
-          </p>
+              Un e-mail est parti à <b className="text-ink">{billets[0].email}</b>
+              , avec le lien de cette page.
+            </p>
+          )}
           {paiement === "en_cours" && enAttente ? (
             <p className="m-0 mt-4 rounded-[var(--radius-s)] bg-surface-2 px-3.5 py-3 text-[13.5px] text-muted">
               <b className="text-ink">Paiement en cours de confirmation.</b>{" "}
@@ -154,7 +162,7 @@ export default async function BilletsPublics({
                 >
                   <span className="text-ink font-semibold">{b.nom}</span>
                   <span className="text-[12.5px] text-faint">
-                    {nomBillet(b) ? `${nomBillet(b)} · billet à venir` : "Billet à venir"}
+                    {nomBillet(b) ? `${nomBillet(b)} · après paiement` : "Après paiement"}
                   </span>
                 </li>
               ))}

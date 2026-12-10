@@ -2,6 +2,7 @@ import "server-only";
 
 import { after } from "next/server";
 import { objetAchat, type Achat, type TypeAchat } from "@/lib/achat";
+import { delivrerBillets, lignesDe, placesManquantes } from "@/lib/billets";
 import { payableEnLigne } from "@/lib/cotisation";
 import { prisma } from "@/lib/db";
 import { numeroFacture } from "@/lib/factures";
@@ -38,6 +39,7 @@ export async function examinerAchat(
   if (!user?.memberId || user.role !== "membre") {
     return refus("Cet achat est réservé aux membres.");
   }
+  if (type === "inscription") return examinerInscription(id, user.memberId);
   const membre = await getMember(user.memberId);
   if (!membre || isAccessLocked(membre)) {
     return refus("Cet achat est réservé aux membres à jour de cotisation.");
@@ -91,6 +93,48 @@ export async function examinerAchat(
   return { ok: true, achat };
 }
 
+// Billets payants d'un événement : l'inscription du membre tant qu'elle n'est pas payée.
+// Elle n'existe pour personne d'autre ; ce paiement la confirme.
+async function examinerInscription(
+  eventId: string,
+  memberId: string,
+): Promise<AchatExamine> {
+  const refus = (raison: string): AchatExamine => ({ ok: false, raison });
+  const inscription = await prisma.registration.findUnique({
+    where: { eventId_memberId: { eventId, memberId } },
+    select: { code: true, event: { select: { titre: true } } },
+  });
+  if (!inscription) return refus("Inscrivez-vous d’abord à l’événement.");
+  const lignes = await prisma.attendee.findMany({
+    where: { eventId, ...lignesDe(inscription.code) },
+    select: { statut: true, montant: true, billetId: true, billetNom: true },
+  });
+  const aPayer = lignes.filter((l) => l.statut === "a_valider");
+  if (!aPayer.length) {
+    return lignes.length
+      ? { ok: false, raison: "Votre inscription est déjà réglée.", dejaOuvert: true }
+      : refus("Inscrivez-vous d’abord à l’événement.");
+  }
+  const complet = await placesManquantes(eventId, aPayer);
+  if (complet) return refus(complet);
+
+  const n = aPayer.length;
+  const prix = aPayer.reduce((somme, l) => somme + l.montant, 0);
+  if (!achetableEnLigne(prix)) {
+    return refus("Le paiement en ligne est momentanément indisponible.");
+  }
+  const billet = aPayer[0].billetNom ? ` · billet ${aPayer[0].billetNom}` : "";
+  return {
+    ok: true,
+    achat: {
+      type: "inscription",
+      id: eventId,
+      titre: `${inscription.event.titre}${billet}${n > 1 ? ` · ${n} personnes` : ""}`,
+      prix,
+    },
+  };
+}
+
 const ESSAIS_NUMERO = 3;
 
 const numeroDejaPris = (e: unknown) =>
@@ -140,6 +184,7 @@ export async function conclureAchat(
             statut: "payee",
             payeeLe: date,
             memberId: p.memberId,
+            eventId: achat.type === "inscription" ? achat.id : null,
           },
           select: { id: true },
         });
@@ -184,6 +229,37 @@ export async function conclureAchat(
   }
   if (!conclu) return "deja_reglee";
   const { factureId, numero } = conclu;
+
+  if (achat.type === "inscription") {
+    // Les billets partent si l'inscription payée est toujours celle-ci (même montant)
+    const inscription = await prisma.registration.findUnique({
+      where: { eventId_memberId: { eventId: achat.id, memberId: p.memberId } },
+      select: { code: true },
+    });
+    const aPayer = inscription
+      ? await prisma.attendee.findMany({
+          where: {
+            eventId: achat.id,
+            statut: "a_valider",
+            ...lignesDe(inscription.code),
+          },
+          select: { montant: true },
+        })
+      : [];
+    const du = aPayer.reduce((somme, l) => somme + l.montant, 0);
+    if (aPayer.length && du === p.montant) {
+      await delivrerBillets(factureId, "Paiement en ligne");
+    } else {
+      after(() =>
+        notifierEquipe({
+          titre: "Paiement reçu, inscription à vérifier",
+          corps: `${p.nomMembre} · ${objet} · ${montant} : l’inscription a changé depuis, billets non envoyés`,
+          url: `/admin/paiements/${factureId}`,
+        }),
+      );
+    }
+    return "reglee";
+  }
 
   if (achat.type === "ressource") {
     after(() =>

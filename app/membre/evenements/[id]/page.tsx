@@ -31,8 +31,6 @@ import {
 } from "@/lib/queries";
 import { matriceQr } from "@/lib/qr";
 import { prixBillet, resumePrix } from "@/lib/billets-evenement";
-import { prisma } from "@/lib/db";
-import { fmtMontant } from "@/lib/membership";
 import { modesBientot, modesProposes } from "@/lib/reglements";
 import { FenetreMoyens } from "@/components/paiement/FenetreMoyens";
 import { getCurrentUser } from "@/lib/session";
@@ -44,10 +42,10 @@ export default async function EvenementDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ regler?: string }>;
+  searchParams: Promise<{ payer?: string }>;
 }) {
   const { id } = await params;
-  const { regler } = await searchParams;
+  const { payer } = await searchParams;
   const e = await getEvent(id);
   if (!e) notFound();
   const horaire = plageHoraire(e.debut, e.fin);
@@ -56,38 +54,21 @@ export default async function EvenementDetailPage({
   const billets = e.billets?.membres ?? [];
   // Au moins un billet payant : une facture peut être générée à l'inscription
   const aPayer = billets.length ? billets.some((b) => b.prix > 0) : e.payant;
-  const [reg, tous, membre, contacts, modesPaiement] = await Promise.all([
-    getRegistration(e.id, user.memberId),
-    getEvents(),
-    user.memberId ? getMember(user.memberId) : null,
-    user.memberId ? getContacts(user.memberId) : [],
-    aPayer ? modesProposes() : [],
-  ]);
+  const [inscription, tous, membre, contacts, modesPaiement] =
+    await Promise.all([
+      getRegistration(e.id, user.memberId),
+      getEvents(),
+      user.memberId ? getMember(user.memberId) : null,
+      user.memberId ? getContacts(user.memberId) : [],
+      aPayer ? modesProposes() : [],
+    ]);
+  // Payé ou pas inscrit : une inscription non payée n'est pas une inscription.
+  // Juste après « S'inscrire » (?payer=1), elle ouvre la fenêtre de paiement.
+  const reg = inscription?.aValider ? null : inscription;
+  const aPayerMaintenant =
+    payer && inscription?.aValider && inscription.aRegler ? inscription : null;
 
   const entreprise = membre?.nom ?? null;
-
-  const aRegler =
-    regler && user.memberId && aPayer
-      ? await prisma.invoice.findFirst({
-          where: { id: regler, memberId: user.memberId, statut: "envoyee" },
-          select: {
-            id: true,
-            numero: true,
-            objet: true,
-            montant: true,
-            devise: true,
-          },
-        })
-      : null;
-
-  // Inscription pas encore payée : sa facture, pour la payer en ligne depuis la fiche
-  const factureEnAttente =
-    reg?.aValider && user.memberId
-      ? await prisma.invoice.findFirst({
-          where: { memberId: user.memberId, eventId: e.id, statut: "envoyee" },
-          select: { id: true },
-        })
-      : null;
 
   const past = isPast(e.date);
   const restantes = e.cap - e.inscrits;
@@ -99,13 +80,13 @@ export default async function EvenementDetailPage({
 
   return (
     <>
-      {aRegler ? (
+      {aPayerMaintenant ? (
         <FenetreMoyens
-          facture={{
-            id: aRegler.id,
-            numero: aRegler.numero,
-            objet: aRegler.objet,
-            montant: fmtMontant(aRegler.montant, aRegler.devise),
+          achat={{
+            type: "inscription",
+            id: e.id,
+            titre: `${e.titre}${aPayerMaintenant.billetNom ? ` · billet ${aPayerMaintenant.billetNom}` : ""}`,
+            somme: fmtMoney(aPayerMaintenant.aRegler ?? 0),
           }}
           modes={modesPaiement}
           bientot={modesBientot()}
@@ -263,33 +244,6 @@ export default async function EvenementDetailPage({
               <div className="text-xs text-muted">
                 Cet événement a déjà eu lieu le {fmtDate(e.date)}.
               </div>
-            ) : reg?.aValider ? (
-              <>
-                <Banner
-                  tone="warn"
-                  icon={<Clock size={18} />}
-                  title="Paiement en attente"
-                >
-                  {`${fmtMoney(reg.aRegler || e.prix * (reg.representants?.length ?? 1))}${billets.length > 1 && reg.billetNom ? ` (billet ${reg.billetNom})` : ""} à payer en ligne. Votre place n’est réservée qu’une fois le paiement reçu ; vos billets et QR codes partent alors par e-mail.`}
-                </Banner>
-                {factureEnAttente && modesPaiement.length ? (
-                  <BtnLink
-                    href={`/membre/evenements/${e.id}?regler=${factureEnAttente.id}`}
-                    variant="primary"
-                    className="mt-3.5 w-full justify-center"
-                  >
-                    Payer en ligne
-                  </BtnLink>
-                ) : null}
-                <ul className="list-none m-0 mt-3.5 p-0 flex flex-col gap-1 text-[13px] text-muted">
-                  {(reg.representants ?? []).map((r) => (
-                    <li key={r.code}>{r.nom}</li>
-                  ))}
-                </ul>
-                <div className="mt-3.5">
-                  <CancelRegistrationButton eventId={e.id} />
-                </div>
-              </>
             ) : reg ? (
               <>
                 <Banner

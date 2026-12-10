@@ -292,7 +292,24 @@ export async function getRegistrations(
     where: { memberId },
     orderBy: { createdAt: "asc" },
   });
-  return rows.map((r) => ({
+  // Payé ou pas inscrit : une inscription dont toutes les lignes attendent leur paiement ne compte pas
+  const lignes = await prisma.attendee.findMany({
+    where: {
+      eventId: { in: rows.map((r) => r.eventId) },
+      code: { not: null },
+      OR: rows.flatMap((r) => [{ code: r.code }, { code: { startsWith: `${r.code}-` } }]),
+    },
+    select: { code: true, statut: true },
+  });
+  const nonPayees = new Set<string>();
+  const payees = new Set<string>();
+  for (const l of lignes) {
+    if (!l.code) continue;
+    (l.statut === "a_valider" ? nonPayees : payees).add(codeInscription(l.code));
+  }
+  return rows
+    .filter((r) => !nonPayees.has(r.code) || payees.has(r.code))
+    .map((r) => ({
     eventId: r.eventId,
     memberId: r.memberId,
     code: r.code,

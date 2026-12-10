@@ -256,38 +256,6 @@ export async function courrielBilletsEvenement(
   };
 }
 
-export function courrielInscriptionEnAttente(
-  a: string,
-  d: Omit<Rendezvous, "participants"> & {
-    participants: { nom: string }[];
-    aRegler: string;
-  },
-): Courriel {
-  const plusieurs = d.participants.length > 1;
-  return {
-    a,
-    sujet: `Inscription à payer — ${d.evenement}`,
-    ...gabarit({
-      titre: "Votre inscription attend votre paiement",
-      paragraphes: [
-        "Bonjour,",
-        `Votre inscription à « ${d.evenement} » est enregistrée. Le billet étant payant, elle n’est confirmée qu’une fois le paiement reçu : d’ici là, aucune place n’est réservée.`,
-        `Quand : ${d.quand}`,
-        `Où : ${d.lieu}`,
-        plusieurs
-          ? `Inscrits : ${d.participants.map((p) => p.nom).join(", ")}`
-          : `Inscrit : ${d.participants[0]?.nom ?? ""}`,
-        `À payer : ${d.aRegler}, en ligne depuis la page de votre inscription (bouton ci-dessous).`,
-        `Dès le paiement reçu, vous recevez un second e-mail avec ${plusieurs ? "les QR codes d’entrée" : "votre QR code d’entrée"}. C’est lui qui vous ouvre l’accueil : sans lui, l’entrée n’est pas assurée.`,
-      ],
-      bouton: { libelle: "Payer mon inscription", url: d.lien },
-      apres: [
-        "Si vous venez de payer, ne tenez pas compte de ce message : la confirmation peut prendre quelques minutes. Pour toute question, répondez simplement à ce message.",
-      ],
-    }),
-  };
-}
-
 export function courrielReglementEcarte(
   a: string,
   d: { evenement: string; reference: string; lien: string },
