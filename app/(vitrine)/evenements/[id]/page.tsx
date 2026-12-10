@@ -95,7 +95,7 @@ export default async function EvenementPublic({
       <main className="vitrine-claire w-full flex-1">
         <div className={`${CONTENEUR} py-10`}>
           <Link
-            href="/#evenements"
+            href="/evenements"
             className="inline-flex items-center gap-2 text-[13.5px] text-muted hover:text-ink no-underline mb-6"
           >
             <ArrowLeft size={15} /> Tous les rendez-vous

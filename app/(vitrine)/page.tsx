@@ -26,6 +26,7 @@ import {
 } from "@/lib/membership";
 import {
   getActualitesPubliques,
+  getDerniersEvenements,
   getProchainsEvenements,
   getStatsPubliques,
 } from "@/lib/queries";
@@ -216,13 +217,20 @@ export const metadata: Metadata = {
 
 const PLEIN_ECRAN = "min-h-screen flex flex-col justify-center";
 
+// Lien vers la page complète d'une section (tous les événements, toutes les actualités)
+const VOIR_TOUT =
+  "group inline-flex items-center gap-1.5 min-h-11 text-[14px] font-semibold text-marque-vert no-underline hover:underline underline-offset-4";
+
 export default async function PublicHome() {
   await connection();
-  const [stats, evenements, actualites] = await Promise.all([
+  const [stats, prochains, actualites] = await Promise.all([
     getStatsPubliques(),
     getProchainsEvenements(8),
     getActualitesPubliques(8),
   ]);
+  // Rien de programmé : on montre les 3 derniers rendez-vous passés plutôt qu'une section vide
+  const rienAVenir = prochains.length === 0;
+  const evenements = rienAVenir ? await getDerniersEvenements(3) : prochains;
 
   const chiffres = [
     { nombre: 10, avant: "", apres: " ans", libelle: "de coopération" },
@@ -368,7 +376,7 @@ export default async function PublicHome() {
                   <Link
                     href="#evenements"
                     className="absolute inset-0 z-10"
-                    aria-label="Voir les prochains rendez-vous"
+                    aria-label="Voir nos rendez-vous"
                   />
                   <Image
                     src={VISUELS.hero.url}
@@ -569,27 +577,40 @@ export default async function PublicHome() {
             <div className="scene reveler flex items-end justify-between gap-6 flex-wrap">
               <div>
                 <h2 className={`${TITRE_SECTION} mt-2.5`}>
-                  Les prochains <Saillant>rendez-vous</Saillant>
+                  {rienAVenir ? "Nos derniers" : "Les prochains"}{" "}
+                  <Saillant>rendez-vous</Saillant>
                 </h2>
                 <p className="text-[15px] text-muted m-0 mt-2.5">
-                  Des rencontres pour apprendre, échanger et créer des liens.
+                  {rienAVenir
+                    ? "Revivez nos dernières rencontres."
+                    : "Des rencontres pour apprendre, échanger et créer des liens."}
                 </p>
               </div>
-              {evenements.length ? (
-                <span className="text-[13px] text-faint">
-                  {evenements.length} à venir
-                </span>
-              ) : null}
+              <div className="flex items-center gap-x-5 gap-y-2 flex-wrap">
+                {!rienAVenir ? (
+                  <span className="text-[13px] text-faint">
+                    {evenements.length} à venir
+                  </span>
+                ) : null}
+                <Link href="/evenements" className={VOIR_TOUT}>
+                  Voir tous les événements
+                  <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
             </div>
 
             {evenements.length ? (
               <div className="scene mt-8">
-                <CarrouselCartes debord="" libelle="Prochains rendez-vous">
+                <CarrouselCartes
+                  debord=""
+                  libelle={rienAVenir ? "Derniers rendez-vous" : "Prochains rendez-vous"}
+                >
                   {evenements.map((e, i) => (
                     <CarteEvenement
                       key={e.id}
                       evenement={e}
                       index={i}
+                      termine={rienAVenir}
                       className="reveler reveler-zoom"
                       style={retard(i * 70)}
                     />
@@ -616,13 +637,19 @@ export default async function PublicHome() {
                 <h2 style={retard(80)} className={`${TITRE_SECTION} reveler`}>
                   Ce qui se passe <Saillant>chez nous.</Saillant>
                 </h2>
-                <p
+                <div
                   style={retard(160)}
-                  className="reveler m-0 text-[17px] leading-[1.6] text-[#6b6b6b]"
+                  className="reveler flex flex-col items-start gap-3 lg:items-end lg:text-right"
                 >
-                  Bilans, rencontres, prises de parole — la chambre en
-                  mouvement.
-                </p>
+                  <p className="m-0 text-[17px] leading-[1.6] text-[#6b6b6b]">
+                    Bilans, rencontres, prises de parole — la chambre en
+                    mouvement.
+                  </p>
+                  <Link href="/actualites" className={VOIR_TOUT}>
+                    Voir toutes les actualités
+                    <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-1" />
+                  </Link>
+                </div>
               </div>
 
               <div className="mt-10">

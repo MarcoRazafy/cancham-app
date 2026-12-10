@@ -63,7 +63,7 @@ export default async function ActualitePubliquePage({
     <main className="vitrine-claire w-full flex-1">
       <div className={`${CONTENEUR} py-10`}>
         <Link
-          href="/#actualites"
+          href="/actualites"
           className="inline-flex items-center gap-2 text-[13.5px] text-muted hover:text-ink no-underline mb-6"
         >
           <ArrowLeft size={15} /> Toutes les actualités

@@ -22,11 +22,17 @@ export function CarteEvenement({
   index,
   className = "",
   style,
+  enGrille = false,
+  termine = false,
 }: {
   evenement: CanchamEvent;
   index: number;
   className?: string;
   style?: CSSProperties;
+  /** Dans une grille (page de tous les événements) plutôt qu'un carrousel */
+  enGrille?: boolean;
+  /** Événement passé : affiche l'étiquette « Terminé » */
+  termine?: boolean;
 }) {
   const d = parseISO(evenement.date);
   const jour = d.getDate();
@@ -42,7 +48,7 @@ export function CarteEvenement({
   return (
     <Link
       href={`/evenements/${evenement.id}`}
-      className={`group snap-start shrink-0 w-[84%] sm:w-[320px] md:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)] flex flex-col no-underline rounded-xl overflow-hidden bg-surface border border-line shadow-[var(--shadow)] transition-[border-color,box-shadow] hover:border-faint hover:shadow-[0_18px_40px_-22px_rgb(15_29_44/0.45)] ${className}`}
+      className={`group ${enGrille ? "w-full" : "snap-start shrink-0 w-[84%] sm:w-[320px] md:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)]"} flex flex-col no-underline rounded-xl overflow-hidden bg-surface border border-line shadow-[var(--shadow)] transition-[border-color,box-shadow] hover:border-faint hover:shadow-[0_18px_40px_-22px_rgb(15_29_44/0.45)] ${className}`}
       style={style}
     >
       <div className="relative shrink-0 aspect-[16/10] overflow-hidden bg-surface-3">
@@ -62,6 +68,11 @@ export function CarteEvenement({
           <span className="font-[family-name:var(--font-titre)] text-[11.5px] font-bold px-2.5 py-1 rounded-md bg-marque-rouge text-white tracking-wide">
             {jour} {mois}
           </span>
+          {termine ? (
+            <span className="text-[11.5px] font-semibold px-2.5 py-1 rounded-md bg-surface-3 text-muted">
+              Terminé
+            </span>
+          ) : null}
           <span className="surtitre text-faint">{categorie(evenement)}</span>
         </div>
 

@@ -482,13 +482,14 @@ const CHAMPS_ACTUALITE_PUBLIQUE = {
   member: { select: { nom: true } },
 } as const;
 
+// n = null : toutes les actualités publiques (page « Toutes les actualités »)
 export async function getActualitesPubliques(
-  n = 3,
+  n: number | null = 3,
 ): Promise<ActualitePublique[]> {
   const rows = await prisma.news.findMany({
     where: { public: true },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    take: n,
+    take: n ?? undefined,
     select: CHAMPS_ACTUALITE_PUBLIQUE,
   });
   return rows.map(versActualitePublique);
@@ -1734,6 +1735,28 @@ export async function getStatsPubliques(): Promise<StatsPubliques> {
   };
 }
 
+type LigneEvenementPublic = Prisma.EventGetPayload<{
+  include: { _count: { select: { participants: true } } };
+}>;
+
+const versEvenementPublic = (e: LigneEvenementPublic): CanchamEvent => ({
+  id: e.id,
+  titre: e.titre,
+  date: toISODate(e.date),
+  lieu: e.lieu,
+  format: EVENT_FORMAT_LABEL[e.format],
+  cap: e.cap,
+  inscrits: e._count.participants,
+  payant: e.payant,
+  prix: e.prix,
+  public: e.public,
+  prixPublic: e.prixPublic,
+  desc: e.desc,
+  photo: e.photo,
+  debut: e.debut,
+  fin: e.fin,
+});
+
 export async function getProchainsEvenements(n = 3): Promise<CanchamEvent[]> {
   const rows = await prisma.event.findMany({
     where: { date: { gte: jourBase() }, public: true },
@@ -1741,23 +1764,43 @@ export async function getProchainsEvenements(n = 3): Promise<CanchamEvent[]> {
     orderBy: { date: "asc" },
     take: n,
   });
-  return rows.map((e) => ({
-    id: e.id,
-    titre: e.titre,
-    date: toISODate(e.date),
-    lieu: e.lieu,
-    format: EVENT_FORMAT_LABEL[e.format],
-    cap: e.cap,
-    inscrits: e._count.participants,
-    payant: e.payant,
-    prix: e.prix,
-    public: e.public,
-    prixPublic: e.prixPublic,
-    desc: e.desc,
-    photo: e.photo,
-    debut: e.debut,
-    fin: e.fin,
-  }));
+  return rows.map(versEvenementPublic);
+}
+
+// Accueil sans rendez-vous programmé : les derniers événements publics passés, du plus récent au plus ancien
+export async function getDerniersEvenements(n = 3): Promise<CanchamEvent[]> {
+  const rows = await prisma.event.findMany({
+    where: { date: { lt: jourBase() }, public: true },
+    include: { _count: { select: { participants: true } } },
+    orderBy: { date: "desc" },
+    take: n,
+  });
+  return rows.map(versEvenementPublic);
+}
+
+// Page « Tous les événements » : les prochains dans l'ordre, puis les passés du plus récent au plus ancien
+export async function getEvenementsPublics(): Promise<{
+  aVenir: CanchamEvent[];
+  passes: CanchamEvent[];
+}> {
+  const aujourdhui = jourBase();
+  const inclure = { _count: { select: { participants: true } } };
+  const [aVenir, passes] = await Promise.all([
+    prisma.event.findMany({
+      where: { public: true, date: { gte: aujourdhui } },
+      include: inclure,
+      orderBy: { date: "asc" },
+    }),
+    prisma.event.findMany({
+      where: { public: true, date: { lt: aujourdhui } },
+      include: inclure,
+      orderBy: { date: "desc" },
+    }),
+  ]);
+  return {
+    aVenir: aVenir.map(versEvenementPublic),
+    passes: passes.map(versEvenementPublic),
+  };
 }
 
 export async function getProchainEvenementIntitule(
