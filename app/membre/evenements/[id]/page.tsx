@@ -30,6 +30,7 @@ import {
   getRegistration,
 } from "@/lib/queries";
 import { matriceQr } from "@/lib/qr";
+import { prixBillet, resumePrix } from "@/lib/billets-evenement";
 import { prisma } from "@/lib/db";
 import { fmtMontant } from "@/lib/membership";
 import { modesBientot, modesProposes } from "@/lib/reglements";
@@ -52,18 +53,21 @@ export default async function EvenementDetailPage({
   const horaire = plageHoraire(e.debut, e.fin);
 
   const user = await getCurrentUser("membre");
+  const billets = e.billets?.membres ?? [];
+  // Au moins un billet payant : une facture peut être générée à l'inscription
+  const aPayer = billets.length ? billets.some((b) => b.prix > 0) : e.payant;
   const [reg, tous, membre, contacts, modesPaiement] = await Promise.all([
     getRegistration(e.id, user.memberId),
     getEvents(),
     user.memberId ? getMember(user.memberId) : null,
     user.memberId ? getContacts(user.memberId) : [],
-    e.payant ? modesProposes() : [],
+    aPayer ? modesProposes() : [],
   ]);
 
   const entreprise = membre?.nom ?? null;
 
   const aRegler =
-    regler && user.memberId && e.payant
+    regler && user.memberId && aPayer
       ? await prisma.invoice.findFirst({
           where: { id: regler, memberId: user.memberId, statut: "envoyee" },
           select: {
@@ -235,10 +239,14 @@ export default async function EvenementDetailPage({
                 Tarif
               </div>
               <div className="font-[family-name:var(--font-display)] text-[22px] font-semibold">
-                {e.payant ? fmtMoney(e.prix) : "Gratuit"}
+                {resumePrix(billets, e.payant ? e.prix : 0)}
               </div>
               <div className="text-xs text-muted">
-                {e.payant ? "Réglable sur place" : "Ouvert à tous les membres"}
+                {billets.length > 1
+                  ? billets.map((b) => `${b.nom} · ${prixBillet(b.prix)}`).join(" — ")
+                  : aPayer
+                    ? "Réglable sur place"
+                    : "Ouvert à tous les membres"}
               </div>
             </div>
 
@@ -253,7 +261,7 @@ export default async function EvenementDetailPage({
                   icon={<Clock size={18} />}
                   title="Inscription en attente de validation"
                 >
-                  {`${fmtMoney(e.prix * (reg.representants?.length ?? 1))} à régler auprès de l’équipe CanCham. Vos billets et vos QR codes partent par e-mail dès que le règlement est constaté.`}
+                  {`${fmtMoney(reg.aRegler || e.prix * (reg.representants?.length ?? 1))}${billets.length > 1 && reg.billetNom ? ` (billet ${reg.billetNom})` : ""} à régler auprès de l’équipe CanCham. Vos billets et vos QR codes partent par e-mail dès que le règlement est constaté.`}
                 </Banner>
                 <ul className="list-none m-0 mt-3.5 p-0 flex flex-col gap-1 text-[13px] text-muted">
                   {(reg.representants ?? []).map((r) => (
@@ -319,7 +327,8 @@ export default async function EvenementDetailPage({
                   </div>
                 </div>
                 <div className="mt-3.5">
-                  {restantes > 0 ? (
+                  {restantes > 0 &&
+                  (!billets.length || billets.some((b) => b.restantes !== 0)) ? (
                     <RegisterButton
                       event={e}
                       libelle="S’inscrire"
@@ -328,6 +337,7 @@ export default async function EvenementDetailPage({
                       moi={user.id}
                       coordonnees={{ email: user.email, telephone: user.tel }}
                       modesPaiement={modesPaiement}
+                      choixSurLaPage
                     />
                   ) : (
                     <p className="text-[13px] text-muted m-0 text-center">
@@ -357,7 +367,7 @@ export default async function EvenementDetailPage({
                 {e.cap} places
               </Pratique>
               <Pratique icone={<CreditCard size={15} />} cle="Participation">
-                {e.payant ? fmtMoney(e.prix) : "Gratuit"}
+                {resumePrix(billets, e.payant ? e.prix : 0)}
               </Pratique>
             </dl>
           </Card>

@@ -1,3 +1,4 @@
+import type { Billet } from "@/lib/billets-evenement";
 import type { Cadrage } from "@/lib/cadrage";
 import type { ProfilCompta } from "@/lib/compta/types";
 import type { Devise, FormuleId } from "@/lib/membership";
@@ -80,6 +81,8 @@ export interface CanchamEvent {
   prix: number;
   public: boolean;
   prixPublic: number;
+  /** Types de billets proposés (Standard, VIP…) : chargés sur la fiche d'un événement */
+  billets?: { membres: Billet[]; public: Billet[] };
   desc: string;
   photo: string | null;
   debut?: string | null;
@@ -330,6 +333,9 @@ export interface Registration {
   date: string;
   aValider?: boolean;
   representants?: { nom: string; code: string }[];
+  /** Billet choisi à l'inscription et montant restant à régler (Ar) */
+  billetNom?: string | null;
+  aRegler?: number;
 }
 
 export interface Contact {

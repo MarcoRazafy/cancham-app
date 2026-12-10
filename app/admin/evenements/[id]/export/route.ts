@@ -10,6 +10,12 @@ const STATUTS = {
   absent: "Absent",
 };
 
+const ORIGINES = {
+  membre: "Espace membre",
+  public: "Page publique",
+  equipe: "Ajouté par l’équipe",
+} as const;
+
 export async function GET(
   _requete: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -19,8 +25,16 @@ export async function GET(
   await marquerAbsentsPasses(id);
   const participants = await getParticipants(id);
   const csv = versCsv(
-    ["Nom", "Entreprise", "E-mail", "Statut"],
-    participants.map((p) => [p.nom, p.entreprise, p.email, STATUTS[p.statut]]),
+    ["Nom", "Entreprise", "E-mail", "Statut", "Origine", "Billet", "Montant (Ar)"],
+    participants.map((p) => [
+      p.nom,
+      p.entreprise,
+      p.email,
+      STATUTS[p.statut],
+      ORIGINES[p.origine],
+      p.billetNom ?? "",
+      String(p.montant),
+    ]),
   );
   return reponseCsv(`participants-${id}`, csv);
 }

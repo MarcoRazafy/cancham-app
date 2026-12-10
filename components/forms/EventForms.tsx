@@ -31,6 +31,7 @@ import {
   toggleAttendance,
   validerInscription,
 } from "@/lib/actions/events";
+import { ChoixBillet, premierBilletLibre } from "@/components/forms/ChoixBillet";
 import { fmtMoney } from "@/lib/format";
 import type { ModeReglement } from "@/lib/modes-reglement";
 import type { CanchamEvent } from "@/lib/types";
@@ -51,6 +52,7 @@ export function RegisterButton({
   coordonnees,
   modesPaiement = [],
   libelle = "S’inscrire",
+  choixSurLaPage = false,
 }: {
   event: CanchamEvent;
   entreprise: string;
@@ -59,16 +61,25 @@ export function RegisterButton({
   coordonnees: { email: string; telephone?: string | null };
   modesPaiement?: ModeReglement[];
   libelle?: string;
+  /** Billets listés au-dessus du bouton (fiche de l'événement) plutôt que dans la fenêtre */
+  choixSurLaPage?: boolean;
 }) {
   const restantes = event.cap - event.inscrits;
-  const paiementEnLigne = event.payant && modesPaiement.length > 0;
-  return (
+  const billets = event.billets?.membres ?? [];
+  const [billet, setBillet] = useState(() => premierBilletLibre(billets));
+  // Prix du billet choisi ; sans billets chargés, le tarif résumé de l'événement
+  const prix = billets.length ? (billet?.prix ?? 0) : event.payant ? event.prix : 0;
+  const paiementEnLigne = prix > 0 && modesPaiement.length > 0;
+  const plusieurs = billets.length > 1;
+  const surLaPage = choixSurLaPage && plusieurs;
+  const fenetre = (
     <Modal
       title="Inscription à l’événement"
       trigger={(ouvrir) => (
         <button
           onClick={ouvrir}
-          className={`${BTN_PRIMARY} justify-center text-[13.4px] px-[18px] py-[10px]`}
+          disabled={plusieurs && !billet}
+          className={`${BTN_PRIMARY} justify-center text-[13.4px] px-[18px] py-[10px]${surLaPage ? " w-full" : ""}`}
         >
           {libelle}
         </button>
@@ -77,14 +88,23 @@ export function RegisterButton({
       {(fermer) => (
         <form action={registerForEvent}>
           <input type="hidden" name="eventId" value={event.id} />
+          {billets.length === 1 ? (
+            <input type="hidden" name="billet" value={billets[0].id} />
+          ) : surLaPage ? (
+            <input type="hidden" name="billet" value={billet?.id ?? ""} />
+          ) : null}
           <ModalBody>
             <div>
               <div className="font-semibold text-[15px]">{event.titre}</div>
               <div className="text-[12.5px] text-muted">
                 {event.lieu} · {restantes} place{restantes > 1 ? "s" : ""}{" "}
                 restante{restantes > 1 ? "s" : ""}
+                {surLaPage && billet ? ` · billet ${billet.nom}` : ""}
               </div>
             </div>
+            {plusieurs && !surLaPage ? (
+              <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} />
+            ) : null}
             <Field label="Nom de l’entreprise">
               <select
                 name="entreprise"
@@ -103,9 +123,12 @@ export function RegisterButton({
               email={coordonnees.email}
               telephone={coordonnees.telephone}
             />
-            {event.payant ? (
+            {prix > 0 ? (
               <p className="text-[13px] text-warn bg-warn-soft rounded-[var(--radius-s)] px-3.5 py-3 m-0">
-                <b>Événement payant · {fmtMoney(event.prix)} par personne</b>
+                <b>
+                  {plusieurs && billet ? `Billet ${billet.nom}` : "Événement payant"} ·{" "}
+                  {fmtMoney(prix)} par personne
+                </b>
                 <br />
                 {paiementEnLigne
                   ? "Une facture est générée à l’inscription. Vous choisirez votre moyen de paiement à l’écran suivant."
@@ -130,6 +153,15 @@ export function RegisterButton({
         </form>
       )}
     </Modal>
+  );
+
+  // Fiche de l'événement : le billet se choisit sur la page, avant d'ouvrir la fenêtre
+  if (!surLaPage) return fenetre;
+  return (
+    <div className="flex flex-col gap-4">
+      <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} />
+      {fenetre}
+    </div>
   );
 }
 

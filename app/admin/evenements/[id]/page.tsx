@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -18,6 +19,7 @@ import {
   Search,
   Ticket,
   UserCheck,
+  UserPlus,
   UserRound,
   UserX,
   Users,
@@ -41,6 +43,7 @@ import { plageHoraire } from "@/lib/agenda";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { getEvent, getMembers } from "@/lib/queries";
 import { getParticipants } from "@/lib/queries-admin";
+import { prixBillet } from "@/lib/billets-evenement";
 import { estTermine, maintenant, marquerAbsentsPasses } from "@/lib/presences";
 import { plat } from "@/lib/texte";
 
@@ -64,6 +67,12 @@ const TAILLES = [
   { cle: "50", libelle: "50" },
   { cle: "tout", libelle: "Tout" },
 ] as const;
+
+const ORIGINES = {
+  membre: { ton: "info", libelle: "Espace membre", Icone: UserRound },
+  public: { ton: "muted", libelle: "Page publique", Icone: Globe },
+  equipe: { ton: "muted", libelle: "Ajouté par l’équipe", Icone: UserPlus },
+} as const;
 
 const PASTILLES = {
   a_valider: { ton: "muted", libelle: "À valider" },
@@ -101,6 +110,14 @@ export default async function EvenementAdmin({
     : "tous";
   const recherche = sp.q?.trim() ?? "";
   const passe = estTermine({ date: e.date, fin: e.fin ?? null });
+  const billetsMembres = e.billets?.membres ?? [];
+  const billetsPublic = e.billets?.public ?? [];
+  const membresPayant = billetsMembres.length
+    ? billetsMembres.some((b) => b.prix > 0)
+    : e.payant;
+  const publicPayant = billetsPublic.length
+    ? billetsPublic.some((b) => b.prix > 0)
+    : e.prixPublic > 0;
 
   const trouves = recherche
     ? participants.filter((p) =>
@@ -182,13 +199,20 @@ export default async function EvenementAdmin({
                 {passe ? "Passé" : "À venir"}
               </Pill>
               <Pill>{e.format}</Pill>
-              <Pill tone={e.payant ? "warn" : "ok"}>
-                Membres · {e.payant ? fmtMoney(e.prix) : "Inclus"}
+              <Pill tone={membresPayant ? "warn" : "ok"}>
+                Membres ·{" "}
+                {billetsMembres.length > 1
+                  ? billetsMembres.map((b) => `${b.nom} ${prixBillet(b.prix)}`).join(", ")
+                  : membresPayant
+                    ? fmtMoney(billetsMembres[0]?.prix ?? e.prix)
+                    : "Inclus"}
               </Pill>
               {e.public ? (
-                <Pill tone={e.prixPublic > 0 ? "warn" : "ok"}>
+                <Pill tone={publicPayant ? "warn" : "ok"}>
                   Public ·{" "}
-                  {e.prixPublic > 0 ? fmtMoney(e.prixPublic) : "Gratuit"}
+                  {billetsPublic.length > 1
+                    ? billetsPublic.map((b) => `${b.nom} ${prixBillet(b.prix)}`).join(", ")
+                    : prixBillet(billetsPublic[0]?.prix ?? e.prixPublic)}
                 </Pill>
               ) : null}
               <Pill
@@ -421,9 +445,35 @@ export default async function EvenementAdmin({
                       {p.telephone ? ` · ${p.telephone}` : ""}
                     </span>
                   </span>
-                  <Pill tone={PASTILLES[p.statut].ton}>
-                    {PASTILLES[p.statut].libelle}
-                  </Pill>
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    {(() => {
+                      const { ton, libelle, Icone } = ORIGINES[p.origine];
+                      return (
+                        <Pill tone={ton} icon={<Icone size={11} />}>
+                          {libelle}
+                        </Pill>
+                      );
+                    })()}
+                    {p.billetNom ? (
+                      <Pill icon={<Ticket size={11} />}>
+                        {p.billetNom} · {prixBillet(p.montant)}
+                      </Pill>
+                    ) : null}
+                    {p.montant > 0 ? (
+                      p.statut === "a_valider" ? (
+                        <Pill tone="warn">À payer</Pill>
+                      ) : (
+                        <Pill tone="ok" icon={<Check size={11} />}>
+                          Payé
+                        </Pill>
+                      )
+                    ) : null}
+                    {p.statut === "a_valider" && p.montant > 0 ? null : (
+                      <Pill tone={PASTILLES[p.statut].ton}>
+                        {PASTILLES[p.statut].libelle}
+                      </Pill>
+                    )}
+                  </span>
                   <span className="flex items-center gap-1">
                     {p.statut === "a_valider" ? (
                       <ValiderInscriptionButton

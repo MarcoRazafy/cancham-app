@@ -1,6 +1,7 @@
 import "server-only";
 
 import { blocsEnregistres, type Bloc } from "@/lib/blocs";
+import { codeInscription } from "@/lib/codes-accueil";
 import { prisma } from "@/lib/db";
 import { RESOURCE_CAT_LABEL } from "@/lib/enums";
 import { jourBase } from "@/lib/format";
@@ -218,21 +219,44 @@ export interface Participant {
   email: string;
   telephone: string | null;
   statut: "a_valider" | "confirme" | "present" | "absent";
+  /** Billet choisi et son prix figé à l'inscription (0 = gratuit) */
+  billetNom: string | null;
+  montant: number;
+  /** D'où vient l'inscription : espace membre, page publique, ou ajout par l'équipe (sans code) */
+  origine: "membre" | "public" | "equipe";
 }
 
 export async function getParticipants(eventId: string): Promise<Participant[]> {
-  return prisma.attendee.findMany({
-    where: { eventId },
-    orderBy: { nom: "asc" },
-    select: {
-      id: true,
-      nom: true,
-      entreprise: true,
-      email: true,
-      telephone: true,
-      statut: true,
-    },
-  });
+  const [lignes, inscriptions] = await Promise.all([
+    prisma.attendee.findMany({
+      where: { eventId },
+      orderBy: { nom: "asc" },
+      select: {
+        id: true,
+        nom: true,
+        entreprise: true,
+        email: true,
+        telephone: true,
+        statut: true,
+        billetNom: true,
+        montant: true,
+        code: true,
+      },
+    }),
+    prisma.registration.findMany({
+      where: { eventId },
+      select: { code: true },
+    }),
+  ]);
+  const deMembres = new Set(inscriptions.map((r) => r.code));
+  return lignes.map(({ code, ...p }) => ({
+    ...p,
+    origine: !code
+      ? "equipe"
+      : deMembres.has(codeInscription(code))
+        ? "membre"
+        : "public",
+  }));
 }
 
 export interface RessourceAdmin {

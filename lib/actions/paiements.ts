@@ -175,12 +175,12 @@ async function inscriptionAPayer(formData: FormData) {
   const [event, lignes, inscriptionMembre] = await Promise.all([
     prisma.event.findUnique({
       where: { id: eventId },
-      select: { titre: true, public: true, prixPublic: true },
+      select: { titre: true, public: true },
     }),
     prisma.attendee.findMany({
       where: { eventId, statut: "a_valider", ...lignesDe(code) },
       orderBy: { createdAt: "asc" },
-      select: { nom: true, email: true },
+      select: { nom: true, email: true, montant: true },
     }),
     prisma.registration.findUnique({ where: { code }, select: { id: true } }),
   ]);
@@ -196,7 +196,8 @@ async function inscriptionAPayer(formData: FormData) {
     page,
     event,
     lignes,
-    montant: event.prixPublic * lignes.length,
+    // Somme des billets choisis : chaque inscrit garde le prix de son billet
+    montant: lignes.reduce((somme, l) => somme + l.montant, 0),
   };
 }
 

@@ -310,6 +310,7 @@ model Event {
   rappels           RappelEnvoye[]
   rappelsProgrammes RappelEvenement[]
   participants      Attendee[]
+  billets           BilletEvenement[]
   programme         EventAgenda[]
   intervenants      EventIntervenant[]
   factures          Invoice[]
@@ -317,6 +318,24 @@ model Event {
 
   @@index([date])
   @@map("events")
+}
+
+// Types de billets d'un événement (Standard, VIP…), séparés entre membres et public.
+// payant / prix / prixPublic de l'événement résument le billet le moins cher de chaque liste.
+model BilletEvenement {
+  id      String  @id @default(cuid())
+  eventId String
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  public  Boolean @default(false)
+  nom     String
+  prix    Int     @default(0)
+  places  Int?
+  ordre   Int     @default(0)
+
+  participants Attendee[]
+
+  @@index([eventId])
+  @@map("billets_evenements")
 }
 
 model Registration {
@@ -360,6 +379,12 @@ model Attendee {
 
   eventId String
   event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  // Billet choisi ; son nom et son prix sont figés à l'inscription (montant en Ar, 0 = gratuit)
+  billetId  String?
+  billet    BilletEvenement? @relation(fields: [billetId], references: [id], onDelete: SetNull)
+  billetNom String?
+  montant   Int              @default(0)
 
   createdAt DateTime @default(now())
 

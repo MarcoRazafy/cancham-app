@@ -54,10 +54,15 @@ export default async function BilletsPublics({
     .join(" · ");
   const plusieurs = billets.length > 1;
   const enAttente = billets.some((b) => b.statut === "a_valider");
-  const aRegler =
-    e.prixPublic * billets.filter((b) => b.statut === "a_valider").length;
+  // Chaque inscrit garde le prix de son billet, figé à l'inscription
+  const aRegler = billets
+    .filter((b) => b.statut === "a_valider")
+    .reduce((somme, b) => somme + b.montant, 0);
+  // Le nom du billet n'est utile que si l'événement en propose plusieurs
+  const nomBillet = (b: { billetNom: string | null }) =>
+    (e.billets?.public.length ?? 0) > 1 ? b.billetNom : null;
   const [modes, reglement, ecarte, coordonnees] =
-    enAttente && e.prixPublic > 0
+    enAttente && aRegler > 0
       ? await Promise.all([
           modesPublics(aRegler),
           reglementPublicOuvert(e.id, base),
@@ -121,7 +126,7 @@ export default async function BilletsPublics({
               recommencer, ou choisir un autre moyen ci-dessous.
             </p>
           ) : null}
-          {e.prixPublic > 0 && enAttente ? (
+          {aRegler > 0 && enAttente ? (
             <PaiementPublic
               eventId={e.id}
               code={base}
@@ -149,7 +154,7 @@ export default async function BilletsPublics({
                 >
                   <span className="text-ink font-semibold">{b.nom}</span>
                   <span className="text-[12.5px] text-faint">
-                    Billet à venir
+                    {nomBillet(b) ? `${nomBillet(b)} · billet à venir` : "Billet à venir"}
                   </span>
                 </li>
               ))}
@@ -160,6 +165,9 @@ export default async function BilletsPublics({
                 <div key={b.code}>
                   <div className="mb-1 text-[14px] font-semibold text-ink">
                     {b.nom}
+                    {nomBillet(b) ? (
+                      <span className="font-normal text-muted"> · {nomBillet(b)}</span>
+                    ) : null}
                   </div>
                   <CodeAccueil
                     code={b.code}

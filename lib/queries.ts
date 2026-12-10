@@ -20,6 +20,7 @@ import {
 } from "@/lib/agenda";
 
 import { PROVISOIRE } from "@/lib/accueil";
+import { selectionBillets, versBillet } from "@/lib/billets-evenement";
 import { initialesDe, LOGO_EQUIPE } from "@/lib/avatars";
 import {
   codeInscription,
@@ -163,9 +164,27 @@ export async function getMember(id: string): Promise<Member | null> {
   return row ? versMembre(row) : null;
 }
 
+// Billets d'un événement, membres et public, avec les places prises sur chacun
+const BILLETS_EVENEMENT = {
+  orderBy: { ordre: "asc" as const },
+  select: { ...selectionBillets(false).select, public: true },
+};
+
+function billetsParListe(
+  billets: (Parameters<typeof versBillet>[0] & { public: boolean })[],
+) {
+  return {
+    membres: billets.filter((b) => !b.public).map(versBillet),
+    public: billets.filter((b) => b.public).map(versBillet),
+  };
+}
+
 export async function getEvents(): Promise<CanchamEvent[]> {
   const rows = await prisma.event.findMany({
-    include: { _count: { select: { participants: true } } },
+    include: {
+      _count: { select: { participants: true } },
+      billets: BILLETS_EVENEMENT,
+    },
     orderBy: { date: "asc" },
   });
   return rows.map((e) => ({
@@ -180,6 +199,7 @@ export async function getEvents(): Promise<CanchamEvent[]> {
     prix: e.prix,
     public: e.public,
     prixPublic: e.prixPublic,
+    billets: billetsParListe(e.billets),
     desc: e.desc,
     photo: e.photo,
     debut: e.debut,
@@ -207,6 +227,8 @@ export async function getBilletsPublics(eventId: string, code: string) {
         email: true,
         code: true,
         statut: true,
+        billetNom: true,
+        montant: true,
       },
     }),
   ]);
@@ -221,6 +243,7 @@ export async function getEvent(id: string): Promise<CanchamEvent | null> {
       _count: { select: { participants: true } },
       programme: { orderBy: { ordre: "asc" } },
       intervenants: { orderBy: { ordre: "asc" } },
+      billets: BILLETS_EVENEMENT,
     },
   });
   if (!e) return null;
@@ -236,6 +259,7 @@ export async function getEvent(id: string): Promise<CanchamEvent | null> {
     prix: e.prix,
     public: e.public,
     prixPublic: e.prixPublic,
+    billets: billetsParListe(e.billets),
     desc: e.desc,
     photo: e.photo,
     debut: e.debut,
@@ -285,7 +309,7 @@ export async function getRegistration(
       eventId,
       OR: [{ code: r.code }, { code: { startsWith: `${r.code}-` } }],
     },
-    select: { nom: true, code: true, statut: true },
+    select: { nom: true, code: true, statut: true, billetNom: true, montant: true },
   });
   const rang = (c: string | null) =>
     c === r.code ? 1 : Number(c?.slice(r.code.length + 1)) || 0;
@@ -299,6 +323,10 @@ export async function getRegistration(
       ? lignes.map((l) => ({ nom: l.nom, code: l.code ?? r.code }))
       : [{ nom: "", code: r.code }],
     aValider: lignes.some((l) => l.statut === "a_valider"),
+    billetNom: lignes[0]?.billetNom ?? null,
+    aRegler: lignes
+      .filter((l) => l.statut === "a_valider")
+      .reduce((somme, l) => somme + l.montant, 0),
   };
 }
 

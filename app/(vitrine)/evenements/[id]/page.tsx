@@ -23,10 +23,11 @@ import { visuelEvenement } from "@/lib/images-publiques";
 import { Agrandir } from "@/components/Agrandir";
 import { TexteLie } from "@/components/TexteLie";
 import { plageHoraire } from "@/lib/agenda";
-import { fmtDate, fmtMoney } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { estTermine } from "@/lib/presences";
 import { getEvent, getProchainsEvenements } from "@/lib/queries";
 import { modesPublics } from "@/lib/reglements";
+import { resumePrix } from "@/lib/billets-evenement";
 
 export async function generateMetadata({
   params,
@@ -77,8 +78,17 @@ export default async function EvenementPublic({
   const termine = estTermine({ date: e.date, fin: e.fin ?? null });
   const horaire = plageHoraire(e.debut, e.fin);
 
-  const choixDuMoyen =
-    e.prixPublic > 0 && (await modesPublics(e.prixPublic)).length > 0;
+  const billets = e.billets?.public ?? [];
+  // Il reste de la place dans l'événement et dans au moins un billet
+  const ouvert = restantes > 0 && billets.some((b) => b.restantes !== 0);
+  // Billets payants réglables en ligne : leur prix atteint le minimum et un moyen de paiement est actif
+  const enLigne = (
+    await Promise.all(
+      billets
+        .filter((b) => b.prix > 0)
+        .map(async (b) => ((await modesPublics(b.prix)).length > 0 ? b.id : null)),
+    )
+  ).filter((id): id is string => id !== null);
 
   return (
     <>
@@ -141,10 +151,10 @@ export default async function EvenementPublic({
             <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 rounded-xl border border-line bg-surface shadow-[var(--shadow)] p-6">
               <div className="surtitre text-faint">Participation</div>
               <div className="titre text-[30px] mt-1.5">
-                {e.prixPublic > 0 ? fmtMoney(e.prixPublic) : "Gratuit"}
+                {resumePrix(billets, e.prixPublic)}
               </div>
               <p className="text-[13px] text-muted mt-1.5 mb-5">
-                {restantes > 0
+                {ouvert
                   ? `${restantes} place${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
                   : "Événement complet"}
               </p>
@@ -153,16 +163,15 @@ export default async function EvenementPublic({
                 <p className="text-[13.5px] text-muted m-0">
                   Cet événement est terminé.
                 </p>
-              ) : restantes > 0 ? (
+              ) : ouvert ? (
                 <InscriptionPublique
                   event={{
                     id: e.id,
                     titre: e.titre,
                     lieu: e.lieu,
-                    payant: e.prixPublic > 0,
-                    prix: e.prixPublic,
                     restantes,
-                    enLigne: choixDuMoyen,
+                    billets,
+                    enLigne,
                   }}
                 />
               ) : (

@@ -14,6 +14,14 @@ import { fmtDate, fmtMoney, jourBase } from "@/lib/format";
 import { urlPublique } from "@/lib/courriel";
 import { minutes, origineAppelante, tentative } from "@/lib/limite";
 import { envoyerAttente, envoyerBillets, lignesDe } from "@/lib/billets";
+import {
+  choisirBillet,
+  lireBilletsSaisis,
+  prixLePlusBas,
+  selectionBillets,
+  versBillet,
+  type BilletSaisi,
+} from "@/lib/billets-evenement";
 import { numeroFacture } from "@/lib/factures";
 import { modesProposes } from "@/lib/reglements";
 import {
@@ -94,7 +102,10 @@ export async function registerForEvent(formData: FormData) {
   const [event, membre] = await Promise.all([
     prisma.event.findUnique({
       where: { id: eventId },
-      include: { _count: { select: { participants: true } } },
+      include: {
+        _count: { select: { participants: true } },
+        billets: selectionBillets(false),
+      },
     }),
     prisma.member.findUnique({
       where: { id: user.memberId },
@@ -139,8 +150,19 @@ export async function registerForEvent(formData: FormData) {
     );
   }
 
-  const code = await codeAcces(eventId);
   const n = representants.length;
+  const billet = choisirBillet(
+    event.billets.map(versBillet),
+    texte(formData, "billet"),
+    n,
+  );
+  if (typeof billet === "string") redirectWithErreur(fiche, billet);
+  // Prix figé à l'inscription : celui du billet choisi, par représentant
+  const payant = billet.prix > 0;
+  const total = billet.prix * n;
+  const nomBillet = event.billets.length > 1 ? ` · ${billet.nom}` : "";
+
+  const code = await codeAcces(eventId);
 
   const ecritures: Prisma.PrismaPromise<unknown>[] = [
     prisma.registration.create({
@@ -153,21 +175,24 @@ export async function registerForEvent(formData: FormData) {
         entreprise: membre.nom,
         email,
         telephone,
-        statut: event.payant ? ("a_valider" as const) : ("confirme" as const),
+        statut: payant ? ("a_valider" as const) : ("confirme" as const),
         code: codeRepresentant(code, i),
+        billetId: billet.id,
+        billetNom: billet.nom,
+        montant: billet.prix,
       })),
     }),
   ];
 
-  if (event.payant) {
+  if (payant) {
     const date = jourBase();
     ecritures.push(
       prisma.invoice.create({
         data: {
           numero: await numeroFacture(date),
           date,
-          objet: `Participation — ${event.titre}${n > 1 ? ` (${n} personnes)` : ""}`,
-          montant: event.prix * n,
+          objet: `Participation — ${event.titre}${nomBillet}${n > 1 ? ` (${n} personnes)` : ""}`,
+          montant: total,
           statut: "envoyee",
           memberId: user.memberId,
           eventId,
@@ -180,7 +205,7 @@ export async function registerForEvent(formData: FormData) {
   const ecrit = await prisma.$transaction(ecritures);
   // L'entreprise inscrite reçoit les tags de l'événement
   await poserTags([user.memberId], event.etiquettes);
-  const facture = event.payant
+  const facture = payant
     ? (ecrit[ecrit.length - 1] as { id: string })
     : null;
 
@@ -189,15 +214,15 @@ export async function registerForEvent(formData: FormData) {
     code: codeRepresentant(code, i),
   }));
   const lien = await urlPublique(fiche);
-  if (event.payant) {
-    envoyerAttente(event, participants, email, lien, fmtMoney(event.prix * n));
+  if (payant) {
+    envoyerAttente(event, participants, email, lien, fmtMoney(total));
   } else {
     envoyerBillets(event, participants, email, lien);
   }
   after(() =>
     notifierEquipe({
       titre: `Inscription : ${event.titre}`,
-      corps: `${membre.nom} · ${n} représentant${n > 1 ? "s" : ""}${event.payant ? ` · ${fmtMoney(event.prix * n)} à régler` : ""}`,
+      corps: `${membre.nom} · ${n} représentant${n > 1 ? "s" : ""}${nomBillet}${payant ? ` · ${fmtMoney(total)} à régler` : ""}`,
       url: `/admin/evenements/${eventId}`,
     }),
   );
@@ -213,7 +238,7 @@ export async function registerForEvent(formData: FormData) {
 
   redirectWithFlash(
     fiche,
-    event.payant
+    payant
       ? `Inscription enregistrée · ${n} représentant${n > 1 ? "s" : ""} · facture générée · billets envoyés dès validation du règlement`
       : `Inscription confirmée · ${n} représentant${n > 1 ? "s" : ""} · billets envoyés à ${email}`,
   );
@@ -239,7 +264,10 @@ export async function inscriptionPublique(formData: FormData) {
 
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    include: { _count: { select: { participants: true } } },
+    include: {
+      _count: { select: { participants: true } },
+      billets: selectionBillets(true),
+    },
   });
   if (!event?.public) {
     redirectWithErreur("/", "Événement introuvable.");
@@ -301,9 +329,17 @@ export async function inscriptionPublique(formData: FormData) {
     );
   }
 
-  const code = await codeAcces(eventId);
   const n = noms.length;
-  const aRegler = event.prixPublic > 0 ? fmtMoney(event.prixPublic * n) : null;
+  const billet = choisirBillet(
+    event.billets.map(versBillet),
+    texte(formData, "billet"),
+    n,
+  );
+  if (typeof billet === "string") redirectWithErreur(fiche, billet);
+  const aRegler = billet.prix > 0 ? fmtMoney(billet.prix * n) : null;
+  const nomBillet = event.billets.length > 1 ? ` · billet ${billet.nom}` : "";
+
+  const code = await codeAcces(eventId);
   await prisma.$transaction([
     prisma.attendee.createMany({
       data: noms.map((nom, i) => ({
@@ -314,6 +350,9 @@ export async function inscriptionPublique(formData: FormData) {
         telephone,
         statut: aRegler ? ("a_valider" as const) : ("confirme" as const),
         code: codeRepresentant(code, i),
+        billetId: billet.id,
+        billetNom: billet.nom,
+        montant: billet.prix,
       })),
     }),
     prisma.auditLog.create({
@@ -322,7 +361,7 @@ export async function inscriptionPublique(formData: FormData) {
         entite: "Event",
         entiteId: eventId,
         acteur: noms[0],
-        detail: `« ${event.titre} » · ${entreprise} · ${n} personne${n > 1 ? "s" : ""} · ${email} · ${telephone}${aRegler ? ` · ${aRegler} à régler` : ""}.`,
+        detail: `« ${event.titre} » · ${entreprise} · ${n} personne${n > 1 ? "s" : ""}${nomBillet} · ${email} · ${telephone}${aRegler ? ` · ${aRegler} à régler` : ""}.`,
       },
     }),
   ]);
@@ -342,7 +381,7 @@ export async function inscriptionPublique(formData: FormData) {
   after(() =>
     notifierEquipe({
       titre: `Inscription publique : ${event.titre}`,
-      corps: `${entreprise} · ${n} personne${n > 1 ? "s" : ""}${aRegler ? ` · ${aRegler} à régler` : ""}`,
+      corps: `${entreprise} · ${n} personne${n > 1 ? "s" : ""}${nomBillet}${aRegler ? ` · ${aRegler} à régler` : ""}`,
       url: `/admin/evenements/${eventId}`,
     }),
   );
@@ -398,6 +437,36 @@ function retourListe(fd: FormData, eventId: string, onglet?: string): string {
   return `${base}?${q}`;
 }
 
+// Billets d'une liste : ceux gardés sont mis à jour, les nouveaux créés, les autres supprimés
+// (leurs inscrits gardent le nom et le prix figés à l'inscription).
+async function synchroniserBillets(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  estPublic: boolean,
+  saisis: BilletSaisi[],
+) {
+  const existants = new Set(
+    (
+      await tx.billetEvenement.findMany({
+        where: { eventId, public: estPublic },
+        select: { id: true },
+      })
+    ).map((b) => b.id),
+  );
+  const gardes = saisis.flatMap((b) => (b.id && existants.has(b.id) ? [b.id] : []));
+  await tx.billetEvenement.deleteMany({
+    where: { eventId, public: estPublic, id: { notIn: gardes } },
+  });
+  for (const b of saisis) {
+    const data = { nom: b.nom, prix: b.prix, places: b.places, ordre: b.ordre };
+    if (b.id && existants.has(b.id)) {
+      await tx.billetEvenement.update({ where: { id: b.id }, data });
+    } else {
+      await tx.billetEvenement.create({ data: { ...data, eventId, public: estPublic } });
+    }
+  }
+}
+
 export async function saveEvent(formData: FormData) {
   await exigerEquipe();
   const id = texte(formData, "eventId");
@@ -408,13 +477,17 @@ export async function saveEvent(formData: FormData) {
   const titre = texte(formData, "titre");
   const jour = texte(formData, "date");
   const cap = Math.round(Number(formData.get("cap")));
-  const payant = texte(formData, "type") === "payant";
-  const prix = payant ? Math.round(Number(formData.get("prix"))) : 0;
   const estPublic = texte(formData, "diffusion") !== "plateforme";
-  const payantPublic = estPublic && texte(formData, "typePublic") === "payant";
-  const prixPublic = payantPublic
-    ? Math.round(Number(formData.get("prixPublic")))
-    : 0;
+  // Billets : membres toujours, public seulement si l'événement est ouvert au public
+  // (sinon ses billets publics restent tels quels, prêts si on le rouvre)
+  const billetsMembres = lireBilletsSaisis(formData, "membres");
+  if (typeof billetsMembres === "string") redirectWithErreur(retour, billetsMembres);
+  const billetsPublic = estPublic ? lireBilletsSaisis(formData, "public") : null;
+  if (typeof billetsPublic === "string") redirectWithErreur(retour, billetsPublic);
+  // Résumé gardé sur l'événement (listes, statistiques) : le billet le moins cher
+  const prix = prixLePlusBas(billetsMembres);
+  const payant = prix > 0;
+  const prixPublic = billetsPublic ? prixLePlusBas(billetsPublic) : 0;
 
   const debut = texte(formData, "debut") || null;
   const fin = texte(formData, "fin") || null;
@@ -434,12 +507,6 @@ export async function saveEvent(formData: FormData) {
   }
   if (!Number.isFinite(cap) || cap < 1) {
     redirectWithErreur(retour, "La capacité doit être d’au moins une place.");
-  }
-  if (payant && (!Number.isFinite(prix) || prix <= 0)) {
-    redirectWithErreur(retour, "Indiquez le prix membre.");
-  }
-  if (payantPublic && (!Number.isFinite(prixPublic) || prixPublic <= 0)) {
-    redirectWithErreur(retour, "Indiquez le prix public.");
   }
 
   let photo: string | null = null;
@@ -545,6 +612,8 @@ export async function saveEvent(formData: FormData) {
         data: intervenants.map((p) => ({ ...p, eventId: ev.id })),
       });
     }
+    await synchroniserBillets(tx, ev.id, false, billetsMembres);
+    if (billetsPublic) await synchroniserBillets(tx, ev.id, true, billetsPublic);
     return ev;
   });
 
