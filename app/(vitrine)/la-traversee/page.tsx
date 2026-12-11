@@ -3,7 +3,7 @@ import { Montserrat, Open_Sans } from "next/font/google";
 import { connection } from "next/server";
 import { Billet } from "@/components/public/traversee/Billet";
 import { Defis } from "@/components/public/traversee/Defis";
-import { BarreFlottante, Final } from "@/components/public/traversee/Final";
+import { Final } from "@/components/public/traversee/Final";
 import { Hero } from "@/components/public/traversee/Hero";
 import { Interactions } from "@/components/public/traversee/Interactions";
 import { Plateforme } from "@/components/public/traversee/Plateforme";
@@ -71,7 +71,6 @@ export default async function LaTraverseePage() {
       <Plateforme decompte={compte} />
       <Billet prixPass={prixPass} />
       <Final prixPass={prixPass} decompte={compte} />
-      <BarreFlottante prixPass={prixPass} />
       <Reservation
         plateforme={basePlateforme(process.env.TRAVERSEE_PLATEFORME_URL)}
         prixPass={prixPass}
