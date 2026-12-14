@@ -273,7 +273,7 @@ export function FormulaireEvenement({
 
           <Rubrique
             titre="Intervenants"
-            aide="Un ou plusieurs, dans l’ordre d’affichage. Un intervenant sans nom est ignoré."
+            aide="Visibles par l’équipe seulement, ni sur le site ni dans l’espace membre. Un intervenant sans nom est ignoré."
           >
             {intervenants.length ? (
               <ol className="list-none m-0 p-0 flex flex-col gap-3">
