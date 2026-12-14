@@ -14,7 +14,6 @@ import {
   CalendarDays,
   Clock,
   MapPin,
-  Users,
 } from "lucide-react";
 import { CarrouselCartes } from "@/components/public/CarrouselCartes";
 import { CarteEvenement } from "@/components/public/CarteEvenement";
@@ -142,9 +141,6 @@ export default async function EvenementPublic({
                 <span className="inline-flex items-center gap-2">
                   <MapPin size={16} /> {e.lieu}
                 </span>
-                <span className="inline-flex items-center gap-2">
-                  <Users size={16} /> {e.inscrits} inscrits sur {e.cap}
-                </span>
               </div>
             </div>
 
@@ -202,10 +198,11 @@ export default async function EvenementPublic({
 
             <div className="lg:col-start-1 lg:row-start-2 min-w-0">
               <div className="max-w-[62ch] flex flex-col gap-4">
-                {e.desc.split("\n\n").map((para, i) => (
+                {/* Un texte saisi dans un formulaire sépare ses lignes par \r\n */}
+                {e.desc.split(/\s*\n\s*\n\s*/).map((para, i) => (
                   <p
                     key={i}
-                    className="m-0 text-[16px] leading-[1.75] text-muted"
+                    className="m-0 text-[16px] leading-[1.75] text-muted whitespace-pre-line"
                   >
                     <TexteLie
                       texte={para}
@@ -256,7 +253,7 @@ export default async function EvenementPublic({
               {e.pourQui ? (
                 <div className="mt-10 rounded-xl border border-line bg-surface-2 px-5 py-4">
                   <span className="surtitre text-marque-vert">Pour qui</span>
-                  <p className="m-0 mt-2 text-[15px] text-ink leading-relaxed">
+                  <p className="m-0 mt-2 text-[15px] text-ink leading-relaxed whitespace-pre-line">
                     <TexteLie texte={e.pourQui} />
                   </p>
                 </div>
