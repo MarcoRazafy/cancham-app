@@ -13,6 +13,11 @@ export function aujourdhuiISO(): string {
   return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`;
 }
 
+// Jour d'un instant à l'heure de Madagascar : une demande reçue à 1 h du matin est encore la veille en UTC
+export function jourMadagascar(d: Date): string {
+  return d.toLocaleDateString("sv-SE", { timeZone: "Indian/Antananarivo" });
+}
+
 export function jourBase(iso: string = aujourdhuiISO()): Date {
   return new Date(`${iso}T00:00:00Z`);
 }

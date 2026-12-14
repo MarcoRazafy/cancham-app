@@ -1,6 +1,7 @@
 import { exigerEquipe } from "@/lib/autorisations";
 import { reponseCsv, versCsv } from "@/lib/csv";
 import { prisma } from "@/lib/db";
+import { getDatesDemande } from "@/lib/demandes-adhesion";
 import { lireFiltres, filtrerMembres } from "@/lib/filtres-membres";
 import { statusLabel } from "@/lib/format";
 import { fmtCotisation, joursDeRetard, libelleFormule } from "@/lib/membership";
@@ -23,6 +24,8 @@ export async function GET(requete: Request) {
     ).map((u) => [u.memberId, u]),
   );
 
+  const demandes = await getDatesDemande(membres.map((m) => m.id));
+
   const csv = versCsv(
     [
       "Membre",
@@ -34,6 +37,7 @@ export async function GET(requete: Request) {
       "Cotisation annuelle",
       "Statut",
       "Jours de retard",
+      "Demande reçue le",
       "Membre depuis",
       "Contact principal",
       "E-mail",
@@ -52,6 +56,7 @@ export async function GET(requete: Request) {
         fmtCotisation(m.formule),
         statusLabel(m.statut),
         m.statut === "en_retard" ? joursDeRetard(m) : "",
+        demandes[m.id],
         m.adhesion,
         r?.nom,
         r?.email,

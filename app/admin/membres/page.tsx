@@ -18,6 +18,8 @@ import {
   libelleFormule,
 } from "@/lib/membership";
 import { getAccesMembres } from "@/lib/acces-membres";
+import { getDatesDemande } from "@/lib/demandes-adhesion";
+import { fmtDate } from "@/lib/format";
 import { getMembers } from "@/lib/queries";
 import { situation } from "@/lib/situation";
 
@@ -37,7 +39,16 @@ export default async function AdminMembres({
   const membres = await getMembers();
   const retenus = filtrerHorsStatut(membres, filtres);
   const liste = retenus.filter((m) => statut === "tous" || m.statut === statut);
-  const acces = await getAccesMembres(liste.map((m) => m.id));
+  const ids = liste.map((m) => m.id);
+  const [acces, demandes] = await Promise.all([
+    getAccesMembres(ids),
+    getDatesDemande(ids),
+  ]);
+  // Sans la colonne (écrans étroits) : la situation d'une demande à examiner ou refusée donne déjà sa date
+  const rappelDemande = (m: (typeof liste)[number]) =>
+    demandes[m.id] && m.statut !== "candidature" && m.statut !== "refusee"
+      ? `Demande reçue le ${fmtDate(demandes[m.id])}`
+      : null;
   const retourListe = `/admin/membres${parametresFiltres(filtres)}`;
 
   const lien = (changes: Parameters<typeof parametresFiltres>[1]) =>
@@ -135,10 +146,17 @@ export default async function AdminMembres({
             <table className="w-full border-collapse text-[13.4px]">
               <thead>
                 <tr className="bg-surface-2">
-                  {["Membre", "Formule", "Situation", "Accès", ""].map((t) => (
+                  {[
+                    "Membre",
+                    "Formule",
+                    "Demande reçue",
+                    "Situation",
+                    "Accès",
+                    "",
+                  ].map((t) => (
                     <th
                       key={t}
-                      className="text-left surtitre text-faint font-semibold px-5 py-3 border-b border-line"
+                      className={`text-left surtitre text-faint font-semibold px-5 py-3 border-b border-line ${t === "Demande reçue" ? "hidden 2xl:table-cell" : ""}`}
                     >
                       {t}
                     </th>
@@ -179,6 +197,21 @@ export default async function AdminMembres({
                           {cotisationAnnuelle(m.formule)}
                         </span>
                       </td>
+                      <td className="hidden 2xl:table-cell px-5 py-3.5">
+                        {demandes[m.id] ? (
+                          <span className="text-ink tabular-nums whitespace-nowrap">
+                            {fmtDate(demandes[m.id], {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        ) : (
+                          <span className="text-[12.5px] text-muted">
+                            Ajouté par l’équipe
+                          </span>
+                        )}
+                      </td>
                       <td className="px-5 py-3.5">
                         <StatusPill status={m.statut} />
                         <span
@@ -186,6 +219,11 @@ export default async function AdminMembres({
                         >
                           {s.detail}
                         </span>
+                        {rappelDemande(m) ? (
+                          <span className="2xl:hidden block text-[12.5px] mt-0.5 text-muted">
+                            {rappelDemande(m)}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-5 py-3.5">
                         <EtatAcces
@@ -244,6 +282,11 @@ export default async function AdminMembres({
                       >
                         {s.detail}
                       </p>
+                      {rappelDemande(m) ? (
+                        <p className="m-0 mt-1 text-[12.5px] text-muted">
+                          {rappelDemande(m)}
+                        </p>
+                      ) : null}
                     </Link>
                     <div className="mt-3 pt-3 border-t border-line flex items-center justify-between gap-3 flex-wrap">
                       <span className="text-[12px] font-semibold text-muted">

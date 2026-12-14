@@ -8,7 +8,12 @@ import {
   plageHoraire,
   renouvellementCotisation,
 } from "@/lib/agenda";
-import { aujourdhuiISO, jourBase, jourSaisi } from "@/lib/format";
+import {
+  aujourdhuiISO,
+  jourBase,
+  jourMadagascar,
+  jourSaisi,
+} from "@/lib/format";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -17,6 +22,11 @@ describe("dates en base", () => {
     expect(jourBase("2026-09-22").toISOString()).toBe(
       "2026-09-22T00:00:00.000Z",
     );
+  });
+
+  it("date une demande au jour de Madagascar, pas au jour UTC", () => {
+    expect(jourMadagascar(new Date("2026-10-11T22:30:00Z"))).toBe("2026-10-12");
+    expect(jourMadagascar(new Date("2026-10-12T20:59:00Z"))).toBe("2026-10-12");
   });
 
   it("suit la date imposée pour une démonstration", () => {
