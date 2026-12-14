@@ -1,37 +1,28 @@
 import Image from "next/image";
-import { CalendarDays, MapPin, Ticket } from "lucide-react";
+import { CalendarDays, Gift, MapPin, Ticket } from "lucide-react";
 import { Compte } from "@/components/public/traversee/Compte";
 import { fmtMoney } from "@/lib/format";
 import { EVENEMENT, type Decompte } from "@/lib/traversee";
 
 const FONDS = ["accueil", "pitch", "reseau", "musique"] as const;
 
-export const TEMPS = [
+const APPUIS = [
   {
-    quand: "Toute la journée",
-    titre: "Expositions",
-    texte:
-      "<b>Expositions des membres.</b> Vos prochains clients, fournisseurs et partenaires en un seul lieu.",
+    titre: "Sous le parrainage de",
+    organismes: [
+      { nom: "Président de la HCC", suite: "Haute Cour Constitutionnelle" },
+      { nom: "Ministère du Commerce", suite: "et de la Consommation" },
+      { nom: "Ministère du Tourisme", suite: "et de l’Artisanat" },
+    ],
   },
   {
-    quand: "En journée",
-    titre: "Panels d’experts",
-    texte:
-      "<b>Panels d’experts.</b> Culture d’affaires, financement, investissement : les réponses de ceux qui connaissent le terrain.",
+    titre: "Avec le soutien de",
+    organismes: [
+      { nom: "Haut-Commissariat du Canada", suite: "en Afrique du Sud" },
+      { nom: "Projet PIC3", suite: "Croissance inclusive" },
+    ],
   },
-  {
-    quand: "17 h 00",
-    titre: "Le 5 à 7",
-    texte:
-      "<b>Réseautage 5 à 7.</b> Deux heures d’échanges directs, un verre à la main.",
-  },
-  {
-    quand: "19 h 00",
-    titre: "Gala des 10 ans",
-    texte:
-      "<b>Le Gala des 10 ans.</b> Dîner, finale des pitchs et remise des lots.",
-  },
-] as const;
+];
 
 export function Hero({
   prixPass,
@@ -41,8 +32,8 @@ export function Hero({
   decompte: Decompte;
 }) {
   return (
-    <section className="plein hero nuit" id="hero">
-      <div className="fond fonds" data-fonds>
+    <section className="hero" id="hero">
+      <div className="fonds" data-fonds aria-hidden="true">
         {FONDS.map((nom, i) => (
           <Image
             key={nom}
@@ -55,83 +46,118 @@ export function Hero({
           />
         ))}
       </div>
-      <i className="lueur-a" />
-      <i className="lueur-b" />
-      <div className="wrap">
-        <p className="sur">Gala des 10 ans · {EVENEMENT.nom}</p>
-        <h1>
-          <span className="ligne">
-            <span>Une journée pour</span>
-          </span>
-          <span className="ligne">
-            <span>voir plus grand.</span>
-          </span>
-          <span className="ligne">
-            <span>
-              <em className="v">Une nuit pour </em>
-              <em className="r">
-                fêter <b className="dx">10</b> ans.
-              </em>
-            </span>
-          </span>
-        </h1>
-        <p
-          className="moment"
-          data-moment
-          aria-live="polite"
-          dangerouslySetInnerHTML={{ __html: TEMPS[0].texte }}
-        />
-        <div className="reperes">
-          <span>
-            <CalendarDays aria-hidden="true" />
-            {EVENEMENT.dateLisible}
-          </span>
-          <span>
-            <MapPin aria-hidden="true" />
-            {EVENEMENT.lieu}
-          </span>
-          <span>
-            <Ticket aria-hidden="true" />
-            Places limitées
-          </span>
+      <i className="lueur a" />
+      <i className="lueur b" />
+
+      <div className="wrap hp">
+        <div className="hp-card">
+          <p className="hp-label">Sous le haut patronage de</p>
+          <p className="hp-nom">
+            la Présidence de la Refondation{" "}
+            <span>de la République de Madagascar</span>
+          </p>
         </div>
-        <div className="bas">
-          <div className="actions">
-            <a className="btn btn-rouge" href="#billet" data-reserver>
-              Réserver mon billet · {fmtMoney(prixPass)} →
-            </a>
-            <Compte decompte={decompte} libelle="Temps restant avant le Gala" />
-            <a className="btn-lien" href="#programme">
-              Voir le programme
-            </a>
-          </div>
-          <div className="gagner">
-            <span className="etiq">À gagner</span>
-            <div className="lots">
-              <div>
-                <strong>Un mois au Canada, tout inclus</strong>
-                <small>pour le lauréat du Pitch MECC 2027</small>
+      </div>
+
+      <div className="main">
+        <div className="wrap">
+          <div className="grid">
+            <div>
+              <p className="eyebrow">Gala des 10 ans · {EVENEMENT.nom}</p>
+              <h1>
+                Une journée pour <br />
+                voir plus grand.{" "}
+                <span className="l2">
+                  <span className="g">Une nuit pour</span>{" "}
+                  <span className="r">fêter</span>
+                  <Image
+                    className="dix"
+                    src="/marque/10-ans-or.png"
+                    alt=" 10 ans"
+                    width={2115}
+                    height={744}
+                    quality={90}
+                    sizes="220px"
+                    priority
+                  />
+                </span>
+              </h1>
+              <p className="lead">
+                <b>Forum, financement, Cap sur le Canada.</b> Une journée avec
+                dirigeants, entrepreneurs, institutions et bailleurs, puis le
+                Gala des 10 ans.
+              </p>
+              <div className="meta">
+                <span>
+                  <CalendarDays aria-hidden="true" />
+                  {EVENEMENT.dateLisible}
+                </span>
+                <span>
+                  <MapPin aria-hidden="true" />
+                  {EVENEMENT.lieu}
+                </span>
+                <span>
+                  <Ticket aria-hidden="true" />
+                  Places limitées
+                </span>
               </div>
-              <div>
-                <strong>{fmtMoney(EVENEMENT.lotTombola)} à la tombola</strong>
-                <small>l’équivalent de 1 000 CAD</small>
+              <div className="cta-row">
+                <a className="btn" href="#billet">
+                  Réserver mon billet · {fmtMoney(prixPass)} →
+                </a>
+                <Compte
+                  className="count"
+                  decompte={decompte}
+                  libelle="Temps restant avant le Gala"
+                />
               </div>
             </div>
-            <a href="#defis">Voir les défis →</a>
+            <aside className="prize" aria-label="À gagner">
+              <p className="etiq">
+                <Gift aria-hidden="true" />
+                <span>À gagner</span>
+              </p>
+              <div className="lots">
+                <div className="lot">
+                  <span className="n">01</span>
+                  <div>
+                    <div className="lot-titre">
+                      <em>Un mois au Canada</em>, tout inclus
+                    </div>
+                    <p>pour le lauréat du Pitch MECC 2027</p>
+                  </div>
+                </div>
+                <div className="lot">
+                  <span className="n">02</span>
+                  <div>
+                    <div className="lot-titre">
+                      <em>{fmtMoney(EVENEMENT.lotTombola)}</em> à la tombola
+                    </div>
+                    <p>l’équivalent de 1 000 CAD</p>
+                  </div>
+                </div>
+              </div>
+              <a className="voir-defis" href="#defis">
+                Voir les défis →
+              </a>
+            </aside>
           </div>
         </div>
-        <div className="temps" data-onglets>
-          {TEMPS.map((t, i) => (
-            <button
-              key={t.titre}
-              type="button"
-              className={`onglet${i === 0 ? " actif" : ""}`}
-              data-t={t.texte}
-            >
-              <small>{t.quand}</small>
-              <strong>{t.titre}</strong>
-              <i />
-            </button>
+      </div>
+
+      <div className="honneur">
+        <div className="wrap">
+          {APPUIS.map((a) => (
+            <div className="tier" key={a.titre}>
+              <p className="tier-titre">{a.titre}</p>
+              <div className="orgs">
+                {a.organismes.map((o) => (
+                  <p className="org" key={o.nom}>
+                    <b>{o.nom}</b> <span>{o.suite}</span>
+                  </p>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>

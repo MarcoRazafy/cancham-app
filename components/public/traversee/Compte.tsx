@@ -5,13 +5,16 @@ const deux = (n: number) => String(n).padStart(2, "0");
 export function Compte({
   decompte,
   libelle,
+  className = "compte",
 }: {
   decompte: Decompte;
   libelle?: string;
+  className?: string;
 }) {
   return (
     <div
-      className="compte"
+      className={className}
+      role={libelle ? "group" : undefined}
       aria-label={libelle}
       aria-hidden={libelle ? undefined : true}
     >

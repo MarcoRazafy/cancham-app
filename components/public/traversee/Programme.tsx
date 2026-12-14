@@ -1,57 +1,70 @@
 import Image from "next/image";
+import { Users } from "lucide-react";
+import { EVENEMENT } from "@/lib/traversee";
 
 const CARTES = [
   {
     photo: "accueil",
     alt: "Participants à l’accueil d’un événement CanCham",
-    etiquette: "Stands",
-    heure: "Toute la journée",
-    titre: "Expositions des membres",
-    texte:
-      "Vos prochains clients, fournisseurs et partenaires en un seul lieu.",
+    etiquette: "Forum",
+    ton: "t-rouge",
+    heure: "9 h 00 – 10 h 00",
+    titre: "Forum entreprises et entrepreneurs",
+    texte: "Optimiser la productivité d’une entreprise à l’ère du numérique.",
   },
   {
     photo: "pitch",
     alt: "Intervenante au micro lors d’une rencontre CanCham",
-    etiquette: "Expertise",
-    heure: "En journée",
-    titre: "Panels d’experts",
-    texte:
-      "Culture d’affaires, financement, investissement : les réponses de ceux qui connaissent le terrain.",
+    etiquette: "Conférence",
+    ton: "t-bleu",
+    heure: "10 h 30 – 11 h 30",
+    titre: "Écosystème de financement",
+    texte: "Subventions, prêt bancaire, investissements.",
   },
   {
     photo: "reseau",
     alt: "Deux participantes échangent lors d’un événement CanCham",
-    etiquette: "Réseautage",
-    heure: "17 h 00",
-    titre: "Le 5 à 7",
-    texte: "Deux heures d’échanges directs, un verre à la main.",
+    etiquette: "Canada",
+    ton: "t-bleu",
+    heure: "14 h 00 – 16 h 00",
+    titre: "Cap sur le Canada",
+    texte: "Entreprendre, immigrer, travailler et étudier au Canada.",
   },
 ];
 
+const TEMPS_FORTS = [
+  "Artistes",
+  "Moment solidaire",
+  "Business Pitch",
+  "Tombola",
+  "Direct Madagascar–Canada",
+];
+
+const TAILLES = "(max-width: 620px) 84px, (max-width: 980px) 50vw, 280px";
+
 export function Programme() {
   return (
-    <section className="plein" id="programme">
+    <section className="sec prog" id="programme">
       <div className="wrap">
-        <div className="entete" data-r>
-          <div className="g">
-            <p className="sur">Au programme</p>
-            <h2 className="h2">
-              Un billet. <em className="r">Toute la journée.</em>
+        <div className="tete">
+          <div>
+            <div className="sur">Au programme</div>
+            <h2>
+              Un billet. <em>Toute la journée.</em>
             </h2>
           </div>
           <p>
-            Quatre temps forts, du matin jusqu’au Gala. Votre billet les ouvre
-            tous.
+            Trois sessions en journée, puis le Gala. {EVENEMENT.dateLisible},{" "}
+            {EVENEMENT.lieu}. Votre billet les ouvre toutes.
           </p>
         </div>
-        <div className="frise-h" data-vu>
+        <div className="rail" aria-hidden="true">
           <i />
           <i />
           <i />
           <i />
         </div>
-        <div className="cartes rail" data-s>
+        <div className="cartes">
           {CARTES.map((c) => (
             <article className="carte" key={c.titre}>
               <div className="vue">
@@ -59,12 +72,12 @@ export function Programme() {
                   src={`/traversee/${c.photo}.jpg`}
                   alt={c.alt}
                   fill
-                  sizes="(max-width: 980px) 80vw, 280px"
+                  sizes={TAILLES}
                 />
-                <span>{c.etiquette}</span>
+                <span className={`tagc ${c.ton}`}>{c.etiquette}</span>
               </div>
-              <div className="txt">
-                <span className="heure">{c.heure}</span>
+              <div className="corps">
+                <span className={`pill ${c.ton}`}>{c.heure}</span>
                 <h3>{c.titre}</h3>
                 <p>{c.texte}</p>
               </div>
@@ -76,20 +89,45 @@ export function Programme() {
                 src="/traversee/musique.jpg"
                 alt="Musiciens et chanteuse lors d’une soirée CanCham"
                 fill
-                sizes="(max-width: 980px) 80vw, 280px"
+                sizes={TAILLES}
               />
-              <span>Événement phare</span>
+              <span className="tagc t-rouge">Événement phare</span>
             </div>
-            <div className="txt">
-              <span className="heure">19 h 00</span>
-              <h3>Le Gala des 10 ans</h3>
-              <ul className="chips">
-                <li>Dîner</li>
-                <li>Finale des pitchs</li>
-                <li>Remise des lots</li>
-              </ul>
+            <div className="corps">
+              <span className="pill">Dès 19 h 00</span>
+              <h3>
+                Gala du 10<sup>e</sup> anniversaire
+              </h3>
+              <div className="puces">
+                {TEMPS_FORTS.map((t) => (
+                  <span key={t}>{t}</span>
+                ))}
+              </div>
             </div>
           </article>
+        </div>
+        <div className="pied-prog">
+          <div className="pp">
+            <span className="ico">
+              <Users aria-hidden="true" />
+            </span>
+            <b className="n">300</b>
+            <span className="t">
+              invités attendus
+              <br />
+              au Gala
+            </span>
+          </div>
+          <div className="pp">
+            <span className="live">
+              <i />
+              En direct
+            </span>
+            <span className="t">
+              Gala suivi <b>en direct à Montréal</b>
+              <small>Antananarivo ⇄ Montréal</small>
+            </span>
+          </div>
         </div>
       </div>
     </section>

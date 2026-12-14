@@ -29,13 +29,13 @@ const VUES: Record<string, string> = {
   Réseau:
     '<h3>Qui sera là ?</h3><div class="rang"><i></i><div><strong>Dirigeants et entrepreneurs</strong><small>Voir les profils</small></div></div><div class="rang"><i></i><div><strong>Banques et financement</strong><small>Prendre rendez-vous</small></div></div><div class="rang"><i></i><div><strong>Experts du marché canadien</strong><small>Poser une question</small></div></div>',
   Infos:
-    '<h3>Le programme</h3><div class="ligne-p"><em>Journée</em>Expositions des membres</div><div class="ligne-p"><em>Journée</em>Panels d’experts</div><div class="ligne-p"><em>17 h 00</em>Réseautage 5 à 7</div><div class="ligne-p"><em>19 h 00</em>Gala des 10 ans</div>',
+    '<h3>Le programme</h3><div class="ligne-p"><em>9 h 00</em>Forum entreprises et entrepreneurs</div><div class="ligne-p"><em>10 h 30</em>Écosystème de financement</div><div class="ligne-p"><em>14 h 00</em>Cap sur le Canada</div><div class="ligne-p"><em>19 h 00</em>Gala des 10 ans</div>',
   Billet: `<h3>Votre billet</h3><div class="qr">${qr()}</div><p class="billet-m">${EVENEMENT.nom} · ${EVENEMENT.dateSansJour}<small>${EVENEMENT.lieu}</small></p>`,
 };
 
 export function Interactions() {
   useEffect(() => {
-    const racine = document.querySelector<HTMLElement>(".la-traversee");
+    const racine = document.querySelector<HTMLElement>(".page-traversee");
     if (!racine) return;
     const $ = <T extends Element = HTMLElement>(
       s: string,
@@ -76,68 +76,19 @@ export function Interactions() {
     const horloge = window.setInterval(maj, 1000);
     nettoyage.push(() => window.clearInterval(horloge));
 
-    const progres = $(".progres");
-    const fond = $("[data-fonds]");
-    let attente = false;
-    const defil = () => {
-      const h = document.documentElement;
-      const max = h.scrollHeight - h.clientHeight;
-      const y = window.scrollY;
-      if (progres) progres.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-      if (!calme && y < 1200 && fond)
-        fond.style.transform = `translateY(${y * 0.18}px) scale(1.06)`;
-      attente = false;
-    };
-    ecoute(
-      window,
-      "scroll",
-      () => {
-        if (!attente) {
-          attente = true;
-          requestAnimationFrame(defil);
-        }
-      },
-      { passive: true },
-    );
-    defil();
+    const blocs = $$(".la-traversee");
 
-    const hero = $("#hero");
-    const onglets = $$(".onglet", hero ?? racine);
-    const fonds = $$(".fonds img", hero ?? racine);
-    const moment = $("[data-moment]");
-    let pauseH = false;
-    const va = (i: number) => {
-      onglets.forEach((o, k) => {
-        o.classList.remove("actif");
-        if (k === i) {
-          void o.offsetWidth;
-          o.classList.add("actif");
-        }
-      });
-      fonds.forEach((f, k) => f.classList.toggle("actif", k === i));
-      if (moment) moment.innerHTML = onglets[i].dataset.t ?? "";
-    };
-    onglets.forEach((o, i) => {
-      ecoute(o, "click", () => va(i));
-      ecoute(o, "mouseenter", () => {
-        if (!o.classList.contains("actif")) va(i);
-      });
-      const barre = o.querySelector("i");
-      if (barre)
-        ecoute(barre, "animationend", () => {
-          if (!pauseH) va((i + 1) % onglets.length);
-        });
-    });
-    const zoneOnglets = $("[data-onglets]");
-    if (zoneOnglets && hero) {
-      ecoute(zoneOnglets, "mouseenter", () => {
-        pauseH = true;
-        hero.classList.add("pause");
-      });
-      ecoute(zoneOnglets, "mouseleave", () => {
-        pauseH = false;
-        hero.classList.remove("pause");
-      });
+    const fonds = $$<HTMLImageElement>("[data-fonds] img");
+    if (!calme && fonds.length > 1) {
+      let actif = 0;
+      const diaporama = window.setInterval(() => {
+        const suivant = (actif + 1) % fonds.length;
+        if (!fonds[suivant].naturalWidth) return;
+        fonds[actif].classList.remove("actif");
+        fonds[suivant].classList.add("actif");
+        actif = suivant;
+      }, 6000);
+      nettoyage.push(() => window.clearInterval(diaporama));
     }
 
     $$(".atouts div").forEach((c) => {
@@ -149,50 +100,8 @@ export function Interactions() {
       });
     });
 
-    const flottante = $("[data-flottante]");
-    const billet = $("#billet");
-    if (flottante && hero && billet && "IntersectionObserver" in window) {
-      let heroVu = true;
-      let billetVu = false;
-      const montrer = () => {
-        const v = !heroVu && !billetVu;
-        flottante.classList.toggle("visible", v);
-        flottante.setAttribute("aria-hidden", String(!v));
-        flottante
-          .querySelectorAll("a")
-          .forEach((a) => (a.tabIndex = v ? 0 : -1));
-      };
-      const ioF = new IntersectionObserver(
-        (es) => {
-          es.forEach((e) => {
-            if (e.target === hero) heroVu = e.isIntersecting;
-            if (e.target === billet) billetVu = e.isIntersecting;
-          });
-          montrer();
-        },
-        { threshold: 0.15 },
-      );
-      ioF.observe(hero);
-      ioF.observe(billet);
-      nettoyage.push(() => ioF.disconnect());
-    }
-
     if (!calme && "IntersectionObserver" in window) {
-      const pass = $("[data-pass]");
-      if (pass) {
-        ecoute(pass, "pointermove", (e) => {
-          const ev = e as PointerEvent;
-          if (ev.pointerType === "touch") return;
-          const b = pass.getBoundingClientRect();
-          const x = (ev.clientX - b.left) / b.width - 0.5;
-          const y = (ev.clientY - b.top) / b.height - 0.5;
-          pass.style.transform = `rotateY(${x * 5}deg) rotateX(${-y * 5}deg) translateY(-4px)`;
-        });
-        ecoute(pass, "pointerleave", () => {
-          pass.style.transform = "";
-        });
-      }
-      racine.classList.add("js");
+      blocs.forEach((b) => b.classList.add("js"));
       const io = new IntersectionObserver(
         (es) => {
           es.forEach((e) => {
@@ -204,95 +113,11 @@ export function Interactions() {
         },
         { threshold: 0.12 },
       );
-      $$("[data-r],[data-s],[data-vu]").forEach((n) => io.observe(n));
+      $$("[data-r]").forEach((n) => io.observe(n));
       nettoyage.push(() => io.disconnect());
     }
 
     if (!calme) {
-      const cartes = $("#programme .cartes");
-      const fr = $("#programme .frise-h");
-      if (cartes && fr) {
-        const cs = $$(".carte", cartes);
-        const mk = document.createElement("b");
-        mk.className = "mk";
-        fr.appendChild(mk);
-        nettoyage.push(() => mk.remove());
-        ecoute(cartes, "pointermove", (e) => {
-          const ev = e as PointerEvent;
-          if (ev.pointerType === "touch") return;
-          const r = fr.getBoundingClientRect();
-          fr.style.setProperty(
-            "--mx",
-            `${Math.max(0, Math.min(r.width, ev.clientX - r.left))}px`,
-          );
-          fr.classList.add("suivi");
-          const c = (ev.target as Element).closest(".carte");
-          cs.forEach((x) => x.classList.toggle("foc", x === c));
-          cartes.classList.toggle("a-foc", Boolean(c));
-        });
-        ecoute(cartes, "pointerleave", () => {
-          fr.classList.remove("suivi");
-          cartes.classList.remove("a-foc");
-          cs.forEach((x) => x.classList.remove("foc"));
-        });
-      }
-
-      $$(".lotc").forEach((c) => {
-        let occupe = false;
-        const tourne = () => {
-          if (occupe) return;
-          occupe = true;
-          c.style.transition = "transform .26s ease-in";
-          c.style.transform = "perspective(1200px) rotateY(90deg)";
-          window.setTimeout(() => {
-            c.classList.toggle("verso");
-            c.style.transition = "none";
-            c.style.transform = "perspective(1200px) rotateY(-90deg)";
-            void c.offsetWidth;
-            c.style.transition = "transform .55s cubic-bezier(.16,1,.3,1)";
-            c.style.transform = "perspective(1200px) rotateY(0deg)";
-            window.setTimeout(() => {
-              c.style.transform = "";
-              c.style.transition = "";
-              occupe = false;
-            }, 560);
-          }, 260);
-        };
-        ecoute(c, "click", tourne);
-        ecoute(c, "keydown", (e) => {
-          const k = (e as KeyboardEvent).key;
-          if (k === "Enter" || k === " ") {
-            e.preventDefault();
-            tourne();
-          }
-        });
-      });
-
-      const gros = $("[data-gros]");
-      if (gros && "IntersectionObserver" in window) {
-        const total = Number(gros.dataset.gros);
-        const ioL = new IntersectionObserver(
-          (es) => {
-            es.forEach((e) => {
-              if (!e.isIntersecting) return;
-              ioL.unobserve(e.target);
-              let t0: number | null = null;
-              const pas = (t: number) => {
-                if (t0 === null) t0 = t;
-                const p = Math.min(1, (t - t0) / 1800);
-                const v = Math.round(total * (1 - Math.pow(1 - p, 4)));
-                gros.textContent = `${v.toLocaleString("fr-FR")} Ar`;
-                if (p < 1) requestAnimationFrame(pas);
-              };
-              requestAnimationFrame(pas);
-            });
-          },
-          { threshold: 0.6 },
-        );
-        ioL.observe(gros);
-        nettoyage.push(() => ioL.disconnect());
-      }
-
       const plat = $(".plateforme");
       const tel = $(".tel");
       const ecr = $("[data-dedans]");
@@ -343,14 +168,14 @@ export function Interactions() {
         });
       }
 
-      ["frise", "flip", "tel"].forEach((k) => racine.classList.add(`fx-${k}`));
+      blocs.forEach((b) => b.classList.add("fx-tel"));
       nettoyage.push(() =>
-        racine.classList.remove("js", "fx-frise", "fx-flip", "fx-tel"),
+        blocs.forEach((b) => b.classList.remove("js", "fx-tel")),
       );
     }
 
     return () => nettoyage.forEach((f) => f());
   }, []);
 
-  return <div className="progres" aria-hidden="true" />;
+  return null;
 }

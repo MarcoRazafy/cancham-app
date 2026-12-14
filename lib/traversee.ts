@@ -9,14 +9,28 @@ export const EVENEMENT = {
   lieu: "Hôtel Carlton, Antananarivo",
   lieuCourt: "Hôtel Carlton",
   prixPass: 500_000,
+  prixTable: 4_500_000,
+  placesTable: 10,
   lotTombola: 3_000_000,
 } as const;
 
 export const LIENS = {
-  equipe: `mailto:${COORDONNEES.email}?subject=${encodeURIComponent(
-    "La Traversée : réservation en équipe",
+  table: `mailto:${COORDONNEES.email}?subject=${encodeURIComponent(
+    `La Traversée : réservation d’une table de ${EVENEMENT.placesTable} personnes`,
+  )}&body=${encodeURIComponent(
+    "Bonjour,\r\n\r\nJe souhaite réserver une table pour La Traversée.\r\n\r\nEntreprise :\r\nNom et prénom :\r\nTéléphone :\r\n",
   )}`,
 } as const;
+
+export function offreTable(prixPass: number) {
+  const { prixTable: prix, placesTable: places } = EVENEMENT;
+  return {
+    prix,
+    places,
+    parPersonne: Math.round(prix / places),
+    economie: Math.max(0, prixPass * places - prix),
+  };
+}
 
 export const PLATEFORME_PAR_DEFAUT = "https://impact261.com";
 

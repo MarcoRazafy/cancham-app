@@ -27,7 +27,7 @@ export function Final({
         </p>
         <Compte decompte={decompte} />
         <div className="actions">
-          <a className="btn btn-rouge" href="#billet" data-reserver>
+          <a className="btn btn-rouge" href="#reserver" data-reserver>
             Réserver mon billet · {fmtMoney(prixPass)} →
           </a>
         </div>
@@ -36,21 +36,5 @@ export function Final({
         </p>
       </div>
     </section>
-  );
-}
-
-export function BarreFlottante({ prixPass }: { prixPass: number }) {
-  return (
-    <div className="flottante" data-flottante aria-hidden="true">
-      <div>
-        <b>
-          {EVENEMENT.nom} · {EVENEMENT.dateCourte} · {EVENEMENT.lieuCourt}
-        </b>
-        <small>Un billet pour toute la journée · places limitées</small>
-      </div>
-      <a className="btn btn-rouge" href="#billet" data-reserver tabIndex={-1}>
-        Réserver · {fmtMoney(prixPass)}
-      </a>
-    </div>
   );
 }

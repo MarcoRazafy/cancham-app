@@ -1,95 +1,147 @@
 import Image from "next/image";
 import { COORDONNEES } from "@/lib/coordonnees";
 import { fmtMoney } from "@/lib/format";
-import { EVENEMENT, LIENS } from "@/lib/traversee";
+import { EVENEMENT, LIENS, offreTable } from "@/lib/traversee";
 
 export function Billet({ prixPass }: { prixPass: number }) {
+  const table = offreTable(prixPass);
   return (
-    <section className="plein brume" id="billet">
+    <section className="sec bil" id="billet">
       <div className="wrap">
-        <div className="entete" data-r>
-          <div className="g">
-            <p className="sur">Billetterie</p>
-            <h2 className="h2">
-              Un seul billet. <em className="r">Accès à tout.</em>
+        <div className="tete">
+          <div>
+            <div className="sur">Billetterie</div>
+            <h2>
+              Seul ou en équipe.
+              <br />
+              <em>Accès à tout.</em>
             </h2>
           </div>
-          <p>La journée, le Gala, les deux défis et la plateforme.</p>
+          <p>
+            Chaque place donne accès à la journée, au Gala, aux deux défis et à
+            la plateforme des participants.
+          </p>
         </div>
-        <div className="vente" data-s>
-          <div className="pass" data-pass>
-            <div className="tete">
+        <div className="offres">
+          <div className="carte offre">
+            <div className="tetep">
               <div>
-                <p className="nom">Billet {EVENEMENT.nom}</p>
-                <p className="prix">
+                <small>Billet individuel</small>
+                <div className="prix">
                   {prixPass.toLocaleString("fr-FR")}
-                  <small>Ar</small>
-                </p>
+                  <span>Ar</span>
+                </div>
               </div>
-              <p className="cote">
-                Par personne
-                <br />
-                {EVENEMENT.dateLisible}
-                <br />
-                {EVENEMENT.lieuCourt}
-              </p>
+              <p>Par personne</p>
             </div>
-            <div className="corps">
+            <div className="corpsp">
               <ul>
                 <li>
-                  <b>Expositions</b> des membres
+                  <span>
+                    <b>Forum</b> entreprises et entrepreneurs
+                  </span>
                 </li>
                 <li>
-                  <b>Six panels</b> d’experts
+                  <span>
+                    <b>Écosystème</b> de financement
+                  </span>
                 </li>
                 <li>
-                  <b>Réseautage 5 à 7</b>
+                  <span>
+                    <b>Cap sur le Canada</b>
+                  </span>
                 </li>
                 <li>
-                  <b>Gala des 10 ans</b>
+                  <span>
+                    <b>Gala</b> du 10<sup>e</sup> anniversaire
+                  </span>
                 </li>
                 <li>
-                  <b>Les deux défis</b> : MECC 2027 et{" "}
-                  {fmtMoney(EVENEMENT.lotTombola)}
+                  <span>
+                    <b>Les deux défis</b> : MECC 2027 et{" "}
+                    {fmtMoney(EVENEMENT.lotTombola)}
+                  </span>
                 </li>
                 <li>
-                  <b>La plateforme</b> des participants
+                  <span>
+                    <b>La plateforme</b> des participants
+                  </span>
                 </li>
               </ul>
-              <p className="paie">
-                Paiement : MVola, Orange Money, Airtel Money, carte bancaire ou
-                virement.
-              </p>
-              <a className="btn btn-rouge" href="#billet" data-reserver>
+              <a className="btn" href="#reserver" data-reserver>
                 Réserver mon billet →
               </a>
             </div>
           </div>
-          <div className="cote-d">
-            <div className="bloc-n photo">
-              <Image
-                src="/traversee/salle.jpg"
-                alt=""
-                fill
-                sizes="(max-width: 980px) 50vw, 460px"
-              />
-              <b>Places limitées</b>
-              <strong>La salle du Carlton fixe la limite.</strong>
-              <span>Quand elle est pleine, la billetterie ferme.</span>
+          <div className="carte offre offre-table">
+            <div className="tetep">
+              <div>
+                <small>Table de {table.places} personnes</small>
+                <div className="prix">
+                  {table.prix.toLocaleString("fr-FR")}
+                  <span>Ar</span>
+                </div>
+              </div>
+              <p>
+                {table.economie > 0 ? (
+                  <span className="eco">
+                    {fmtMoney(table.economie)} d’économie
+                  </span>
+                ) : null}
+                soit {fmtMoney(table.parPersonne)} par personne
+              </p>
             </div>
-            <div className="bloc-n">
-              <strong>Vous venez en équipe ?</strong>
-              <span>
-                Écrivez-nous, nous vous guidons : tarif préférentiel et facture
-                au nom de votre entreprise.
-              </span>
-              <a className="btn btn-trait" href={LIENS.equipe}>
-                Nous envoyer un message →
+            <div className="corpsp">
+              <ul>
+                <li>
+                  <span>
+                    <b>{table.places} places</b> avec accès complet
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Une table</b> réunie au Gala
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Votre équipe</b>, vos clients, vos partenaires
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Les deux défis</b> pour chaque invité
+                  </span>
+                </li>
+              </ul>
+              <a className="btn btn-nuit" href={LIENS.table}>
+                Réserver une table →
               </a>
-              <small className="joindre-e">
-                {COORDONNEES.email} · {COORDONNEES.telephone}
-              </small>
             </div>
+          </div>
+        </div>
+        <div className="infos-bil">
+          <Image
+            src="/traversee/accueil.jpg"
+            alt=""
+            fill
+            sizes="(max-width: 1240px) 100vw, 1160px"
+          />
+          <div className="lim">
+            <small>Places limitées</small>
+            <h3>La salle du Carlton fixe la limite.</h3>
+            <p>Quand elle est pleine, la billetterie ferme.</p>
+          </div>
+          <div className="pratique">
+            <span>
+              Paiement : MVola, Orange Money, Airtel Money, carte bancaire ou
+              virement.
+            </span>
+            <span>
+              Questions :{" "}
+              <a href={`mailto:${COORDONNEES.email}`}>{COORDONNEES.email}</a> ·{" "}
+              {COORDONNEES.telephone}
+            </span>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import {
   adresseInscription,
   basePlateforme,
   emailValide,
+  offreTable,
   PLATEFORME_PAR_DEFAUT,
   telephoneNormalise,
   verifierReservation,
@@ -16,6 +17,21 @@ const complet = {
   email: "marie@biosud.mg",
   telephone: "+261 34 12 345 67",
 };
+
+describe("table de 10 personnes", () => {
+  it("calcule l'économie par rapport aux billets individuels", () => {
+    expect(offreTable(500_000)).toEqual({
+      prix: 4_500_000,
+      places: 10,
+      parPersonne: 450_000,
+      economie: 500_000,
+    });
+  });
+
+  it("n'annonce aucune économie si le billet individuel revient moins cher", () => {
+    expect(offreTable(400_000).economie).toBe(0);
+  });
+});
 
 describe("réservation de La Traversée", () => {
   it("accepte un formulaire complet et nettoie le téléphone", () => {
