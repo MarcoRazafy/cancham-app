@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+import { ListeIntervenants } from "@/components/Intervenants";
   ArrowLeft,
   ArrowRight,
   CalendarDays,
@@ -198,6 +199,21 @@ export default async function EvenementDetailPage({
             <Card className="carte-filet filet-fixe filet-vert p-[22px]">
               <Kicker>Public visé</Kicker>
               <h2 className="mt-1.5 mb-2 text-[19px]">
+          {e.intervenants?.length ? (
+            <Card className="carte-filet filet-fixe filet-bleu p-[22px]">
+              <Kicker>
+                {e.intervenants.length > 1
+                  ? "Les intervenants"
+                  : "L’intervenant"}
+              </Kicker>
+              <h2 className="mt-1.5 mb-4 text-[19px]">
+                Qui {e.intervenants.length > 1 ? "interviennent" : "intervient"}{" "}
+                <Saillant>pendant la séance</Saillant>
+              </h2>
+              <ListeIntervenants intervenants={e.intervenants} />
+            </Card>
+          ) : null}
+
                 À qui s’adresse ce {<Saillant ton="vert">rendez-vous</Saillant>}
               </h2>
               <p className="m-0 text-muted text-[14px] leading-relaxed whitespace-pre-line">

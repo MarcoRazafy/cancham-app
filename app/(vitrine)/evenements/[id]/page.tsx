@@ -21,6 +21,7 @@ import { InscriptionPublique } from "@/components/public/InscriptionPublique";
 import { visuelEvenement } from "@/lib/images-publiques";
 import { Agrandir } from "@/components/Agrandir";
 import { TexteLie } from "@/components/TexteLie";
+import { ListeIntervenants } from "@/components/Intervenants";
 import { plageHoraire } from "@/lib/agenda";
 import { fmtDate } from "@/lib/format";
 import { estTermine } from "@/lib/presences";
@@ -260,6 +261,22 @@ export default async function EvenementPublic({
               ) : null}
             </div>
           </div>
+
+              {e.intervenants?.length ? (
+                <div className="mt-10">
+                  <span className="surtitre text-marque-rouge">
+                    {e.intervenants.length > 1
+                      ? "Les intervenants"
+                      : "L’intervenant"}
+                  </span>
+                  <h2 className={`${TITRE_BLOC} mt-2 mb-5`}>
+                    Qui{" "}
+                    {e.intervenants.length > 1 ? "interviennent" : "intervient"}{" "}
+                    pendant la séance
+                  </h2>
+                  <ListeIntervenants intervenants={e.intervenants} />
+                </div>
+              ) : null}
 
           {autres.length ? (
             <section className="scene mt-14">
