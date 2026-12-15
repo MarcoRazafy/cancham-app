@@ -1,3 +1,4 @@
+import { tauxCadAffiche } from "@/lib/taux-cad";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
@@ -34,6 +35,7 @@ export default async function PageReglement({
   const { id } = await params;
   const { etape, modifier } = await searchParams;
   const user = await getCurrentUser("membre");
+  const tauxCad = await tauxCadAffiche();
 
   const p = await prisma.paiement.findUnique({
     where: { id },
@@ -75,6 +77,7 @@ export default async function PageReglement({
         statut={p.statut}
         raccorde={payableEnLigneAvec("carte")}
         retour={retour}
+        tauxCad={tauxCad}
       />
     );
   }
@@ -91,6 +94,7 @@ export default async function PageReglement({
       retour,
       etape,
       coordonnees: c,
+      tauxCad,
       payeur: p.member?.nom ?? "",
       personne: user.nom,
       detail,
@@ -169,6 +173,7 @@ export default async function PageReglement({
           coordonnees={c}
           objet={objet}
           payeur={p.member?.nom ?? ""}
+          tauxCad={tauxCad}
         />
       </div>
 

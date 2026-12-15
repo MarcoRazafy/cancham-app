@@ -1,3 +1,4 @@
+import { tauxCadAffiche } from "@/lib/taux-cad";
 import type { Metadata } from "next";
 import { TITRE_GRAS } from "@/components/public/CadreVitrine";
 import Link from "next/link";
@@ -43,9 +44,10 @@ export default async function BilletsPublics({
   ]);
   const base = codeInscription(extraireCode(code));
   const paiement = ref ? await suivrePaiementPublic(ref, base) : null;
-  const [e, billets] = await Promise.all([
+  const [e, billets, tauxCad] = await Promise.all([
     getEvent(id),
     getBilletsPublics(id, code),
+    tauxCadAffiche(),
   ]);
   if (!e || !billets.length) notFound();
 
@@ -109,17 +111,21 @@ export default async function BilletsPublics({
             // Payé ou pas inscrit : tant que ce n'est pas payé, rien n'est enregistré
             <p className="m-0 mt-5 text-[14.5px] text-muted leading-relaxed">
               Payez ci-dessous pour vous inscrire
-              {plusieurs ? ` (${billets.length} personnes, ${billets[0].entreprise})` : ""}.
-              Dès le paiement reçu, {plusieurs ? "les QR codes partent" : "votre QR code part"}{" "}
-              par e-mail à <b className="text-ink">{billets[0].email}</b>.
+              {plusieurs
+                ? ` (${billets.length} personnes, ${billets[0].entreprise})`
+                : ""}
+              . Dès le paiement reçu,{" "}
+              {plusieurs ? "les QR codes partent" : "votre QR code part"} par
+              e-mail à <b className="text-ink">{billets[0].email}</b>.
             </p>
           ) : (
             <p className="m-0 mt-5 text-[14.5px] text-muted leading-relaxed">
               {plusieurs
                 ? `${billets.length} participants pour ${billets[0].entreprise}. Chacun présente son QR code à l’accueil.`
                 : `Présentez ce QR code à l’accueil : il vous pointe présent.`}{" "}
-              Un e-mail est parti à <b className="text-ink">{billets[0].email}</b>
-              , avec le lien de cette page.
+              Un e-mail est parti à{" "}
+              <b className="text-ink">{billets[0].email}</b>, avec le lien de
+              cette page.
             </p>
           )}
           {paiement === "en_cours" && enAttente ? (
@@ -139,6 +145,7 @@ export default async function BilletsPublics({
               eventId={e.id}
               code={base}
               montant={aRegler}
+              tauxCad={tauxCad}
               modes={modes}
               reglement={
                 reglement &&
@@ -162,7 +169,9 @@ export default async function BilletsPublics({
                 >
                   <span className="text-ink font-semibold">{b.nom}</span>
                   <span className="text-[12.5px] text-faint">
-                    {nomBillet(b) ? `${nomBillet(b)} · après paiement` : "Après paiement"}
+                    {nomBillet(b)
+                      ? `${nomBillet(b)} · après paiement`
+                      : "Après paiement"}
                   </span>
                 </li>
               ))}
@@ -174,7 +183,10 @@ export default async function BilletsPublics({
                   <div className="mb-1 text-[14px] font-semibold text-ink">
                     {b.nom}
                     {nomBillet(b) ? (
-                      <span className="font-normal text-muted"> · {nomBillet(b)}</span>
+                      <span className="font-normal text-muted">
+                        {" "}
+                        · {nomBillet(b)}
+                      </span>
                     ) : null}
                   </div>
                   <CodeAccueil

@@ -1,10 +1,20 @@
+import { equivalentCad } from "@/lib/devises";
 import Image from "next/image";
 import { COORDONNEES } from "@/lib/coordonnees";
 import { fmtMoney } from "@/lib/format";
 import { EVENEMENT, LIENS, offreTable } from "@/lib/traversee";
 
-export function Billet({ prixPass }: { prixPass: number }) {
+export function Billet({
+  prixPass,
+  tauxCad = null,
+}: {
+  prixPass: number;
+  /** Taux Ar/$CA pour l'équivalent indicatif */
+  tauxCad?: number | null;
+}) {
   const table = offreTable(prixPass);
+  const cadPass = equivalentCad(prixPass, tauxCad);
+  const cadTable = equivalentCad(table.prix, tauxCad);
   return (
     <section className="sec bil" id="billet">
       <div className="wrap">
@@ -31,6 +41,7 @@ export function Billet({ prixPass }: { prixPass: number }) {
                   {prixPass.toLocaleString("fr-FR")}
                   <span>Ar</span>
                 </div>
+                {cadPass ? <div className="prix-cad">{cadPass}</div> : null}
               </div>
               <p>Par personne</p>
             </div>
@@ -81,6 +92,7 @@ export function Billet({ prixPass }: { prixPass: number }) {
                   {table.prix.toLocaleString("fr-FR")}
                   <span>Ar</span>
                 </div>
+                {cadTable ? <div className="prix-cad">{cadTable}</div> : null}
               </div>
               <p>
                 {table.economie > 0 ? (

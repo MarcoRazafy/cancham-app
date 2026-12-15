@@ -1,5 +1,6 @@
 "use client";
 
+import { suffixeCad } from "@/lib/devises";
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Modal } from "@/components/Modal";
@@ -11,15 +12,24 @@ import {
   ModalFooter,
   SubmitButton,
 } from "@/components/form-bits";
-import { ChampsCoordonnees, NoteIndisponible } from "@/components/forms/EventForms";
-import { ChoixBillet, premierBilletLibre } from "@/components/forms/ChoixBillet";
+import {
+  ChampsCoordonnees,
+  NoteIndisponible,
+} from "@/components/forms/EventForms";
+import {
+  ChoixBillet,
+  premierBilletLibre,
+} from "@/components/forms/ChoixBillet";
 import { inscriptionPublique } from "@/lib/actions/events";
 import type { Billet } from "@/lib/billets-evenement";
 import { fmtMoney } from "@/lib/format";
 
 export function InscriptionPublique({
   event,
+  tauxCad = null,
 }: {
+  /** Taux Ar/$CA pour l'équivalent indicatif des prix */
+  tauxCad?: number | null;
   event: {
     id: string;
     titre: string;
@@ -40,12 +50,21 @@ export function InscriptionPublique({
   return (
     <div className="flex flex-col gap-4">
       {event.billets.length > 1 ? (
-        <ChoixBillet billets={event.billets} onChoix={setBillet} />
+        <ChoixBillet
+          billets={event.billets}
+          onChoix={setBillet}
+          tauxCad={tauxCad}
+        />
       ) : null}
       <Modal
         title="Inscription à l’événement"
         trigger={(ouvrir) => (
-          <button type="button" onClick={ouvrir} disabled={!billet || bloque} className="btn-action w-full">
+          <button
+            type="button"
+            onClick={ouvrir}
+            disabled={!billet || bloque}
+            className="btn-action w-full"
+          >
             S’inscrire <ArrowRight size={16} />
           </button>
         )}
@@ -61,7 +80,9 @@ export function InscriptionPublique({
                   {event.lieu} · {event.restantes} place
                   {event.restantes > 1 ? "s" : ""} restante
                   {event.restantes > 1 ? "s" : ""}
-                  {event.billets.length > 1 && billet ? ` · billet ${billet.nom}` : ""}
+                  {event.billets.length > 1 && billet
+                    ? ` · billet ${billet.nom}`
+                    : ""}
                 </div>
               </div>
 
@@ -97,11 +118,13 @@ export function InscriptionPublique({
               {payant && billet ? (
                 <p className="text-[13px] text-warn bg-warn-soft rounded-[var(--radius-s)] px-3.5 py-3 m-0">
                   <b>
-                    {event.billets.length > 1 ? `Billet ${billet.nom}` : "Événement payant"} ·{" "}
-                    {fmtMoney(billet.prix)} par personne
+                    {event.billets.length > 1
+                      ? `Billet ${billet.nom}`
+                      : "Événement payant"}{" "}
+                    · {fmtMoney(billet.prix)}
+                    {suffixeCad(billet.prix, tauxCad)} par personne
                   </b>
-                  <br />
-                  À l’étape suivante, vous payez en ligne. Votre place est
+                  <br />À l’étape suivante, vous payez en ligne. Votre place est
                   confirmée, et votre QR code envoyé, dès le paiement reçu.
                 </p>
               ) : null}

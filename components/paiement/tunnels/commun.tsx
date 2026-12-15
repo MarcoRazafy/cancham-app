@@ -14,6 +14,8 @@ export interface PropsReglement {
   etape: string | undefined;
   coordonnees: Coordonnees;
   payeur: string;
+  /** Taux Ar/$CA pour l'équivalent indicatif */
+  tauxCad?: number | null;
   personne: string;
   detail: Record<string, unknown>;
   aujourdhui: string;

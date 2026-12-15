@@ -1,3 +1,4 @@
+import { montantCad } from "@/lib/devises";
 import { fmtMoney } from "@/lib/format";
 import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/modes-reglement";
 
@@ -65,6 +66,19 @@ export function resumePrix(billets: { prix: number }[], defaut = 0): string {
   const haut = Math.max(...billets.map((b) => b.prix));
   if (bas === haut) return prixBillet(bas);
   return bas === 0 ? `Gratuit ou dès ${fmtMoney(prixPayantLePlusBas(billets))}` : `Dès ${fmtMoney(bas)}`;
+}
+
+// Équivalent en $ CA du résumé : « ≈ 154 $ CA », « ≈ dès 8 $ CA », ou null (gratuit, pas de taux).
+export function resumePrixCad(billets: { prix: number }[], defaut = 0, taux?: number | null): string | null {
+  if (!billets.length) {
+    const m = montantCad(defaut, taux);
+    return m ? `≈\u00a0${m}` : null;
+  }
+  const bas = prixLePlusBas(billets);
+  const haut = Math.max(...billets.map((b) => b.prix));
+  const m = montantCad(bas === 0 ? prixPayantLePlusBas(billets) : bas, taux);
+  if (!m) return null;
+  return bas === haut ? `≈\u00a0${m}` : `≈ dès\u00a0${m}`;
 }
 
 type BilletVendu = { id: string; nom: string; prix: number; places: number | null; _count: { participants: number } };

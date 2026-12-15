@@ -1384,6 +1384,11 @@
   font-weight: 700;
   margin-left: 6px;
 }
+.marque .page-traversee .offre .prix-cad {
+  margin-top: 6px;
+  font: 600 14px/1.2 var(--corps);
+  opacity: 0.88;
+}
 .marque .page-traversee .offre .tetep p {
   text-align: right;
   font-size: 13px;

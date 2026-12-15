@@ -1,3 +1,4 @@
+import { tauxCadAffiche } from "@/lib/taux-cad";
 import type { Metadata } from "next";
 import { Montserrat, Open_Sans } from "next/font/google";
 import { connection } from "next/server";
@@ -62,6 +63,7 @@ export default async function LaTraverseePage() {
       ? evenement.prixPublic
       : EVENEMENT.prixPass;
   const compte = decompte();
+  const tauxCad = await tauxCadAffiche();
 
   return (
     <main
@@ -76,7 +78,7 @@ export default async function LaTraverseePage() {
         <Plateforme decompte={compte} />
       </div>
       <DixAns />
-      <Billet prixPass={prixPass} />
+      <Billet prixPass={prixPass} tauxCad={tauxCad} />
       <div className="vitrine-claire la-traversee">
         <Final prixPass={prixPass} decompte={compte} />
         <Reservation

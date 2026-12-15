@@ -1,3 +1,4 @@
+import { suffixeCad } from "@/lib/devises";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import { SubmitButton, INPUT } from "@/components/form-bits";
@@ -26,10 +27,13 @@ export function PaiementPublic({
   ecarte = null,
   coordonnees,
   page,
+  tauxCad = null,
 }: {
   eventId: string;
   code: string;
   montant: number;
+  /** Taux Ar/$CA pour l'équivalent indicatif */
+  tauxCad?: number | null;
   modes: ModeReglement[];
   reglement: {
     mode: ModeReglement;
@@ -54,8 +58,9 @@ export function PaiementPublic({
           Comment payerez-vous ?
         </h2>
         <p className="m-0 mt-1 text-[13.5px] text-muted">
-          <b className="text-ink">{fmtMoney(montant)}</b> à régler. Vos QR codes
-          partent par e-mail dès le règlement confirmé.
+          <b className="text-ink">{fmtMoney(montant)}</b>
+          {suffixeCad(montant, tauxCad)} à régler. Vos QR codes partent par
+          e-mail dès le règlement confirmé.
         </p>
         {ecarte ? (
           <p
@@ -111,7 +116,8 @@ export function PaiementPublic({
               {MODES[mode].titre}
             </h2>
             <p className="m-0 text-[13.5px] text-muted">
-              <b className="text-ink">{fmtMoney(montant)}</b> à régler
+              <b className="text-ink">{fmtMoney(montant)}</b>
+              {suffixeCad(montant, tauxCad)} à régler
             </p>
           </div>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { equivalentCad } from "@/lib/devises";
 import { useState } from "react";
 import { prixBillet, type Billet } from "@/lib/billets-evenement";
 
@@ -10,12 +11,15 @@ export function ChoixBillet({
   billets,
   initial,
   onChoix,
+  tauxCad = null,
 }: {
   billets: Billet[];
   /** Billet déjà choisi (fenêtre rouverte) ; sinon le premier qui a encore de la place */
   initial?: string;
   /** Le billet choisi, pour mettre à jour le total affiché à côté */
   onChoix?: (billet: Billet) => void;
+  /** Taux Ar/$CA pour l'équivalent indicatif des prix */
+  tauxCad?: number | null;
 }) {
   const [choisi, setChoisi] = useState(initial ?? premierBilletLibre(billets)?.id ?? "");
   if (billets.length === 1) return <input type="hidden" name="billet" value={billets[0].id} />;
@@ -26,6 +30,7 @@ export function ChoixBillet({
       <div className="flex flex-col gap-2">
         {billets.map((b) => {
           const complet = b.restantes === 0;
+          const cad = equivalentCad(b.prix, tauxCad);
           return (
             <label
               key={b.id}
@@ -56,7 +61,10 @@ export function ChoixBillet({
                   ) : null}
                 </span>
               </span>
-              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-ink">{prixBillet(b.prix)}</span>
+              <span className="shrink-0 text-right tabular-nums">
+                <span className="block text-[13px] font-semibold text-ink">{prixBillet(b.prix)}</span>
+                {cad ? <span className="block text-[11.5px] text-muted">{cad}</span> : null}
+              </span>
             </label>
           );
         })}

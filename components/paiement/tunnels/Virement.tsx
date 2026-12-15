@@ -1,3 +1,4 @@
+import { suffixeCad } from "@/lib/devises";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronLeft } from "lucide-react";
@@ -91,7 +92,9 @@ export function TunnelVirement(p: PropsReglement) {
         ) : etape === 2 ? (
           <>
             <h2 className="m-0 mt-6 text-[26px] font-bold leading-tight text-ink">
-              Virez {somme} depuis votre banque
+              Virez {somme}
+              {p.devise === "MGA" ? suffixeCad(p.montant, p.tauxCad) : ""}{" "}
+              depuis votre banque
             </h2>
             <CarteRib {...p} />
 

@@ -1,3 +1,4 @@
+import { tauxCadAffiche } from "@/lib/taux-cad";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,6 +46,7 @@ import { initialesDe, teinteDe } from "@/lib/avatars";
 export default async function VueDEnsemble() {
   const user = await getCurrentUser("membre");
   const membreOuNull = await getMember(user.memberId!);
+  const tauxCad = await tauxCadAffiche();
   if (!membreOuNull) notFound();
   const me = membreOuNull;
 
@@ -215,6 +217,7 @@ export default async function VueDEnsemble() {
                       coordonnees={{ email: user.email, telephone: user.tel }}
                       modesPaiement={modesPaiement}
                       libelle="M’inscrire"
+                      tauxCad={tauxCad}
                     />
                   )}
                 </div>

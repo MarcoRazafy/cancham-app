@@ -1,7 +1,8 @@
+import { tauxCadAffiche } from "@/lib/taux-cad";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
 import { ListeIntervenants } from "@/components/Intervenants";
+import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
@@ -30,12 +31,13 @@ import {
   getRegistration,
 } from "@/lib/queries";
 import { matriceQr } from "@/lib/qr";
-import { prixBillet, resumePrix } from "@/lib/billets-evenement";
+import { prixBillet, resumePrix, resumePrixCad } from "@/lib/billets-evenement";
 import { modesBientot, modesProposes } from "@/lib/reglements";
 import { FenetreMoyens } from "@/components/paiement/FenetreMoyens";
 import { getCurrentUser } from "@/lib/session";
 import { plageHoraire } from "@/lib/agenda";
 import { fmtDate, fmtMoney, isPast } from "@/lib/format";
+import { suffixeCad } from "@/lib/devises";
 
 export default async function EvenementDetailPage({
   params,
@@ -52,6 +54,8 @@ export default async function EvenementDetailPage({
 
   const user = await getCurrentUser("membre");
   const billets = e.billets?.membres ?? [];
+  const tauxCad = await tauxCadAffiche();
+  const prixCad = resumePrixCad(billets, e.payant ? e.prix : 0, tauxCad);
   // Au moins un billet payant : une facture peut être générée à l'inscription
   const aPayer = billets.length ? billets.some((b) => b.prix > 0) : e.payant;
   const [inscription, tous, membre, contacts, modesPaiement] =
@@ -86,7 +90,7 @@ export default async function EvenementDetailPage({
             type: "inscription",
             id: e.id,
             titre: `${e.titre}${aPayerMaintenant.billetNom ? ` · billet ${aPayerMaintenant.billetNom}` : ""}`,
-            somme: fmtMoney(aPayerMaintenant.aRegler ?? 0),
+            somme: `${fmtMoney(aPayerMaintenant.aRegler ?? 0)}${suffixeCad(aPayerMaintenant.aRegler ?? 0, tauxCad)}`,
           }}
           modes={modesPaiement}
           bientot={modesBientot()}
@@ -195,10 +199,6 @@ export default async function EvenementDetailPage({
             </Card>
           ) : null}
 
-          {e.pourQui ? (
-            <Card className="carte-filet filet-fixe filet-vert p-[22px]">
-              <Kicker>Public visé</Kicker>
-              <h2 className="mt-1.5 mb-2 text-[19px]">
           {e.intervenants?.length ? (
             <Card className="carte-filet filet-fixe filet-bleu p-[22px]">
               <Kicker>
@@ -214,6 +214,10 @@ export default async function EvenementDetailPage({
             </Card>
           ) : null}
 
+          {e.pourQui ? (
+            <Card className="carte-filet filet-fixe filet-vert p-[22px]">
+              <Kicker>Public visé</Kicker>
+              <h2 className="mt-1.5 mb-2 text-[19px]">
                 À qui s’adresse ce {<Saillant ton="vert">rendez-vous</Saillant>}
               </h2>
               <p className="m-0 text-muted text-[14px] leading-relaxed whitespace-pre-line">
@@ -232,9 +236,16 @@ export default async function EvenementDetailPage({
               <div className="font-[family-name:var(--font-display)] text-[22px] font-semibold">
                 {resumePrix(billets, e.payant ? e.prix : 0)}
               </div>
+              {prixCad ? (
+                <div className="text-[13px] font-semibold text-muted tabular-nums">
+                  {prixCad}
+                </div>
+              ) : null}
               <div className="text-xs text-muted">
                 {billets.length > 1
-                  ? billets.map((b) => `${b.nom} · ${prixBillet(b.prix)}`).join(" — ")
+                  ? billets
+                      .map((b) => `${b.nom} · ${prixBillet(b.prix)}`)
+                      .join(" — ")
                   : aPayer
                     ? "Payable en ligne à l’inscription"
                     : "Ouvert à tous les membres"}
@@ -301,7 +312,8 @@ export default async function EvenementDetailPage({
                 </div>
                 <div className="mt-3.5">
                   {restantes > 0 &&
-                  (!billets.length || billets.some((b) => b.restantes !== 0)) ? (
+                  (!billets.length ||
+                    billets.some((b) => b.restantes !== 0)) ? (
                     <RegisterButton
                       event={e}
                       libelle="S’inscrire"
@@ -311,6 +323,7 @@ export default async function EvenementDetailPage({
                       coordonnees={{ email: user.email, telephone: user.tel }}
                       modesPaiement={modesPaiement}
                       choixSurLaPage
+                      tauxCad={tauxCad}
                     />
                   ) : (
                     <p className="text-[13px] text-muted m-0 text-center">
@@ -341,6 +354,7 @@ export default async function EvenementDetailPage({
               </Pratique>
               <Pratique icone={<CreditCard size={15} />} cle="Participation">
                 {resumePrix(billets, e.payant ? e.prix : 0)}
+                {prixCad ? ` · ${prixCad}` : ""}
               </Pratique>
             </dl>
           </Card>

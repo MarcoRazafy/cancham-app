@@ -51,6 +51,7 @@ export function RegisterButton({
   modesPaiement = [],
   libelle = "S’inscrire",
   choixSurLaPage = false,
+  tauxCad = null,
 }: {
   event: CanchamEvent;
   entreprise: string;
@@ -61,6 +62,8 @@ export function RegisterButton({
   libelle?: string;
   /** Billets listés au-dessus du bouton (fiche de l'événement) plutôt que dans la fenêtre */
   choixSurLaPage?: boolean;
+  /** Taux Ar/$CA pour l'équivalent indicatif des prix */
+  tauxCad?: number | null;
 }) {
   const restantes = event.cap - event.inscrits;
   const billets = event.billets?.membres ?? [];
@@ -104,7 +107,7 @@ export function RegisterButton({
               </div>
             </div>
             {plusieurs && !surLaPage ? (
-              <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} />
+              <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} tauxCad={tauxCad} />
             ) : null}
             <Field label="Nom de l’entreprise">
               <select
@@ -168,7 +171,7 @@ export function RegisterButton({
   }
   return (
     <div className="flex flex-col gap-4">
-      <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} />
+      <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} tauxCad={tauxCad} />
       {fenetre}
       {bloque ? <NoteIndisponible /> : null}
     </div>

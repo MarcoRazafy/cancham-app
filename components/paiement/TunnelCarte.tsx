@@ -1,3 +1,4 @@
+import { equivalentCad } from "@/lib/devises";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,6 +24,7 @@ export function TunnelCarte({
   statut,
   raccorde,
   retour,
+  tauxCad = null,
 }: {
   reglementId: string;
   montant: number;
@@ -32,8 +34,11 @@ export function TunnelCarte({
   statut: string;
   raccorde: boolean;
   retour: string;
+  /** Taux Ar/$CA pour l'équivalent indicatif */
+  tauxCad?: number | null;
 }) {
   const somme = fmtMontant(montant, devise);
+  const cad = devise === "MGA" ? equivalentCad(montant, tauxCad) : null;
   const encaisse = statut === "reussie";
 
   return (
@@ -64,6 +69,11 @@ export function TunnelCarte({
           <p className="m-0 mt-1 text-[38px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums">
             {somme}
           </p>
+          {cad ? (
+            <p className="m-0 text-[16px] font-semibold text-white/80 tabular-nums">
+              {cad}
+            </p>
+          ) : null}
           <p className="m-0 mt-1 text-[15px] text-white/85">{objet}</p>
         </header>
 
@@ -114,8 +124,8 @@ export function TunnelCarte({
                 <b className="text-[#1e2d6b]">
                   Numéro de carte, expiration et code de sécurité
                 </b>{" "}
-                se saisissent à l’étape suivante, sur la page sécurisée de
-                Papi. La CanCham ne les voit jamais.
+                se saisissent à l’étape suivante, sur la page sécurisée de Papi.
+                La CanCham ne les voit jamais.
               </p>
             </div>
 
@@ -142,8 +152,15 @@ export function TunnelCarte({
               <span className="text-[17px] font-bold text-[#1e2d6b]">
                 Total à payer
               </span>
-              <span className="text-[24px] font-extrabold text-ink tabular-nums">
-                {somme}
+              <span className="text-right tabular-nums">
+                <span className="block text-[24px] font-extrabold text-ink">
+                  {somme}
+                </span>
+                {cad ? (
+                  <span className="block text-[13px] font-semibold text-muted">
+                    {cad}
+                  </span>
+                ) : null}
               </span>
             </div>
 

@@ -1,3 +1,4 @@
+import { equivalentCad } from "@/lib/devises";
 import { AlertTriangle, Banknote, Clock, MapPin } from "lucide-react";
 import { Copiable } from "@/components/paiement/Copiable";
 import { SubmitButton } from "@/components/form-bits";
@@ -21,6 +22,7 @@ export function TunnelReglement({
   coordonnees: c,
   objet,
   payeur,
+  tauxCad = null,
 }: {
   mode: ModeReglement;
   reference: string;
@@ -29,8 +31,11 @@ export function TunnelReglement({
   coordonnees: Coordonnees;
   objet: string;
   payeur: string;
+  /** Taux Ar/$CA pour l'équivalent indicatif */
+  tauxCad?: number | null;
 }) {
   const somme = fmtMontant(montant, devise);
+  const cad = devise === "MGA" ? equivalentCad(montant, tauxCad) : null;
 
   return (
     <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
@@ -141,6 +146,11 @@ export function TunnelReglement({
         <div className="mt-3 font-[family-name:var(--font-mono)] text-[24px] font-bold text-ink">
           {somme}
         </div>
+        {cad ? (
+          <div className="mt-0.5 text-[13px] font-semibold text-muted">
+            {cad}
+          </div>
+        ) : null}
         <p className="m-0 mt-3 text-[12.8px] text-muted">
           Annoncer votre règlement ne le solde pas : la facture reste due
           jusqu’à ce que l’équipe constate l’arrivée de l’argent. Vous recevrez

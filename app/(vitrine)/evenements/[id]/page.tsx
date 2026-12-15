@@ -1,3 +1,4 @@
+import { tauxCadAffiche } from "@/lib/taux-cad";
 import type { Metadata } from "next";
 import Image from "next/image";
 import {
@@ -20,14 +21,14 @@ import { CarteEvenement } from "@/components/public/CarteEvenement";
 import { InscriptionPublique } from "@/components/public/InscriptionPublique";
 import { visuelEvenement } from "@/lib/images-publiques";
 import { Agrandir } from "@/components/Agrandir";
-import { TexteLie } from "@/components/TexteLie";
 import { ListeIntervenants } from "@/components/Intervenants";
+import { TexteLie } from "@/components/TexteLie";
 import { plageHoraire } from "@/lib/agenda";
 import { fmtDate } from "@/lib/format";
 import { estTermine } from "@/lib/presences";
 import { getEvent, getProchainsEvenements } from "@/lib/queries";
 import { modesPublics } from "@/lib/reglements";
-import { resumePrix } from "@/lib/billets-evenement";
+import { resumePrix, resumePrixCad } from "@/lib/billets-evenement";
 
 export async function generateMetadata({
   params,
@@ -57,9 +58,10 @@ export default async function EvenementPublic({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [e, prochains] = await Promise.all([
+  const [e, prochains, tauxCad] = await Promise.all([
     getEvent(id),
     getProchainsEvenements(8),
+    tauxCadAffiche(),
   ]);
   if (!e || !e.public) notFound();
 
@@ -79,6 +81,7 @@ export default async function EvenementPublic({
   const horaire = plageHoraire(e.debut, e.fin);
 
   const billets = e.billets?.public ?? [];
+  const prixCad = resumePrixCad(billets, e.prixPublic, tauxCad);
   // Il reste de la place dans l'événement et dans au moins un billet
   const ouvert = restantes > 0 && billets.some((b) => b.restantes !== 0);
   // Billets payants réglables en ligne : leur prix atteint le minimum et un moyen de paiement est actif
@@ -86,7 +89,9 @@ export default async function EvenementPublic({
     await Promise.all(
       billets
         .filter((b) => b.prix > 0)
-        .map(async (b) => ((await modesPublics(b.prix)).length > 0 ? b.id : null)),
+        .map(async (b) =>
+          (await modesPublics(b.prix)).length > 0 ? b.id : null,
+        ),
     )
   ).filter((id): id is string => id !== null);
 
@@ -150,6 +155,11 @@ export default async function EvenementPublic({
               <div className="titre text-[30px] mt-1.5">
                 {resumePrix(billets, e.prixPublic)}
               </div>
+              {prixCad ? (
+                <div className="text-[14px] font-semibold text-muted mt-1 tabular-nums">
+                  {prixCad}
+                </div>
+              ) : null}
               <p className="text-[13px] text-muted mt-1.5 mb-5">
                 {ouvert
                   ? `${restantes} place${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
@@ -162,6 +172,7 @@ export default async function EvenementPublic({
                 </p>
               ) : ouvert ? (
                 <InscriptionPublique
+                  tauxCad={tauxCad}
                   event={{
                     id: e.id,
                     titre: e.titre,
@@ -251,17 +262,6 @@ export default async function EvenementPublic({
                 </div>
               ) : null}
 
-              {e.pourQui ? (
-                <div className="mt-10 rounded-xl border border-line bg-surface-2 px-5 py-4">
-                  <span className="surtitre text-marque-vert">Pour qui</span>
-                  <p className="m-0 mt-2 text-[15px] text-ink leading-relaxed whitespace-pre-line">
-                    <TexteLie texte={e.pourQui} />
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
               {e.intervenants?.length ? (
                 <div className="mt-10">
                   <span className="surtitre text-marque-rouge">
@@ -277,6 +277,17 @@ export default async function EvenementPublic({
                   <ListeIntervenants intervenants={e.intervenants} />
                 </div>
               ) : null}
+
+              {e.pourQui ? (
+                <div className="mt-10 rounded-xl border border-line bg-surface-2 px-5 py-4">
+                  <span className="surtitre text-marque-vert">Pour qui</span>
+                  <p className="m-0 mt-2 text-[15px] text-ink leading-relaxed whitespace-pre-line">
+                    <TexteLie texte={e.pourQui} />
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
 
           {autres.length ? (
             <section className="scene mt-14">

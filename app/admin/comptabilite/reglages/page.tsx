@@ -43,7 +43,8 @@ export default async function ReglagesCompta({
   // Utilisations de chaque compte (opérations de l’exercice, frais compris)
   const utilisations = new Map<string, number>();
   for (const o of etat.operations) {
-    if (o.compte) utilisations.set(o.compte, (utilisations.get(o.compte) ?? 0) + 1);
+    if (o.compte)
+      utilisations.set(o.compte, (utilisations.get(o.compte) ?? 0) + 1);
     if (o.frais) {
       const f = o.compteFrais;
       utilisations.set(f, (utilisations.get(f) ?? 0) + 1);
@@ -52,8 +53,7 @@ export default async function ReglagesCompta({
   const recherche = normaliser(plan);
   const comptes = etat.comptes.filter(
     (c) =>
-      !recherche ||
-      normaliser(`${c.numero} ${c.libelle}`).includes(recherche),
+      !recherche || normaliser(`${c.numero} ${c.libelle}`).includes(recherche),
   );
   const classes = [...new Set(comptes.map((c) => c.numero[0]))];
 
@@ -73,7 +73,10 @@ export default async function ReglagesCompta({
           sousTitre="Soldes au 1er janvier et conversion des dollars canadiens"
           teinte="bleu"
         >
-          <form action={enregistrerParametres} className="flex flex-col gap-3.5">
+          <form
+            action={enregistrerParametres}
+            className="flex flex-col gap-3.5"
+          >
             <input type="hidden" name="retour" value={retour} />
             <input type="hidden" name="annee" value={annee} />
             <fieldset
@@ -97,7 +100,7 @@ export default async function ReglagesCompta({
                 ))}
                 <Field
                   label="Taux $CA → ariary"
-                  hint="Sert à convertir la Caisse Canada dans les états."
+                  hint="Sert à convertir la Caisse Canada dans les états, et à afficher l’équivalent en $ CA à côté des prix en ariary (site, espace membre, paiement)."
                 >
                   <input
                     name="tauxCad"
@@ -134,7 +137,10 @@ export default async function ReglagesCompta({
                 <p className="m-0 mt-1 text-[13px] text-muted">
                   Il démarrera avec les soldes au 31/12/{annee} :{" "}
                   {etat.tresoreries
-                    .map((t) => `${t.nom} ${fmtCompta(soldeAu(etat, t.id), t.devise)}`)
+                    .map(
+                      (t) =>
+                        `${t.nom} ${fmtCompta(soldeAu(etat, t.id), t.devise)}`,
+                    )
                     .join(" · ")}
                   .
                 </p>
@@ -143,8 +149,8 @@ export default async function ReglagesCompta({
                     <input type="hidden" name="retour" value={retour} />
                     <input type="hidden" name="annee" value={annee} />
                     <SubmitButton variant="line" pendingLabel="Ouverture…">
-                      <CalendarPlus size={15} aria-hidden /> Ouvrir
-                      l’exercice {annee + 1}
+                      <CalendarPlus size={15} aria-hidden /> Ouvrir l’exercice{" "}
+                      {annee + 1}
                     </SubmitButton>
                   </form>
                 ) : null}
@@ -164,12 +170,12 @@ export default async function ReglagesCompta({
             teinte="vert"
           >
             <p className="m-0 text-[13.2px] text-muted">
-              L’import lit les onglets Banque, MVola, Caisse, Banque TFO,
-              Caisse Canada, PC, CLIENTS et PRESTATAIRES. Il ignore DRAFT et
-              ETAT. Il n’efface rien : une ligne déjà présente (même compte,
-              date, montant et libellé) ou datée d’un mois remis au comptable
-              est écartée. Les lignes complètes sont importées validées, les
-              autres en brouillon.
+              L’import lit les onglets Banque, MVola, Caisse, Banque TFO, Caisse
+              Canada, PC, CLIENTS et PRESTATAIRES. Il ignore DRAFT et ETAT. Il
+              n’efface rien : une ligne déjà présente (même compte, date,
+              montant et libellé) ou datée d’un mois remis au comptable est
+              écartée. Les lignes complètes sont importées validées, les autres
+              en brouillon.
             </p>
             {importer ? (
               <form
@@ -189,8 +195,8 @@ export default async function ReglagesCompta({
             ) : (
               <p className="m-0 mt-3 flex items-center gap-2 text-[12.8px] text-muted">
                 <Lock size={14} aria-hidden className="shrink-0" />
-                Réservé aux profils Validation (direction) et Comptable, car
-                les lignes importées sont validées.
+                Réservé aux profils Validation (direction) et Comptable, car les
+                lignes importées sont validées.
               </p>
             )}
 
@@ -234,7 +240,12 @@ export default async function ReglagesCompta({
         sousTitre={`${etat.comptes.length} comptes du PCG 2005`}
         teinte="degrade"
         action={
-          <form method="get" action={CHEMIN} role="search" className="w-full sm:w-auto">
+          <form
+            method="get"
+            action={CHEMIN}
+            role="search"
+            className="w-full sm:w-auto"
+          >
             {annee !== new Date().getFullYear() ? (
               <input type="hidden" name="annee" value={annee} />
             ) : null}
@@ -287,7 +298,9 @@ export default async function ReglagesCompta({
                         </Td>
                         <Td className="min-w-[220px]">{c.libelle}</Td>
                         <Td className="text-right tabular-nums">
-                          {n ? <Pill tone="info">{n}</Pill> : (
+                          {n ? (
+                            <Pill tone="info">{n}</Pill>
+                          ) : (
                             <span className="text-faint">—</span>
                           )}
                         </Td>
@@ -329,9 +342,7 @@ export default async function ReglagesCompta({
                 className={INPUT}
               />
             </Field>
-            <SubmitButton pendingLabel="Ajout…">
-              Ajouter le compte
-            </SubmitButton>
+            <SubmitButton pendingLabel="Ajout…">Ajouter le compte</SubmitButton>
           </form>
         ) : (
           <p className="m-0 mt-4 flex items-center gap-2 text-[12.8px] text-muted">
