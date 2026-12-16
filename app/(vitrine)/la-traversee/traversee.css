@@ -1050,6 +1050,110 @@
   line-height: 1.4;
   color: var(--rouge);
 }
+.marque .vitrine-claire.la-traversee .reservation-large {
+  grid-column: 1 / -1;
+}
+.marque .vitrine-claire.la-traversee .reservation-billets {
+  margin-top: 20px;
+}
+.marque .vitrine-claire.la-traversee .reservation-personnes {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.marque .vitrine-claire.la-traversee .reservation-personnes legend {
+  margin-bottom: 8px;
+  font: 700 12.5px/1.3 var(--titre);
+  color: var(--texte);
+}
+.marque .vitrine-claire.la-traversee .reservation-personnes legend small {
+  font: 400 12.5px/1.3 var(--corps);
+  color: var(--doux);
+}
+.marque .vitrine-claire.la-traversee .reservation-personne {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.marque
+  .vitrine-claire.la-traversee
+  .reservation-personne
+  + .reservation-personne {
+  margin-top: 10px;
+}
+.marque .vitrine-claire.la-traversee .reservation-personne .reservation-champ {
+  flex: 1;
+}
+.marque .vitrine-claire.la-traversee .reservation-retirer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: var(--blanc);
+  color: var(--doux);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.marque .vitrine-claire.la-traversee .reservation-retirer:hover {
+  background: var(--brume);
+  color: var(--rouge);
+}
+.marque .vitrine-claire.la-traversee .reservation-ajouter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: 700 13.5px/1 var(--titre);
+  color: var(--vert);
+}
+.marque .vitrine-claire.la-traversee .reservation-ajouter:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.marque .vitrine-claire.la-traversee .reservation-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--trait);
+  font: 700 14px/1.3 var(--titre);
+  color: var(--texte);
+}
+.marque .vitrine-claire.la-traversee .reservation-total b {
+  text-align: right;
+  font: 800 22px/1.2 var(--titre);
+  font-variant-numeric: tabular-nums;
+}
+.marque .vitrine-claire.la-traversee .reservation-total small {
+  display: block;
+  font: 600 13px/1.3 var(--corps);
+  color: var(--doux);
+}
+.marque .vitrine-claire.la-traversee .reservation-alerte {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fdf1e6;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #8a4a0c;
+}
+.marque .vitrine-claire.la-traversee .reservation-alerte a {
+  color: inherit;
+  font-weight: 700;
+}
 .marque .vitrine-claire.la-traversee .reservation-envoi {
   width: 100%;
   margin-top: 24px;
@@ -1057,7 +1161,7 @@
 .marque .vitrine-claire.la-traversee .reservation-envoi:disabled {
   opacity: 0.75;
   transform: none;
-  cursor: wait;
+  cursor: not-allowed;
 }
 .marque .vitrine-claire.la-traversee .reservation-mention {
   margin-top: 12px;

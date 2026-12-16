@@ -12,8 +12,11 @@ import { Plateforme } from "@/components/public/traversee/Plateforme";
 import { Programme } from "@/components/public/traversee/Programme";
 import { Reservation } from "@/components/public/traversee/Reservation";
 import { Solidaire } from "@/components/public/traversee/Solidaire";
-import { getProchainEvenementIntitule } from "@/lib/queries";
-import { basePlateforme, decompte, EVENEMENT } from "@/lib/traversee";
+import { getEvenementPublicDuJour } from "@/lib/queries";
+import { prixPayantLePlusBas } from "@/lib/billets-evenement";
+import { estTermine } from "@/lib/presences";
+import { modesPublics } from "@/lib/reglements";
+import { decompte, etatBilletterie, EVENEMENT } from "@/lib/traversee";
 import "./traversee.css";
 import "./sections.css";
 
@@ -57,11 +60,37 @@ export const metadata: Metadata = {
 
 export default async function LaTraverseePage() {
   await connection();
-  const evenement = await getProchainEvenementIntitule(EVENEMENT.nom);
-  const prixPass =
-    evenement && evenement.prixPublic > 0
-      ? evenement.prixPublic
-      : EVENEMENT.prixPass;
+  // L'événement du back-office qui a lieu le jour du gala porte la billetterie
+  const evenement = await getEvenementPublicDuJour(
+    EVENEMENT.dateGala.slice(0, 10),
+  );
+  const billets = evenement?.billets?.public ?? [];
+  const restantes = evenement
+    ? Math.max(0, evenement.cap - evenement.inscrits)
+    : 0;
+  const etat = etatBilletterie(
+    evenement
+      ? {
+          restantes,
+          termine: estTermine({
+            date: evenement.date,
+            fin: evenement.fin ?? null,
+          }),
+          billets,
+        }
+      : null,
+  );
+  const prixPass = prixPayantLePlusBas(billets) || EVENEMENT.prixPass;
+  // Billets payants réglables en ligne : leur prix atteint le minimum et un moyen de paiement est actif
+  const enLigne = (
+    await Promise.all(
+      billets
+        .filter((b) => b.prix > 0)
+        .map(async (b) =>
+          (await modesPublics(b.prix)).length > 0 ? b.id : null,
+        ),
+    )
+  ).filter((id): id is string => id !== null);
   const compte = decompte();
   const tauxCad = await tauxCadAffiche();
 
@@ -70,7 +99,7 @@ export default async function LaTraverseePage() {
       className={`page-traversee w-full flex-1 ${montserrat.variable} ${openSans.variable}`}
     >
       <Interactions />
-      <Hero prixPass={prixPass} decompte={compte} />
+      <Hero prixPass={prixPass} decompte={compte} etat={etat} />
       <Programme />
       <Defis />
       <Solidaire />
@@ -78,13 +107,20 @@ export default async function LaTraverseePage() {
         <Plateforme decompte={compte} />
       </div>
       <DixAns />
-      <Billet prixPass={prixPass} tauxCad={tauxCad} />
+      <Billet
+        prixPass={prixPass}
+        tauxCad={tauxCad}
+        etat={etat}
+        restantes={restantes}
+      />
       <div className="vitrine-claire la-traversee">
-        <Final prixPass={prixPass} decompte={compte} />
-        <Reservation
-          plateforme={basePlateforme(process.env.TRAVERSEE_PLATEFORME_URL)}
-          prixPass={prixPass}
-        />
+        <Final prixPass={prixPass} decompte={compte} etat={etat} />
+        {evenement && etat === "ouvert" ? (
+          <Reservation
+            billetterie={{ id: evenement.id, billets, restantes, enLigne }}
+            tauxCad={tauxCad}
+          />
+        ) : null}
       </div>
     </main>
   );

@@ -1822,3 +1822,17 @@
     margin-left: 0;
   }
 }
+
+/* Billetterie complète, fermée ou pas encore ouverte : le bouton devient une étiquette */
+.marque .page-traversee span.btn.btn-ferme {
+  background: rgba(15, 29, 44, 0.08);
+  color: #4f6072;
+  box-shadow: none;
+  border-color: transparent;
+  cursor: default;
+  transform: none;
+}
+.marque .page-traversee .final span.btn.btn-ferme {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}

@@ -1,22 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  adresseInscription,
-  basePlateforme,
-  emailValide,
-  offreTable,
-  PLATEFORME_PAR_DEFAUT,
-  telephoneNormalise,
-  verifierReservation,
-} from "@/lib/traversee";
-
-const complet = {
-  nom: "Rakoto",
-  prenom: "Marie Claire",
-  entreprise: "Bio Sud & Fils",
-  role: "Directrice générale",
-  email: "marie@biosud.mg",
-  telephone: "+261 34 12 345 67",
-};
+import { etatBilletterie, offreTable, phrasePlaces } from "@/lib/traversee";
 
 describe("table de 10 personnes", () => {
   it("calcule l'économie par rapport aux billets individuels", () => {
@@ -33,73 +16,48 @@ describe("table de 10 personnes", () => {
   });
 });
 
-describe("réservation de La Traversée", () => {
-  it("accepte un formulaire complet et nettoie le téléphone", () => {
-    const v = verifierReservation(complet);
-    expect(v.ok).toBe(true);
-    if (v.ok) expect(v.valeurs.telephone).toBe("+261341234567");
-  });
+describe("billetterie de La Traversée", () => {
+  const billet = (restantes: number | null) => ({ restantes });
 
-  it("exige chaque champ", () => {
-    const v = verifierReservation({});
-    expect(v.ok).toBe(false);
-    if (!v.ok) {
-      expect(Object.keys(v.erreurs).sort()).toEqual(
-        ["email", "entreprise", "nom", "prenom", "role", "telephone"].sort(),
-      );
-    }
-  });
-
-  it("refuse une adresse e-mail invalide", () => {
-    for (const e of ["marie", "marie@", "marie@biosud", "ma rie@biosud.mg"]) {
-      expect(emailValide(e)).toBe(false);
-    }
-    expect(emailValide("marie@biosud.mg")).toBe(true);
-  });
-
-  it("veut au moins 7 chiffres, accepte le + et les séparateurs", () => {
-    expect(telephoneNormalise("123456")).toBeNull();
-    expect(telephoneNormalise("1234567")).toBe("1234567");
-    expect(telephoneNormalise("+1 (514) 555-0199")).toBe("+15145550199");
-    expect(telephoneNormalise("034.12.345.67")).toBe("0341234567");
-    expect(telephoneNormalise("+261 34 abc")).toBeNull();
-    expect(telephoneNormalise("12+34567")).toBeNull();
-    expect(telephoneNormalise("1234567890123456")).toBeNull();
-  });
-
-  it("construit l'adresse d'inscription avec des valeurs encodées", () => {
-    const v = verifierReservation(complet);
-    if (!v.ok) throw new Error("formulaire refusé");
-    const adresse = adresseInscription(PLATEFORME_PAR_DEFAUT, v.valeurs);
+  it("attend l'événement et ses billets", () => {
+    expect(etatBilletterie(null)).toBe("bientot");
     expect(
-      adresse.startsWith(`${PLATEFORME_PAR_DEFAUT}/inscription?prenom=`),
-    ).toBe(true);
-    expect(adresse).toContain("prenom=Marie%20Claire");
-    expect(adresse).toContain("entreprise=Bio%20Sud%20%26%20Fils");
-    expect(adresse).toContain("telephone=%2B261341234567");
-    expect(adresse.endsWith("&telephone=%2B261341234567")).toBe(true);
-    expect([...new URL(adresse).searchParams.keys()]).toEqual([
-      "prenom",
-      "nom",
-      "entreprise",
-      "role",
-      "email",
-      "telephone",
-    ]);
-    const lu = new URL(adresse).searchParams;
-    expect(lu.get("email")).toBe("marie@biosud.mg");
-    expect(lu.get("role")).toBe("Directrice générale");
+      etatBilletterie({ restantes: 300, termine: false, billets: [] }),
+    ).toBe("bientot");
   });
 
-  it("ne garde qu'une adresse de plateforme en https", () => {
-    expect(basePlateforme(undefined)).toBe(PLATEFORME_PAR_DEFAUT);
-    expect(basePlateforme("https://traversee.cancham.mg/")).toBe(
-      "https://traversee.cancham.mg",
+  it("est ouverte tant qu'il reste une place dans un billet", () => {
+    expect(
+      etatBilletterie({
+        restantes: 12,
+        termine: false,
+        billets: [billet(0), billet(null)],
+      }),
+    ).toBe("ouvert");
+  });
+
+  it("ferme quand la salle ou tous les billets sont pleins", () => {
+    expect(
+      etatBilletterie({
+        restantes: 0,
+        termine: false,
+        billets: [billet(null)],
+      }),
+    ).toBe("complet");
+    expect(
+      etatBilletterie({ restantes: 40, termine: false, billets: [billet(0)] }),
+    ).toBe("complet");
+    expect(
+      etatBilletterie({ restantes: 40, termine: true, billets: [billet(5)] }),
+    ).toBe("termine");
+  });
+
+  it("n'annonce les places restantes qu'en fin de vente", () => {
+    expect(phrasePlaces("ouvert", 300)).toBe(
+      "Quand elle est pleine, la billetterie ferme.",
     );
-    expect(basePlateforme("http://traversee.cancham.mg")).toBe(
-      PLATEFORME_PAR_DEFAUT,
-    );
-    expect(basePlateforme("javascript:alert(1)")).toBe(PLATEFORME_PAR_DEFAUT);
-    expect(basePlateforme("pas une adresse")).toBe(PLATEFORME_PAR_DEFAUT);
+    expect(phrasePlaces("ouvert", 1)).toMatch(/^Plus que 1 place\. /);
+    expect(phrasePlaces("ouvert", 12)).toMatch(/^Plus que 12 places\. /);
+    expect(phrasePlaces("complet", 0)).toMatch(/pleine/);
   });
 });

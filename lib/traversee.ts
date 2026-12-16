@@ -32,96 +32,44 @@ export function offreTable(prixPass: number) {
   };
 }
 
-export const PLATEFORME_PAR_DEFAUT = "https://impact261.com";
+export type EtatBilletterie = "ouvert" | "complet" | "termine" | "bientot";
 
-export function basePlateforme(valeur?: string | null): string {
-  const saisie = valeur?.trim().replace(/\/+$/, "");
-  if (!saisie) return PLATEFORME_PAR_DEFAUT;
-  try {
-    const url = new URL(saisie);
-    return url.protocol === "https:" ? url.origin : PLATEFORME_PAR_DEFAUT;
-  } catch {
-    return PLATEFORME_PAR_DEFAUT;
-  }
+// État de la billetterie d'après l'événement du back-office (null : pas encore créé)
+export function etatBilletterie(
+  e: {
+    restantes: number;
+    termine: boolean;
+    billets: { restantes: number | null }[];
+  } | null,
+): EtatBilletterie {
+  if (!e || !e.billets.length) return "bientot";
+  if (e.termine) return "termine";
+  if (e.restantes <= 0 || e.billets.every((b) => b.restantes === 0))
+    return "complet";
+  return "ouvert";
 }
 
-export const CHAMPS_RESERVATION = [
-  "nom",
-  "prenom",
-  "entreprise",
-  "role",
-  "email",
-  "telephone",
-] as const;
-
-export type ChampReservation = (typeof CHAMPS_RESERVATION)[number];
-
-export type Reservation = Record<ChampReservation, string>;
-
-const MANQUANT: Record<ChampReservation, string> = {
-  nom: "Indiquez votre nom.",
-  prenom: "Indiquez votre prénom.",
-  entreprise: "Indiquez votre entreprise.",
-  role: "Indiquez votre rôle ou votre fonction.",
-  email: "Indiquez votre adresse e-mail.",
-  telephone: "Indiquez votre numéro de téléphone.",
+export const BOUTON_FERME: Record<
+  Exclude<EtatBilletterie, "ouvert">,
+  string
+> = {
+  complet: "Complet",
+  termine: "Billetterie fermée",
+  bientot: "Billetterie bientôt ouverte",
 };
 
-export function emailValide(saisie: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(saisie.trim());
-}
+// Au-delà, le nombre de places restantes n'est pas annoncé
+const PLACES_A_ANNONCER = 30;
 
-export function telephoneNormalise(saisie: string): string | null {
-  const brut = saisie.trim();
-  if (!/^\+?[\d\s().-]+$/.test(brut)) return null;
-  const chiffres = brut.replace(/\D/g, "");
-  if (chiffres.length < 7 || chiffres.length > 15) return null;
-  return `${brut.startsWith("+") ? "+" : ""}${chiffres}`;
-}
-
-export function verifierReservation(
-  brut: Partial<Record<ChampReservation, unknown>>,
-):
-  | { ok: true; valeurs: Reservation }
-  | { ok: false; erreurs: Partial<Record<ChampReservation, string>> } {
-  const valeurs = Object.fromEntries(
-    CHAMPS_RESERVATION.map((c) => [
-      c,
-      String(brut[c] ?? "")
-        .trim()
-        .replace(/\s+/g, " "),
-    ]),
-  ) as Reservation;
-  const erreurs: Partial<Record<ChampReservation, string>> = {};
-  for (const c of CHAMPS_RESERVATION) {
-    if (!valeurs[c]) erreurs[c] = MANQUANT[c];
-  }
-  if (valeurs.email && !emailValide(valeurs.email)) {
-    erreurs.email = "Cette adresse e-mail n’est pas valide.";
-  }
-  const telephone = valeurs.telephone
-    ? telephoneNormalise(valeurs.telephone)
-    : null;
-  if (valeurs.telephone && !telephone) {
-    erreurs.telephone =
-      "Numéro invalide : au moins 7 chiffres, le + est accepté.";
-  }
-  if (Object.keys(erreurs).length) return { ok: false, erreurs };
-  return { ok: true, valeurs: { ...valeurs, telephone: telephone ?? "" } };
-}
-
-export function adresseInscription(plateforme: string, r: Reservation): string {
-  const parametres: [string, string][] = [
-    ["prenom", r.prenom],
-    ["nom", r.nom],
-    ["entreprise", r.entreprise],
-    ["role", r.role],
-    ["email", r.email],
-    ["telephone", r.telephone],
-  ];
-  return `${basePlateforme(plateforme)}/inscription?${parametres
-    .map(([cle, valeur]) => `${cle}=${encodeURIComponent(valeur)}`)
-    .join("&")}`;
+// Phrase sous « La salle du Carlton fixe la limite. »
+export function phrasePlaces(etat: EtatBilletterie, restantes: number): string {
+  if (etat === "complet")
+    return "La salle est pleine : la billetterie est fermée.";
+  if (etat === "termine") return "La billetterie est fermée.";
+  if (etat === "bientot") return "La billetterie ouvre bientôt.";
+  if (restantes <= PLACES_A_ANNONCER)
+    return `Plus que ${restantes} place${restantes > 1 ? "s" : ""}. Quand la salle est pleine, la billetterie ferme.`;
+  return "Quand elle est pleine, la billetterie ferme.";
 }
 
 export interface Decompte {

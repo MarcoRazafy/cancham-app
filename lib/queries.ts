@@ -297,7 +297,10 @@ export async function getRegistrations(
     where: {
       eventId: { in: rows.map((r) => r.eventId) },
       code: { not: null },
-      OR: rows.flatMap((r) => [{ code: r.code }, { code: { startsWith: `${r.code}-` } }]),
+      OR: rows.flatMap((r) => [
+        { code: r.code },
+        { code: { startsWith: `${r.code}-` } },
+      ]),
     },
     select: { code: true, statut: true },
   });
@@ -305,16 +308,18 @@ export async function getRegistrations(
   const payees = new Set<string>();
   for (const l of lignes) {
     if (!l.code) continue;
-    (l.statut === "a_valider" ? nonPayees : payees).add(codeInscription(l.code));
+    (l.statut === "a_valider" ? nonPayees : payees).add(
+      codeInscription(l.code),
+    );
   }
   return rows
     .filter((r) => !nonPayees.has(r.code) || payees.has(r.code))
     .map((r) => ({
-    eventId: r.eventId,
-    memberId: r.memberId,
-    code: r.code,
-    date: toISODate(r.createdAt),
-  }));
+      eventId: r.eventId,
+      memberId: r.memberId,
+      code: r.code,
+      date: toISODate(r.createdAt),
+    }));
 }
 
 export async function getRegistration(
@@ -331,7 +336,13 @@ export async function getRegistration(
       eventId,
       OR: [{ code: r.code }, { code: { startsWith: `${r.code}-` } }],
     },
-    select: { nom: true, code: true, statut: true, billetNom: true, montant: true },
+    select: {
+      nom: true,
+      code: true,
+      statut: true,
+      billetNom: true,
+      montant: true,
+    },
   });
   const rang = (c: string | null) =>
     c === r.code ? 1 : Number(c?.slice(r.code.length + 1)) || 0;
@@ -1825,36 +1836,16 @@ export async function getEvenementsPublics(): Promise<{
   };
 }
 
-export async function getProchainEvenementIntitule(
-  nom: string,
+// Événement public d'un jour donné (La Traversée : celui du gala) ; le premier créé s'il y en a plusieurs
+export async function getEvenementPublicDuJour(
+  jour: string,
 ): Promise<CanchamEvent | null> {
   const e = await prisma.event.findFirst({
-    where: {
-      public: true,
-      date: { gte: jourBase() },
-      titre: { contains: nom, mode: "insensitive" },
-    },
-    include: { _count: PLACES_PRISES },
-    orderBy: { date: "asc" },
+    where: { public: true, date: jourBase(jour) },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
   });
-  if (!e) return null;
-  return {
-    id: e.id,
-    titre: e.titre,
-    date: toISODate(e.date),
-    lieu: e.lieu,
-    format: EVENT_FORMAT_LABEL[e.format],
-    cap: e.cap,
-    inscrits: e._count.participants,
-    payant: e.payant,
-    prix: e.prix,
-    public: e.public,
-    prixPublic: e.prixPublic,
-    desc: e.desc,
-    photo: e.photo,
-    debut: e.debut,
-    fin: e.fin,
-  };
+  return e ? getEvent(e.id) : null;
 }
 
 export async function getEntreprisesInscrites(

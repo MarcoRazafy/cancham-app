@@ -2,7 +2,12 @@ import Image from "next/image";
 import { CalendarDays, Gift, MapPin, Ticket } from "lucide-react";
 import { Compte } from "@/components/public/traversee/Compte";
 import { fmtMoney } from "@/lib/format";
-import { EVENEMENT, type Decompte } from "@/lib/traversee";
+import {
+  EVENEMENT,
+  type Decompte,
+  BOUTON_FERME,
+  type EtatBilletterie,
+} from "@/lib/traversee";
 
 const FONDS = ["accueil", "pitch", "reseau", "musique"] as const;
 
@@ -27,9 +32,11 @@ const APPUIS = [
 export function Hero({
   prixPass,
   decompte,
+  etat,
 }: {
   prixPass: number;
   decompte: Decompte;
+  etat: EtatBilletterie;
 }) {
   return (
     <section className="hero" id="hero">
@@ -103,7 +110,9 @@ export function Hero({
               </div>
               <div className="cta-row">
                 <a className="btn" href="#billet">
-                  Réserver mon billet · {fmtMoney(prixPass)} →
+                  {etat === "ouvert"
+                    ? `Réserver mon billet · ${fmtMoney(prixPass)} →`
+                    : `${BOUTON_FERME[etat]} →`}
                 </a>
                 <Compte
                   className="count"

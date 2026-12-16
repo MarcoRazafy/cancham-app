@@ -2,15 +2,26 @@ import { equivalentCad } from "@/lib/devises";
 import Image from "next/image";
 import { COORDONNEES } from "@/lib/coordonnees";
 import { fmtMoney } from "@/lib/format";
-import { EVENEMENT, LIENS, offreTable } from "@/lib/traversee";
+import {
+  EVENEMENT,
+  LIENS,
+  offreTable,
+  BOUTON_FERME,
+  phrasePlaces,
+  type EtatBilletterie,
+} from "@/lib/traversee";
 
 export function Billet({
   prixPass,
   tauxCad = null,
+  etat,
+  restantes,
 }: {
   prixPass: number;
   /** Taux Ar/$CA pour l'équivalent indicatif */
   tauxCad?: number | null;
+  etat: EtatBilletterie;
+  restantes: number;
 }) {
   const table = offreTable(prixPass);
   const cadPass = equivalentCad(prixPass, tauxCad);
@@ -79,9 +90,13 @@ export function Billet({
                   </span>
                 </li>
               </ul>
-              <a className="btn" href="#reserver" data-reserver>
-                Réserver mon billet →
-              </a>
+              {etat === "ouvert" ? (
+                <a className="btn" href="#reserver" data-reserver>
+                  Réserver mon billet →
+                </a>
+              ) : (
+                <span className="btn btn-ferme">{BOUTON_FERME[etat]}</span>
+              )}
             </div>
           </div>
           <div className="carte offre offre-table">
@@ -142,7 +157,7 @@ export function Billet({
           <div className="lim">
             <small>Places limitées</small>
             <h3>La salle du Carlton fixe la limite.</h3>
-            <p>Quand elle est pleine, la billetterie ferme.</p>
+            <p>{phrasePlaces(etat, restantes)}</p>
           </div>
           <div className="pratique">
             <span>

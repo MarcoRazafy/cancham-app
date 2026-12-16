@@ -22,6 +22,7 @@ import {
   selectionBillets,
   versBillet,
   type BilletSaisi,
+  REPRESENTANTS_MAX,
 } from "@/lib/billets-evenement";
 import { modesPublics } from "@/lib/reglements";
 import {
@@ -62,8 +63,6 @@ async function codeAcces(eventId: string): Promise<string> {
     if (!inscription && !ligne) return code;
   }
 }
-
-const REPRESENTANTS_MAX = 10;
 
 const PAIEMENT_EN_COURS =
   "Un paiement est en cours de confirmation pour cette inscription : attendez quelques minutes avant de recommencer.";
@@ -158,7 +157,9 @@ export async function registerForEvent(formData: FormData) {
       redirectWithErreur(fiche, PAIEMENT_EN_COURS);
     }
     await prisma.$transaction([
-      prisma.attendee.deleteMany({ where: { eventId, ...lignesDe(deja.code) } }),
+      prisma.attendee.deleteMany({
+        where: { eventId, ...lignesDe(deja.code) },
+      }),
       prisma.registration.delete({ where: { id: deja.id } }),
     ]);
   }
@@ -260,9 +261,16 @@ export async function registerForEvent(formData: FormData) {
 
 const INSCRIPTIONS_PUBLIQUES_PAR_HEURE = 10;
 
+// Pages publiques qui proposent l'inscription en plus de la fiche de l'événement :
+// les erreurs y ramènent le visiteur.
+const PAGES_INSCRIPTION = new Set(["/la-traversee"]);
+
 export async function inscriptionPublique(formData: FormData) {
   const eventId = texte(formData, "eventId");
-  const fiche = `/evenements/${eventId}`;
+  const depuis = texte(formData, "retour");
+  const fiche = PAGES_INSCRIPTION.has(depuis)
+    ? depuis
+    : `/evenements/${eventId}`;
 
   const attente = tentative(
     `inscription-publique:${await origineAppelante()}`,
@@ -345,7 +353,9 @@ export async function inscriptionPublique(formData: FormData) {
   // Une inscription non payée n'existe pas : la nouvelle tentative la remplace
   // (sauf celles d'un espace membre, qui se remplacent depuis cet espace)
   const candidates = [
-    ...new Set(anciennes.flatMap((a) => (a.code ? [codeInscription(a.code)] : []))),
+    ...new Set(
+      anciennes.flatMap((a) => (a.code ? [codeInscription(a.code)] : [])),
+    ),
   ];
   const deMembres = new Set(
     (
@@ -508,7 +518,9 @@ async function synchroniserBillets(
       })
     ).map((b) => b.id),
   );
-  const gardes = saisis.flatMap((b) => (b.id && existants.has(b.id) ? [b.id] : []));
+  const gardes = saisis.flatMap((b) =>
+    b.id && existants.has(b.id) ? [b.id] : [],
+  );
   await tx.billetEvenement.deleteMany({
     where: { eventId, public: estPublic, id: { notIn: gardes } },
   });
@@ -517,7 +529,9 @@ async function synchroniserBillets(
     if (b.id && existants.has(b.id)) {
       await tx.billetEvenement.update({ where: { id: b.id }, data });
     } else {
-      await tx.billetEvenement.create({ data: { ...data, eventId, public: estPublic } });
+      await tx.billetEvenement.create({
+        data: { ...data, eventId, public: estPublic },
+      });
     }
   }
 }
@@ -536,9 +550,13 @@ export async function saveEvent(formData: FormData) {
   // Billets : membres toujours, public seulement si l'événement est ouvert au public
   // (sinon ses billets publics restent tels quels, prêts si on le rouvre)
   const billetsMembres = lireBilletsSaisis(formData, "membres");
-  if (typeof billetsMembres === "string") redirectWithErreur(retour, billetsMembres);
-  const billetsPublic = estPublic ? lireBilletsSaisis(formData, "public") : null;
-  if (typeof billetsPublic === "string") redirectWithErreur(retour, billetsPublic);
+  if (typeof billetsMembres === "string")
+    redirectWithErreur(retour, billetsMembres);
+  const billetsPublic = estPublic
+    ? lireBilletsSaisis(formData, "public")
+    : null;
+  if (typeof billetsPublic === "string")
+    redirectWithErreur(retour, billetsPublic);
   // Résumé gardé sur l'événement (listes, statistiques) : le billet le moins cher
   const prix = prixLePlusBas(billetsMembres);
   const payant = prix > 0;
@@ -668,7 +686,8 @@ export async function saveEvent(formData: FormData) {
       });
     }
     await synchroniserBillets(tx, ev.id, false, billetsMembres);
-    if (billetsPublic) await synchroniserBillets(tx, ev.id, true, billetsPublic);
+    if (billetsPublic)
+      await synchroniserBillets(tx, ev.id, true, billetsPublic);
     return ev;
   });
 

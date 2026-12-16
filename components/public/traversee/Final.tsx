@@ -2,14 +2,21 @@ import Image from "next/image";
 import { Compte } from "@/components/public/traversee/Compte";
 import { COORDONNEES } from "@/lib/coordonnees";
 import { fmtMoney } from "@/lib/format";
-import { EVENEMENT, type Decompte } from "@/lib/traversee";
+import {
+  BOUTON_FERME,
+  EVENEMENT,
+  type Decompte,
+  type EtatBilletterie,
+} from "@/lib/traversee";
 
 export function Final({
   prixPass,
   decompte,
+  etat,
 }: {
   prixPass: number;
   decompte: Decompte;
+  etat: EtatBilletterie;
 }) {
   return (
     <section className="plein final nuit">
@@ -27,9 +34,13 @@ export function Final({
         </p>
         <Compte decompte={decompte} />
         <div className="actions">
-          <a className="btn btn-rouge" href="#reserver" data-reserver>
-            Réserver mon billet · {fmtMoney(prixPass)} →
-          </a>
+          {etat === "ouvert" ? (
+            <a className="btn btn-rouge" href="#reserver" data-reserver>
+              Réserver mon billet · {fmtMoney(prixPass)} →
+            </a>
+          ) : (
+            <span className="btn btn-ferme">{BOUTON_FERME[etat]}</span>
+          )}
         </div>
         <p className="joindre">
           {COORDONNEES.email} · {COORDONNEES.telephone}

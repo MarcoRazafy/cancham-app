@@ -1,92 +1,94 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
-import { fmtMoney } from "@/lib/format";
+import { useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { Plus, X } from "lucide-react";
 import {
-  adresseInscription,
-  EVENEMENT,
-  verifierReservation,
-  type ChampReservation,
-} from "@/lib/traversee";
-
-const CHAMPS: {
-  cle: ChampReservation;
-  libelle: string;
-  type: "text" | "email" | "tel";
-  autoComplete: string;
-  max: number;
-  placeholder?: string;
-}[] = [
-  {
-    cle: "nom",
-    libelle: "Nom",
-    type: "text",
-    autoComplete: "family-name",
-    max: 60,
-  },
-  {
-    cle: "prenom",
-    libelle: "Prénom",
-    type: "text",
-    autoComplete: "given-name",
-    max: 60,
-  },
-  {
-    cle: "entreprise",
-    libelle: "Entreprise",
-    type: "text",
-    autoComplete: "organization",
-    max: 120,
-  },
-  {
-    cle: "role",
-    libelle: "Rôle ou fonction",
-    type: "text",
-    autoComplete: "organization-title",
-    max: 80,
-  },
-  {
-    cle: "email",
-    libelle: "Adresse e-mail",
-    type: "email",
-    autoComplete: "email",
-    max: 120,
-    placeholder: "vous@entreprise.mg",
-  },
-  {
-    cle: "telephone",
-    libelle: "Téléphone",
-    type: "tel",
-    autoComplete: "tel",
-    max: 24,
-    placeholder: "+261 34 12 345 67",
-  },
-];
+  ChoixBillet,
+  premierBilletLibre,
+} from "@/components/forms/ChoixBillet";
+import { inscriptionPublique } from "@/lib/actions/events";
+import { REPRESENTANTS_MAX, type Billet } from "@/lib/billets-evenement";
+import { COORDONNEES } from "@/lib/coordonnees";
+import { suffixeCad } from "@/lib/devises";
+import { fmtMoney } from "@/lib/format";
+import { EVENEMENT } from "@/lib/traversee";
 
 const ANCRE = "#reserver";
+// Attribut pattern (drapeau v) : 6 à 30 caractères parmi + chiffres espaces ( ) . -, dont 6 chiffres
+const MOTIF_TELEPHONE = String.raw`(?=(?:[^0-9]*[0-9]){6})[+0-9\s\(\)\.\-]{6,30}`;
 
+export interface Billetterie {
+  id: string;
+  billets: Billet[];
+  /** Places encore libres dans l'événement */
+  restantes: number;
+  /** Billets payants réglables en ligne (montant suffisant, moyen de paiement actif) */
+  enLigne: string[];
+}
+
+function Envoi({ payant, bloque }: { payant: boolean; bloque: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      className="btn btn-rouge reservation-envoi"
+      disabled={pending || bloque}
+    >
+      {pending
+        ? "Un instant…"
+        : payant
+          ? "Continuer vers le paiement →"
+          : "Confirmer mon inscription →"}
+    </button>
+  );
+}
+
+// Inscription à l'événement du gala dans CanCham Connect : le visiteur passe ensuite
+// au paiement, puis reçoit un QR code par participant, comme pour les autres événements.
 export function Reservation({
-  plateforme,
-  prixPass,
+  billetterie,
+  tauxCad = null,
 }: {
-  plateforme: string;
-  prixPass: number;
+  billetterie: Billetterie;
+  tauxCad?: number | null;
 }) {
   const fenetre = useRef<HTMLDialogElement>(null);
-  const [erreurs, setErreurs] = useState<
-    Partial<Record<ChampReservation, string>>
-  >({});
-  const [depart, setDepart] = useState(false);
+  const [billet, setBillet] = useState(() =>
+    premierBilletLibre(billetterie.billets),
+  );
+  const [personnes, setPersonnes] = useState<number[]>([0]);
+  const prochaine = useRef(1);
+  // Participant dont le champ reçoit le focus après un ajout ou un retrait
+  const aFocaliser = useRef<number | null>(null);
+
+  useEffect(() => {
+    const cle = aFocaliser.current;
+    if (cle === null) return;
+    aFocaliser.current = null;
+    fenetre.current
+      ?.querySelector<HTMLInputElement>(`[data-personne="${cle}"] input`)
+      ?.focus();
+  }, [personnes]);
+
+  const ajouter = () => {
+    const cle = prochaine.current++;
+    aFocaliser.current = cle;
+    setPersonnes((l) => [...l, cle]);
+  };
+
+  const retirer = (cle: number) => {
+    const i = personnes.indexOf(cle);
+    aFocaliser.current = personnes[i - 1] ?? null;
+    setPersonnes((l) => l.filter((k) => k !== cle));
+  };
 
   useEffect(() => {
     const ouvrir = () => {
       const d = fenetre.current;
       if (!d || d.open) return;
-      setErreurs({});
-      setDepart(false);
       d.showModal();
-      d.querySelector<HTMLInputElement>("input")?.focus();
+      d.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus();
     };
     const auClic = (e: MouseEvent) => {
       const cible = e.target instanceof Element ? e.target : null;
@@ -102,7 +104,6 @@ export function Reservation({
   const fermer = () => fenetre.current?.close();
 
   const auFermer = () => {
-    setDepart(false);
     if (window.location.hash === ANCRE) {
       history.replaceState(
         null,
@@ -112,26 +113,21 @@ export function Reservation({
     }
   };
 
-  const soumettre = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const donnees = new FormData(e.currentTarget);
-    const verdict = verifierReservation(
-      Object.fromEntries(CHAMPS.map((c) => [c.cle, donnees.get(c.cle)])),
-    );
-    if (!verdict.ok) {
-      setErreurs(verdict.erreurs);
-      const premier = CHAMPS.find((c) => verdict.erreurs[c.cle]);
-      if (premier) {
-        e.currentTarget
-          .querySelector<HTMLInputElement>(`[name="${premier.cle}"]`)
-          ?.focus();
-      }
-      return;
-    }
-    setErreurs({});
-    setDepart(true);
-    window.location.assign(adresseInscription(plateforme, verdict.valeurs));
-  };
+  const prix = billet?.prix ?? 0;
+  const payant = prix > 0;
+  // Un billet payant se règle uniquement en ligne : sans paiement en ligne, pas d'inscription
+  const bloque =
+    !billet || (payant && !billetterie.enLigne.includes(billet.id));
+  const plafond = Math.max(
+    1,
+    Math.min(
+      REPRESENTANTS_MAX,
+      billetterie.restantes,
+      billet?.restantes ?? REPRESENTANTS_MAX,
+    ),
+  );
+  const plusieursBillets = billetterie.billets.length > 1;
+  const total = prix * personnes.length;
 
   return (
     <dialog
@@ -157,54 +153,146 @@ export function Reservation({
         </p>
         <h2 id="reservation-titre">Réserver mon billet</h2>
         <p className="reservation-intro">
-          Vos coordonnées d’abord. Vous créerez ensuite votre accès sur la
-          plateforme La Traversée. Billet : {fmtMoney(prixPass)}.
+          Vos coordonnées, puis le paiement en ligne.{" "}
+          {payant ? (
+            <>
+              Billet{plusieursBillets && billet ? ` ${billet.nom}` : ""} :{" "}
+              {fmtMoney(prix)}
+              {suffixeCad(prix, tauxCad)} par personne.
+            </>
+          ) : (
+            "Inscription gratuite."
+          )}
         </p>
 
-        <form noValidate onSubmit={soumettre}>
+        <form action={inscriptionPublique}>
+          <input type="hidden" name="eventId" value={billetterie.id} />
+          <input type="hidden" name="retour" value="/la-traversee" />
+          {plusieursBillets ? (
+            <div className="reservation-billets">
+              <ChoixBillet
+                billets={billetterie.billets}
+                onChoix={setBillet}
+                tauxCad={tauxCad}
+              />
+            </div>
+          ) : (
+            <ChoixBillet billets={billetterie.billets} />
+          )}
+
           <div className="reservation-grille">
-            {CHAMPS.map((c) => {
-              const erreur = erreurs[c.cle];
-              return (
-                <label key={c.cle} className="reservation-champ">
-                  <span>{c.libelle}</span>
-                  <input
-                    name={c.cle}
-                    type={c.type}
-                    required
-                    maxLength={c.max}
-                    autoComplete={c.autoComplete}
-                    placeholder={c.placeholder}
-                    inputMode={
-                      c.type === "email"
-                        ? "email"
-                        : c.type === "tel"
-                          ? "tel"
-                          : undefined
-                    }
-                    aria-invalid={erreur ? true : undefined}
-                    aria-describedby={
-                      erreur ? `reservation-erreur-${c.cle}` : undefined
-                    }
-                  />
-                  {erreur ? (
-                    <small id={`reservation-erreur-${c.cle}`} role="alert">
-                      {erreur}
-                    </small>
-                  ) : null}
-                </label>
-              );
-            })}
+            <label className="reservation-champ reservation-large">
+              <span>Entreprise</span>
+              <input
+                name="entreprise"
+                type="text"
+                required
+                maxLength={120}
+                autoComplete="organization"
+                placeholder="Ou N/A à titre personnel"
+              />
+            </label>
           </div>
-          <button
-            type="submit"
-            className="btn btn-rouge reservation-envoi"
-            disabled={depart}
-          >
-            {depart ? "Redirection…" : "Continuer vers mon inscription →"}
-          </button>
+
+          <fieldset className="reservation-personnes">
+            <legend>
+              Participants <small>un QR code chacun, {plafond} au plus</small>
+            </legend>
+            {personnes.map((cle, i) => (
+              <div
+                key={cle}
+                className="reservation-personne"
+                data-personne={cle}
+              >
+                <label className="reservation-champ">
+                  <span>Participant {i + 1}</span>
+                  <input
+                    name="representant"
+                    type="text"
+                    required
+                    maxLength={80}
+                    autoComplete={i === 0 ? "name" : "off"}
+                    placeholder="Prénom et nom"
+                  />
+                </label>
+                {i > 0 ? (
+                  <button
+                    type="button"
+                    className="reservation-retirer"
+                    aria-label={`Retirer le participant ${i + 1}`}
+                    onClick={() => retirer(cle)}
+                  >
+                    <X size={16} aria-hidden />
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            {personnes.length < plafond ? (
+              <button
+                type="button"
+                className="reservation-ajouter"
+                onClick={ajouter}
+              >
+                <Plus size={16} aria-hidden /> Ajouter un participant
+              </button>
+            ) : null}
+          </fieldset>
+
+          <div className="reservation-grille">
+            <label className="reservation-champ">
+              <span>Adresse e-mail</span>
+              <input
+                name="email"
+                type="email"
+                inputMode="email"
+                required
+                maxLength={120}
+                autoComplete="email"
+                placeholder="vous@entreprise.mg"
+              />
+            </label>
+            <label className="reservation-champ">
+              <span>Téléphone</span>
+              <input
+                name="telephone"
+                type="tel"
+                inputMode="tel"
+                required
+                maxLength={24}
+                // Même règle que telephoneValide : au moins 6 chiffres, vérifiée avant l'envoi
+                pattern={MOTIF_TELEPHONE}
+                title="Au moins 6 chiffres, par exemple +261 34 12 345 67"
+                autoComplete="tel"
+                placeholder="+261 34 12 345 67"
+              />
+            </label>
+          </div>
+
+          {payant ? (
+            <p className="reservation-total">
+              <span>
+                Total · {personnes.length} billet
+                {personnes.length > 1 ? "s" : ""}
+              </span>
+              <b>
+                {fmtMoney(total)}
+                <small>{suffixeCad(total, tauxCad)}</small>
+              </b>
+            </p>
+          ) : null}
+
+          {bloque && billet ? (
+            <p className="reservation-alerte" role="status">
+              Le paiement en ligne est momentanément indisponible. Écrivez-nous
+              à <a href={`mailto:${COORDONNEES.email}`}>{COORDONNEES.email}</a>{" "}
+              pour réserver.
+            </p>
+          ) : null}
+
+          <Envoi payant={payant} bloque={bloque} />
           <p className="reservation-mention">
-            Vous finaliserez votre inscription sur la plateforme La Traversée
+            Les QR codes de chaque participant arrivent à cette adresse
+            {payant ? " dès le paiement confirmé" : ""}.
           </p>
         </form>
       </div>
