@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Plus, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   ChoixBillet,
   premierBilletLibre,
 } from "@/components/forms/ChoixBillet";
 import { inscriptionPublique } from "@/lib/actions/events";
-import { REPRESENTANTS_MAX, type Billet } from "@/lib/billets-evenement";
+import type { Billet } from "@/lib/billets-evenement";
 import { COORDONNEES } from "@/lib/coordonnees";
 import { suffixeCad } from "@/lib/devises";
 import { fmtMoney } from "@/lib/format";
@@ -44,8 +44,8 @@ function Envoi({ payant, bloque }: { payant: boolean; bloque: boolean }) {
   );
 }
 
-// Inscription à l'événement du gala dans CanCham Connect : le visiteur passe ensuite
-// au paiement, puis reçoit un QR code par participant, comme pour les autres événements.
+// Inscription à l'événement du gala dans CanCham Connect : une réservation par personne.
+// Le visiteur passe ensuite au paiement, puis reçoit son QR code, comme pour les autres événements.
 export function Reservation({
   billetterie,
   tauxCad = null,
@@ -57,32 +57,6 @@ export function Reservation({
   const [billet, setBillet] = useState(() =>
     premierBilletLibre(billetterie.billets),
   );
-  const [personnes, setPersonnes] = useState<number[]>([0]);
-  const prochaine = useRef(1);
-  // Participant dont le champ reçoit le focus après un ajout ou un retrait
-  const aFocaliser = useRef<number | null>(null);
-
-  useEffect(() => {
-    const cle = aFocaliser.current;
-    if (cle === null) return;
-    aFocaliser.current = null;
-    fenetre.current
-      ?.querySelector<HTMLInputElement>(`[data-personne="${cle}"] input`)
-      ?.focus();
-  }, [personnes]);
-
-  const ajouter = () => {
-    const cle = prochaine.current++;
-    aFocaliser.current = cle;
-    setPersonnes((l) => [...l, cle]);
-  };
-
-  const retirer = (cle: number) => {
-    const i = personnes.indexOf(cle);
-    aFocaliser.current = personnes[i - 1] ?? null;
-    setPersonnes((l) => l.filter((k) => k !== cle));
-  };
-
   useEffect(() => {
     const ouvrir = () => {
       const d = fenetre.current;
@@ -118,16 +92,7 @@ export function Reservation({
   // Un billet payant se règle uniquement en ligne : sans paiement en ligne, pas d'inscription
   const bloque =
     !billet || (payant && !billetterie.enLigne.includes(billet.id));
-  const plafond = Math.max(
-    1,
-    Math.min(
-      REPRESENTANTS_MAX,
-      billetterie.restantes,
-      billet?.restantes ?? REPRESENTANTS_MAX,
-    ),
-  );
   const plusieursBillets = billetterie.billets.length > 1;
-  const total = prix * personnes.length;
 
   return (
     <dialog
@@ -182,6 +147,17 @@ export function Reservation({
 
           <div className="reservation-grille">
             <label className="reservation-champ reservation-large">
+              <span>Nom et prénom</span>
+              <input
+                name="representant"
+                type="text"
+                required
+                maxLength={80}
+                autoComplete="name"
+                placeholder="Prénom et nom"
+              />
+            </label>
+            <label className="reservation-champ reservation-large">
               <span>Entreprise</span>
               <input
                 name="entreprise"
@@ -193,50 +169,6 @@ export function Reservation({
               />
             </label>
           </div>
-
-          <fieldset className="reservation-personnes">
-            <legend>
-              Participants <small>un QR code chacun, {plafond} au plus</small>
-            </legend>
-            {personnes.map((cle, i) => (
-              <div
-                key={cle}
-                className="reservation-personne"
-                data-personne={cle}
-              >
-                <label className="reservation-champ">
-                  <span>Participant {i + 1}</span>
-                  <input
-                    name="representant"
-                    type="text"
-                    required
-                    maxLength={80}
-                    autoComplete={i === 0 ? "name" : "off"}
-                    placeholder="Prénom et nom"
-                  />
-                </label>
-                {i > 0 ? (
-                  <button
-                    type="button"
-                    className="reservation-retirer"
-                    aria-label={`Retirer le participant ${i + 1}`}
-                    onClick={() => retirer(cle)}
-                  >
-                    <X size={16} aria-hidden />
-                  </button>
-                ) : null}
-              </div>
-            ))}
-            {personnes.length < plafond ? (
-              <button
-                type="button"
-                className="reservation-ajouter"
-                onClick={ajouter}
-              >
-                <Plus size={16} aria-hidden /> Ajouter un participant
-              </button>
-            ) : null}
-          </fieldset>
 
           <div className="reservation-grille">
             <label className="reservation-champ">
@@ -270,13 +202,10 @@ export function Reservation({
 
           {payant ? (
             <p className="reservation-total">
-              <span>
-                Total · {personnes.length} billet
-                {personnes.length > 1 ? "s" : ""}
-              </span>
+              <span>Total · 1 billet</span>
               <b>
-                {fmtMoney(total)}
-                <small>{suffixeCad(total, tauxCad)}</small>
+                {fmtMoney(prix)}
+                <small>{suffixeCad(prix, tauxCad)}</small>
               </b>
             </p>
           ) : null}
@@ -291,7 +220,7 @@ export function Reservation({
 
           <Envoi payant={payant} bloque={bloque} />
           <p className="reservation-mention">
-            Les QR codes de chaque participant arrivent à cette adresse
+            Votre QR code arrive à cette adresse
             {payant ? " dès le paiement confirmé" : ""}.
           </p>
         </form>
