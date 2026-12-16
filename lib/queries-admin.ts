@@ -4,6 +4,10 @@ import { blocsEnregistres, type Bloc } from "@/lib/blocs";
 import { INSCRIPTION_COMPTEE } from "@/lib/billets-evenement";
 import { codeInscription } from "@/lib/codes-accueil";
 import { prisma } from "@/lib/db";
+import {
+  regrouperEnAttente,
+  type InscriptionEnAttente,
+} from "@/lib/inscriptions-en-attente";
 import { RESOURCE_CAT_LABEL } from "@/lib/enums";
 import { jourBase } from "@/lib/format";
 import { codesDeFamille, type FamilleJournal } from "@/lib/journal";
@@ -260,14 +264,42 @@ export async function getParticipants(eventId: string): Promise<Participant[]> {
           {
             ...p,
             statut,
-            origine: parEquipe || !code
-              ? ("equipe" as const)
-              : deMembres.has(codeInscription(code))
-                ? ("membre" as const)
-                : ("public" as const),
+            origine:
+              parEquipe || !code
+                ? ("equipe" as const)
+                : deMembres.has(codeInscription(code))
+                  ? ("membre" as const)
+                  : ("public" as const),
           },
         ],
   );
+}
+
+// Inscriptions payantes dont le paiement n'est pas confirmé : hors liste d'accueil et hors places,
+// montrées à part pour que l'équipe puisse relancer
+export async function getInscriptionsEnAttente(
+  eventId: string,
+): Promise<InscriptionEnAttente[]> {
+  const [lignes, inscriptions] = await Promise.all([
+    prisma.attendee.findMany({
+      where: { eventId, statut: "a_valider", code: { not: null } },
+      select: {
+        code: true,
+        nom: true,
+        entreprise: true,
+        email: true,
+        telephone: true,
+        billetNom: true,
+        montant: true,
+        createdAt: true,
+      },
+    }),
+    prisma.registration.findMany({
+      where: { eventId },
+      select: { code: true },
+    }),
+  ]);
+  return regrouperEnAttente(lignes, new Set(inscriptions.map((r) => r.code)));
 }
 
 export interface RessourceAdmin {
@@ -376,8 +408,10 @@ export async function getAdministrateurs(): Promise<CompteEquipe[]> {
   }));
 }
 
-export interface CompteMembre
-  extends Omit<CompteEquipe, "niveau" | "profilCompta"> {
+export interface CompteMembre extends Omit<
+  CompteEquipe,
+  "niveau" | "profilCompta"
+> {
   membre: {
     id: string;
     nom: string;

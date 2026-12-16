@@ -256,6 +256,41 @@ export async function courrielBilletsEvenement(
   };
 }
 
+// Inscription publique revenue d'un autre appareil alors qu'un paiement est ouvert :
+// le lien de paiement part à l'adresse de l'inscription, jamais à l'écran de celui qui la tape.
+export function courrielReprisePaiement(
+  a: string,
+  d: {
+    evenement: string;
+    quand: string;
+    lieu: string;
+    noms: string[];
+    montant: string;
+    lien: string;
+  },
+): Courriel {
+  const n = d.noms.length;
+  return {
+    a,
+    sujet: `Reprendre votre paiement — ${d.evenement}`,
+    ...gabarit({
+      titre: "Reprenez votre paiement",
+      paragraphes: [
+        "Bonjour,",
+        `Votre inscription à « ${d.evenement} » attend son paiement : ${n > 1 ? `${n} participants` : "1 participant"} (${d.noms.join(", ")}), ${d.montant} à régler.`,
+        `Quand : ${d.quand}`,
+        `Où : ${d.lieu}`,
+        "Ce lien ouvre la page de paiement de votre inscription. Dès le paiement confirmé, les QR codes de chaque participant arrivent à cette adresse.",
+      ],
+      bouton: { libelle: "Reprendre mon paiement", url: d.lien },
+      apres: [
+        "Si vous avez déjà payé, ignorez ce message : vos QR codes partent dès que le paiement est confirmé.",
+        "Vous n’êtes pas à l’origine de cette inscription ? Ignorez ce message : elle ne compte pas tant qu’elle n’est pas payée.",
+      ],
+    }),
+  };
+}
+
 export function courrielReglementEcarte(
   a: string,
   d: { evenement: string; reference: string; lien: string },

@@ -26,6 +26,7 @@ import {
   X,
   Globe,
   LockKeyhole,
+  Mail,
 } from "lucide-react";
 import { Compteur, Jauge, Onglets, Panneau, Vide } from "@/components/admin/ui";
 import { ScannerQr } from "@/components/admin/ScannerQr";
@@ -41,7 +42,12 @@ import { Card, Pill } from "@/components/ui";
 import { plageHoraire } from "@/lib/agenda";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { getEvent, getMembers } from "@/lib/queries";
-import { getParticipants } from "@/lib/queries-admin";
+import { getInscriptionsEnAttente, getParticipants } from "@/lib/queries-admin";
+import { urlPublique } from "@/lib/courriel";
+import {
+  quandInscrit,
+  type InscriptionEnAttente,
+} from "@/lib/inscriptions-en-attente";
 import { prixBillet } from "@/lib/billets-evenement";
 import { estTermine, maintenant, marquerAbsentsPasses } from "@/lib/presences";
 import { plat } from "@/lib/texte";
@@ -51,6 +57,7 @@ const ONGLETS = [
   { cle: "attendus", libelle: "À accueillir" },
   { cle: "presents", libelle: "Présents" },
   { cle: "absents", libelle: "Absents" },
+  { cle: "attente", libelle: "Paiement en attente" },
 ] as const;
 
 const STATUT_ONGLET = {
@@ -97,9 +104,11 @@ export default async function EvenementAdmin({
   if (!e) notFound();
 
   await marquerAbsentsPasses(id);
-  const [participants, membres] = await Promise.all([
+  const [participants, membres, enAttente, racine] = await Promise.all([
     getParticipants(id),
     getMembers(),
+    getInscriptionsEnAttente(id),
+    urlPublique(""),
   ]);
 
   const onglet = ONGLETS.some((o) => o.cle === sp.onglet)
@@ -124,9 +133,16 @@ export default async function EvenementAdmin({
       )
     : participants;
   const liste =
-    onglet === "tous"
+    onglet === "tous" || onglet === "attente"
       ? trouves
       : trouves.filter((p) => p.statut === STATUT_ONGLET[onglet]);
+  const attentes = recherche
+    ? enAttente.filter((a) =>
+        plat(
+          `${a.noms.join(" ")} ${a.entreprise} ${a.email} ${a.telephone ?? ""}`,
+        ).includes(plat(recherche)),
+      )
+    : enAttente;
 
   const compte = (s: "a_valider" | "confirme" | "present" | "absent") =>
     participants.filter((p) => p.statut === s).length;
@@ -199,7 +215,9 @@ export default async function EvenementAdmin({
               <Pill tone={membresPayant ? "warn" : "ok"}>
                 Membres ·{" "}
                 {billetsMembres.length > 1
-                  ? billetsMembres.map((b) => `${b.nom} ${prixBillet(b.prix)}`).join(", ")
+                  ? billetsMembres
+                      .map((b) => `${b.nom} ${prixBillet(b.prix)}`)
+                      .join(", ")
                   : membresPayant
                     ? fmtMoney(billetsMembres[0]?.prix ?? e.prix)
                     : "Inclus"}
@@ -208,7 +226,9 @@ export default async function EvenementAdmin({
                 <Pill tone={publicPayant ? "warn" : "ok"}>
                   Public ·{" "}
                   {billetsPublic.length > 1
-                    ? billetsPublic.map((b) => `${b.nom} ${prixBillet(b.prix)}`).join(", ")
+                    ? billetsPublic
+                        .map((b) => `${b.nom} ${prixBillet(b.prix)}`)
+                        .join(", ")
                     : prixBillet(billetsPublic[0]?.prix ?? e.prixPublic)}
                 </Pill>
               ) : null}
@@ -400,7 +420,9 @@ export default async function EvenementAdmin({
                 compte:
                   o.cle === "tous"
                     ? participants.length
-                    : compte(STATUT_ONGLET[o.cle]),
+                    : o.cle === "attente"
+                      ? enAttente.length
+                      : compte(STATUT_ONGLET[o.cle]),
               }))}
             />
             <form action={base} className="relative max-w-[360px] mb-4">
@@ -426,7 +448,14 @@ export default async function EvenementAdmin({
             </form>
           </div>
 
-          {visibles.length ? (
+          {onglet === "attente" ? (
+            <ListeEnAttente
+              inscriptions={attentes}
+              recherche={recherche}
+              evenement={{ id: e.id, titre: e.titre }}
+              racine={racine}
+            />
+          ) : visibles.length ? (
             <ul className="list-none m-0 p-0 border-t border-line">
               {visibles.map((p) => (
                 <li
@@ -496,7 +525,7 @@ export default async function EvenementAdmin({
             </Vide>
           )}
 
-          {liste.length ? (
+          {onglet !== "attente" && liste.length ? (
             <Pagination
               total={liste.length}
               page={page}
@@ -692,5 +721,87 @@ function Pagination({
         </nav>
       ) : null}
     </div>
+  );
+}
+
+// Inscriptions payantes non réglées : ni place ni QR code tant que le paiement n'est pas confirmé
+function ListeEnAttente({
+  inscriptions,
+  recherche,
+  evenement,
+  racine,
+}: {
+  inscriptions: InscriptionEnAttente[];
+  recherche: string;
+  evenement: { id: string; titre: string };
+  racine: string;
+}) {
+  if (!inscriptions.length) {
+    return (
+      <Vide icone={<Clock size={26} />}>
+        {recherche
+          ? `Personne ne correspond à « ${recherche} ».`
+          : "Aucune inscription en attente de paiement."}
+      </Vide>
+    );
+  }
+  return (
+    <ul className="list-none m-0 p-0 border-t border-line">
+      {inscriptions.map((a) => {
+        const { ton, libelle, Icone } = ORIGINES[a.origine];
+        const n = a.noms.length;
+        // Relance par e-mail, avec le lien qui rouvre directement la page de paiement
+        const lien = `${racine}/evenements/${evenement.id}/billet?${new URLSearchParams({ code: a.code })}`;
+        const relance = `mailto:${a.email}?${new URLSearchParams({
+          subject: `Votre inscription à « ${evenement.titre} »`,
+          body: [
+            "Bonjour,",
+            "",
+            `Votre inscription à « ${evenement.titre} » (${n} participant${n > 1 ? "s" : ""}, ${fmtMoney(a.montant)}) attend toujours son paiement. Vous pouvez la régler en ligne ici : ${lien}`,
+            "",
+            "Dès le paiement confirmé, les QR codes de chaque participant arrivent par e-mail.",
+            "",
+            "L’équipe de la CanCham",
+          ].join("\n"),
+        })
+          .toString()
+          .replace(/\+/g, "%20")}`;
+        return (
+          <li
+            key={a.code}
+            className="flex items-center gap-3 px-6 py-3 border-b border-line last:border-b-0 flex-wrap sm:flex-nowrap"
+          >
+            <span className="min-w-0 flex-1 basis-[200px]">
+              <span className="block text-[14px] font-semibold text-ink truncate">
+                {a.noms.join(", ")}
+              </span>
+              <span className="block text-[12.5px] text-muted truncate">
+                {a.entreprise} · {a.email}
+                {a.telephone ? ` · ${a.telephone}` : ""}
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <Pill tone={ton} icon={<Icone size={11} />}>
+                {libelle}
+              </Pill>
+              <Pill icon={<Ticket size={11} />}>
+                {a.billets.length ? `${a.billets.join(", ")} · ` : ""}
+                {fmtMoney(a.montant)}
+              </Pill>
+              <Pill tone="muted" icon={<Clock size={11} />}>
+                Inscrit le {quandInscrit(a.depuis)}
+              </Pill>
+            </span>
+            <a
+              href={relance}
+              aria-label={`Relancer ${a.noms[0]} par e-mail`}
+              className="btn-contour btn-contour-sm text-ink no-underline hover:bg-surface-2"
+            >
+              <Mail size={14} /> Relancer
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

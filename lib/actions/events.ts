@@ -11,9 +11,23 @@ import { EVENT_FORMAT_DB, toISODate } from "@/lib/enums";
 import { estHeure, estJourISO } from "@/lib/agenda";
 import { redirectWithErreur, redirectWithFlash } from "@/lib/flash";
 import { fmtDate, fmtMoney, jourBase } from "@/lib/format";
-import { urlPublique } from "@/lib/courriel";
+import { envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { minutes, origineAppelante, tentative } from "@/lib/limite";
-import { envoyerBillets, lignesDe } from "@/lib/billets";
+import {
+  envoyerBillets,
+  lignesDe,
+  quandEvenement,
+  type EvenementCourriel,
+} from "@/lib/billets";
+import { courrielReprisePaiement } from "@/lib/modeles-courriels";
+import {
+  regrouperEnAttente,
+  saisieIdentique,
+} from "@/lib/inscriptions-en-attente";
+import {
+  inscriptionDuNavigateur,
+  retenirInscription,
+} from "@/lib/inscriptions-navigateur";
 import {
   choisirBillet,
   lireBilletsSaisis,
@@ -265,6 +279,53 @@ const INSCRIPTIONS_PUBLIQUES_PAR_HEURE = 10;
 // les erreurs y ramènent le visiteur.
 const PAGES_INSCRIPTION = new Set(["/la-traversee"]);
 
+// Un paiement est ouvert pour l'inscription en attente : on la reprend au lieu de la remplacer,
+// sinon ce paiement, confirmé ensuite, ne retrouverait plus ses billets.
+async function reprendrePaiement(
+  event: EvenementCourriel,
+  base: string,
+  lignes: Parameters<typeof regrouperEnAttente>[0],
+  fiche: string,
+  saisie: { noms: string[]; entreprise: string; telephone: string },
+): Promise<never> {
+  const page = `/evenements/${event.id}/billet?${new URLSearchParams({ code: base })}`;
+  // Même navigateur : droit à la page de paiement
+  if (await inscriptionDuNavigateur(base)) {
+    redirectWithFlash(
+      page,
+      saisieIdentique(lignes, saisie)
+        ? "Un paiement est déjà ouvert pour votre inscription : reprenez-le ci-dessous."
+        : "Un paiement est déjà ouvert pour votre première inscription : reprenez-le ci-dessous. Pour la modifier, recommencez dans 15 minutes.",
+    );
+  }
+  // Autre appareil : le lien part à l'adresse de l'inscription (une fois par quart d'heure au plus),
+  // jamais à l'écran de celui qui a tapé l'adresse
+  const [attente] = regrouperEnAttente(lignes, new Set());
+  if (!tentative(`reprise-paiement:${base}`, 1, 15 * 60 * 1000)) {
+    const lien = await urlPublique(page);
+    after(async () =>
+      envoyerCourriel(
+        courrielReprisePaiement(attente.email, {
+          evenement: event.titre,
+          quand: quandEvenement(event),
+          lieu: event.lieu,
+          noms: attente.noms,
+          montant: fmtMoney(attente.montant),
+          lien,
+        }),
+      ),
+    );
+    redirectWithFlash(
+      fiche,
+      `Une inscription à cette adresse attend déjà son paiement : le lien pour la régler vient de partir à ${attente.email}.`,
+    );
+  }
+  redirectWithFlash(
+    fiche,
+    `Une inscription à cette adresse attend déjà son paiement : le lien pour la régler a été envoyé à ${attente.email} il y a quelques minutes.`,
+  );
+}
+
 export async function inscriptionPublique(formData: FormData) {
   const eventId = texte(formData, "eventId");
   const depuis = texte(formData, "retour");
@@ -342,7 +403,17 @@ export async function inscriptionPublique(formData: FormData) {
       email: { equals: email, mode: "insensitive" },
       code: { not: null },
     },
-    select: { code: true, statut: true },
+    select: {
+      code: true,
+      statut: true,
+      nom: true,
+      entreprise: true,
+      email: true,
+      telephone: true,
+      billetNom: true,
+      montant: true,
+      createdAt: true,
+    },
   });
   if (anciennes.some((a) => a.statut !== "a_valider")) {
     redirectWithErreur(
@@ -368,7 +439,13 @@ export async function inscriptionPublique(formData: FormData) {
   const abandonnees = candidates.filter((c) => !deMembres.has(c));
   for (const base of abandonnees) {
     if (await paiementEnCours({ code: base })) {
-      redirectWithErreur(fiche, PAIEMENT_EN_COURS);
+      await reprendrePaiement(
+        event,
+        base,
+        anciennes.filter((a) => a.code && codeInscription(a.code) === base),
+        fiche,
+        { noms, entreprise, telephone },
+      );
     }
   }
   if (abandonnees.length) {
@@ -426,6 +503,9 @@ export async function inscriptionPublique(formData: FormData) {
           }),
         ]),
   ]);
+
+  // Ce navigateur pourra revenir directement au paiement s'il n'aboutit pas
+  if (aRegler) await retenirInscription(code);
 
   // Billet payant : pas d'e-mail ni d'annonce avant le paiement, on passe directement au paiement.
   // Les billets partent à la confirmation (delivrerBilletsPublics).
