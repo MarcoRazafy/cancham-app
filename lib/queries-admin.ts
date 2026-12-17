@@ -220,6 +220,7 @@ export async function getDemandesAchat(limite = 5): Promise<EntreeJournal[]> {
 export interface Participant {
   id: string;
   nom: string;
+  fonction: string | null;
   entreprise: string;
   email: string;
   telephone: string | null;
@@ -241,6 +242,7 @@ export async function getParticipants(eventId: string): Promise<Participant[]> {
       select: {
         id: true,
         nom: true,
+        fonction: true,
         entreprise: true,
         email: true,
         telephone: true,

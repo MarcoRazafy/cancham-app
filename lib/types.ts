@@ -80,6 +80,8 @@ export interface CanchamEvent {
   payant: boolean;
   prix: number;
   public: boolean;
+  /** Nombre de places affiché sur la page publique (sinon seul « Complet » apparaît) */
+  placesPubliques: boolean;
   prixPublic: number;
   /** Types de billets proposés (Standard, VIP…) : chargés sur la fiche d'un événement */
   billets?: { membres: Billet[]; public: Billet[] };

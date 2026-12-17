@@ -23,6 +23,8 @@ export interface Billetterie {
   billets: Billet[];
   /** Places encore libres dans l'événement */
   restantes: number;
+  /** « Plus que N places » affiché (réglage de l'événement) */
+  afficherPlaces: boolean;
   /** Billets payants réglables en ligne (montant suffisant, moyen de paiement actif) */
   enLigne: string[];
 }
@@ -139,6 +141,7 @@ export function Reservation({
                 billets={billetterie.billets}
                 onChoix={setBillet}
                 tauxCad={tauxCad}
+                afficherPlaces={billetterie.afficherPlaces}
               />
             </div>
           ) : (
@@ -157,7 +160,18 @@ export function Reservation({
                 placeholder="Prénom et nom"
               />
             </label>
-            <label className="reservation-champ reservation-large">
+            <label className="reservation-champ">
+              <span>Fonction</span>
+              <input
+                name="fonction"
+                type="text"
+                required
+                maxLength={80}
+                autoComplete="organization-title"
+                placeholder="Ex. Directrice commerciale"
+              />
+            </label>
+            <label className="reservation-champ">
               <span>Entreprise</span>
               <input
                 name="entreprise"

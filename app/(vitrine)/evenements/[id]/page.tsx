@@ -28,7 +28,11 @@ import { fmtDate } from "@/lib/format";
 import { estTermine } from "@/lib/presences";
 import { getEvent, getProchainsEvenements } from "@/lib/queries";
 import { modesPublics } from "@/lib/reglements";
-import { resumePrix, resumePrixCad } from "@/lib/billets-evenement";
+import {
+  billetComplet,
+  resumePrix,
+  resumePrixCad,
+} from "@/lib/billets-evenement";
 
 export async function generateMetadata({
   params,
@@ -82,8 +86,10 @@ export default async function EvenementPublic({
 
   const billets = e.billets?.public ?? [];
   const prixCad = resumePrixCad(billets, e.prixPublic, tauxCad);
-  // Il reste de la place dans l'événement et dans au moins un billet
-  const ouvert = restantes > 0 && billets.some((b) => b.restantes !== 0);
+  // Il reste de la place dans l'événement et dans au moins un billet, pour toutes ses personnes
+  const ouvert = billets.some(
+    (b) => !billetComplet(b) && b.personnes <= restantes,
+  );
   // Billets payants réglables en ligne : leur prix atteint le minimum et un moyen de paiement est actif
   const enLigne = (
     await Promise.all(
@@ -161,9 +167,11 @@ export default async function EvenementPublic({
                 </div>
               ) : null}
               <p className="text-[13px] text-muted mt-1.5 mb-5">
-                {ouvert
-                  ? `${restantes} place${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
-                  : "Événement complet"}
+                {!ouvert
+                  ? "Événement complet"
+                  : e.placesPubliques
+                    ? `${restantes} place${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
+                    : "Inscriptions ouvertes"}
               </p>
 
               {termine ? (
@@ -178,6 +186,7 @@ export default async function EvenementPublic({
                     titre: e.titre,
                     lieu: e.lieu,
                     restantes,
+                    afficherPlaces: e.placesPubliques,
                     billets,
                     enLigne,
                   }}

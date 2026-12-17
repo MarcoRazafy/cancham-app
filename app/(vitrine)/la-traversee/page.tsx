@@ -64,7 +64,11 @@ export default async function LaTraverseePage() {
   const evenement = await getEvenementPublicDuJour(
     EVENEMENT.dateGala.slice(0, 10),
   );
-  const billets = evenement?.billets?.public ?? [];
+  // Billets individuels seulement : la table de 10 se réserve par e-mail (offre « Table »)
+  const billets = (evenement?.billets?.public ?? []).filter(
+    (b) => b.personnes === 1,
+  );
+  const afficherPlaces = evenement?.placesPubliques ?? true;
   const restantes = evenement
     ? Math.max(0, evenement.cap - evenement.inscrits)
     : 0;
@@ -112,12 +116,19 @@ export default async function LaTraverseePage() {
         tauxCad={tauxCad}
         etat={etat}
         restantes={restantes}
+        afficherPlaces={afficherPlaces}
       />
       <div className="vitrine-claire la-traversee">
         <Final prixPass={prixPass} decompte={compte} etat={etat} />
         {evenement && etat === "ouvert" ? (
           <Reservation
-            billetterie={{ id: evenement.id, billets, restantes, enLigne }}
+            billetterie={{
+              id: evenement.id,
+              billets,
+              restantes,
+              afficherPlaces,
+              enLigne,
+            }}
             tauxCad={tauxCad}
           />
         ) : null}

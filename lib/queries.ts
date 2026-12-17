@@ -31,6 +31,7 @@ import {
   codeInscription,
   estCodeInscription,
   extraireCode,
+  rangCode,
 } from "@/lib/codes-accueil";
 import { visiteurDuFil } from "@/lib/support-visiteur";
 import { blocsEnregistres, type Bloc } from "@/lib/blocs";
@@ -203,6 +204,7 @@ export async function getEvents(): Promise<CanchamEvent[]> {
     payant: e.payant,
     prix: e.prix,
     public: e.public,
+    placesPubliques: e.placesPubliques,
     prixPublic: e.prixPublic,
     billets: billetsParListe(e.billets),
     desc: e.desc,
@@ -238,7 +240,10 @@ export async function getBilletsPublics(eventId: string, code: string) {
     }),
   ]);
   if (membre) return [];
-  return lignes.flatMap((l) => (l.code ? [{ ...l, code: l.code }] : []));
+  // Dans l'ordre des personnes : l'acheteur, puis 2, 3… 10
+  return lignes
+    .flatMap((l) => (l.code ? [{ ...l, code: l.code }] : []))
+    .sort((a, b) => rangCode(a.code) - rangCode(b.code));
 }
 
 export async function getEvent(id: string): Promise<CanchamEvent | null> {
@@ -263,6 +268,7 @@ export async function getEvent(id: string): Promise<CanchamEvent | null> {
     payant: e.payant,
     prix: e.prix,
     public: e.public,
+    placesPubliques: e.placesPubliques,
     prixPublic: e.prixPublic,
     billets: billetsParListe(e.billets),
     desc: e.desc,
@@ -1783,6 +1789,7 @@ const versEvenementPublic = (e: LigneEvenementPublic): CanchamEvent => ({
   payant: e.payant,
   prix: e.prix,
   public: e.public,
+  placesPubliques: e.placesPubliques,
   prixPublic: e.prixPublic,
   desc: e.desc,
   photo: e.photo,

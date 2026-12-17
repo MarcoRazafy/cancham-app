@@ -276,21 +276,23 @@ model Produit {
 }
 
 model Event {
-  id         String      @id @default(cuid())
-  titre      String
-  date       DateTime    @db.Date
-  lieu       String
-  format     EventFormat
-  cap        Int
-  payant     Boolean     @default(false)
-  prix       Int         @default(0)
-  public     Boolean     @default(true)
-  prixPublic Int         @default(0)
-  desc       String
-  photo      String?
-  debut      String?
-  fin        String?
-  pourQui    String?
+  id              String      @id @default(cuid())
+  titre           String
+  date            DateTime    @db.Date
+  lieu            String
+  format          EventFormat
+  cap             Int
+  payant          Boolean     @default(false)
+  prix            Int         @default(0)
+  public          Boolean     @default(true)
+  prixPublic      Int         @default(0)
+  desc            String
+  photo           String?
+  debut           String?
+  fin             String?
+  pourQui         String?
+  // Nombre de places (restantes, « Plus que N places ») affiché sur la page publique
+  placesPubliques Boolean     @default(true)
 
   // Rappels automatiques aux inscrits (7 jours avant, la veille, 2 heures avant) et leur courriel ;
   // sujet et message vides : le texte par défaut
@@ -323,14 +325,16 @@ model Event {
 // Types de billets d'un événement (Standard, VIP…), séparés entre membres et public.
 // payant / prix / prixPublic de l'événement résument le billet le moins cher de chaque liste.
 model BilletEvenement {
-  id      String  @id @default(cuid())
-  eventId String
-  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  public  Boolean @default(false)
-  nom     String
-  prix    Int     @default(0)
-  places  Int?
-  ordre   Int     @default(0)
+  id        String  @id @default(cuid())
+  eventId   String
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  public    Boolean @default(false)
+  nom       String
+  prix      Int     @default(0)
+  places    Int?
+  ordre     Int     @default(0)
+  // Billet de groupe : un achat inscrit ce nombre de personnes (1 = billet individuel)
+  personnes Int     @default(1)
 
   participants Attendee[]
 
@@ -373,6 +377,7 @@ model Attendee {
   entreprise String
   email      String
   telephone  String?
+  fonction   String?
   statut     AttendeeStatus @default(confirme)
   code       String?        @unique
   presentLe  DateTime?

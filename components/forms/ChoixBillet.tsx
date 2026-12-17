@@ -2,9 +2,9 @@
 
 import { equivalentCad } from "@/lib/devises";
 import { useState } from "react";
-import { prixBillet, type Billet } from "@/lib/billets-evenement";
+import { billetComplet, prixBillet, type Billet } from "@/lib/billets-evenement";
 
-export const premierBilletLibre = (billets: Billet[]) => billets.find((b) => b.restantes !== 0) ?? null;
+export const premierBilletLibre = (billets: Billet[]) => billets.find((b) => !billetComplet(b)) ?? null;
 
 // Choix du billet à l'inscription. Un seul billet : rien à choisir, il part en champ caché.
 export function ChoixBillet({
@@ -12,6 +12,7 @@ export function ChoixBillet({
   initial,
   onChoix,
   tauxCad = null,
+  afficherPlaces = true,
 }: {
   billets: Billet[];
   /** Billet déjà choisi (fenêtre rouverte) ; sinon le premier qui a encore de la place */
@@ -20,6 +21,8 @@ export function ChoixBillet({
   onChoix?: (billet: Billet) => void;
   /** Taux Ar/$CA pour l'équivalent indicatif des prix */
   tauxCad?: number | null;
+  /** « Plus que N places » : caché si l'événement n'affiche pas ses places (« Complet » reste) */
+  afficherPlaces?: boolean;
 }) {
   const [choisi, setChoisi] = useState(initial ?? premierBilletLibre(billets)?.id ?? "");
   if (billets.length === 1) return <input type="hidden" name="billet" value={billets[0].id} />;
@@ -29,7 +32,10 @@ export function ChoixBillet({
       <legend className="text-[12.5px] font-semibold text-ink mb-1.5">Votre billet</legend>
       <div className="flex flex-col gap-2">
         {billets.map((b) => {
-          const complet = b.restantes === 0;
+          const complet = billetComplet(b);
+          const groupe = b.personnes > 1;
+          // Billet de groupe : ce qu'il en reste se compte en billets (tables), pas en places
+          const dispo = b.restantes === null ? null : groupe ? Math.floor(b.restantes / b.personnes) : b.restantes;
           const cad = equivalentCad(b.prix, tauxCad);
           return (
             <label
@@ -52,11 +58,15 @@ export function ChoixBillet({
                 />
                 <span className="min-w-0">
                   <span className="block font-semibold">{b.nom}</span>
+                  {groupe ? (
+                    <span className="block text-[12px] text-muted">Pour {b.personnes} personnes</span>
+                  ) : null}
                   {complet ? (
                     <span className="block text-[12px] text-bad">Complet</span>
-                  ) : b.restantes !== null && b.restantes <= 10 ? (
+                  ) : afficherPlaces && dispo !== null && dispo <= 10 ? (
                     <span className="block text-[12px] text-muted">
-                      Plus que {b.restantes} place{b.restantes > 1 ? "s" : ""}
+                      Plus que {dispo} {groupe ? "billet" : "place"}
+                      {dispo > 1 ? "s" : ""}
                     </span>
                   ) : null}
                 </span>

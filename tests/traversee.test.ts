@@ -59,5 +59,10 @@ describe("billetterie de La Traversée", () => {
     expect(phrasePlaces("ouvert", 1)).toMatch(/^Plus que 1 place\. /);
     expect(phrasePlaces("ouvert", 12)).toMatch(/^Plus que 12 places\. /);
     expect(phrasePlaces("complet", 0)).toMatch(/pleine/);
+    // L'événement n'affiche pas ses places : la phrase générale, « Complet » restant annoncé
+    expect(phrasePlaces("ouvert", 12, false)).toBe(
+      "Quand elle est pleine, la billetterie ferme.",
+    );
+    expect(phrasePlaces("complet", 0, false)).toMatch(/pleine/);
   });
 });

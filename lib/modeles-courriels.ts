@@ -209,7 +209,8 @@ interface Rendezvous {
   quand: string;
   lieu: string;
   participants: { nom: string; code: string }[];
-  lien: string;
+  /** Page des billets ; absente pour une personne d'un groupe qui reçoit seulement son QR code */
+  lien?: string;
 }
 
 export async function courrielBilletsEvenement(
@@ -244,10 +245,12 @@ export async function courrielBilletsEvenement(
         cid: `qr-${p.code}`,
         legende: `${p.nom ? `${p.nom} — ` : ""}${p.code}`,
       })),
-      bouton: {
-        libelle: plusieurs ? "Voir les billets" : "Voir mon billet",
-        url: d.lien,
-      },
+      bouton: d.lien
+        ? {
+            libelle: plusieurs ? "Voir les billets" : "Voir mon billet",
+            url: d.lien,
+          }
+        : undefined,
       apres: [
         `Présentez ${plusieurs ? "chacun son" : "votre"} QR code à l’accueil : il suffit de le montrer sur un téléphone, ou imprimé. Le code écrit sous l’image fait foi si le QR ne se lit pas.`,
         "Gardez cet e-mail. Pour toute question, répondez simplement à ce message.",

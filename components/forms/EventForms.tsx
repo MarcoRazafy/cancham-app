@@ -574,6 +574,17 @@ export function AddAttendeeButton({
               />
             </Field>
 
+            <Field label="Fonction (facultatif)">
+              <input
+                type="text"
+                name="fonction"
+                maxLength={80}
+                autoComplete="off"
+                placeholder="Ex. Directrice commerciale"
+                className={INPUT}
+              />
+            </Field>
+
             <ChampsCoordonnees />
 
             {tous.length > 1 ? (

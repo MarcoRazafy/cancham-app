@@ -25,9 +25,19 @@ export async function GET(
   await marquerAbsentsPasses(id);
   const participants = await getParticipants(id);
   const csv = versCsv(
-    ["Nom", "Entreprise", "E-mail", "Statut", "Origine", "Billet", "Montant (Ar)"],
+    [
+      "Nom",
+      "Fonction",
+      "Entreprise",
+      "E-mail",
+      "Statut",
+      "Origine",
+      "Billet",
+      "Montant (Ar)",
+    ],
     participants.map((p) => [
       p.nom,
+      p.fonction ?? "",
       p.entreprise,
       p.email,
       STATUTS[p.statut],

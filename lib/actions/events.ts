@@ -15,6 +15,7 @@ import { envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { minutes, origineAppelante, tentative } from "@/lib/limite";
 import {
   envoyerBillets,
+  envoyerBilletsInscription,
   lignesDe,
   quandEvenement,
   type EvenementCourriel,
@@ -31,7 +32,9 @@ import {
 import {
   choisirBillet,
   lireBilletsSaisis,
+  lirePersonnes,
   PLACES_PRISES,
+  repartirPrix,
   prixLePlusBas,
   selectionBillets,
   versBillet,
@@ -184,7 +187,7 @@ export async function registerForEvent(formData: FormData) {
   const representants = await prisma.user.findMany({
     where: { id: { in: choisis }, memberId: user.memberId },
     orderBy: [{ contactPrincipal: "desc" }, { createdAt: "asc" }],
-    select: { nom: true, email: true },
+    select: { nom: true, email: true, fonction: true },
   });
   if (!representants.length) {
     redirectWithErreur(fiche, "Choisissez au moins un représentant.");
@@ -231,6 +234,7 @@ export async function registerForEvent(formData: FormData) {
       data: representants.map((r, i) => ({
         eventId,
         nom: r.nom,
+        fonction: r.fonction || null,
         entreprise: membre.nom,
         email,
         telephone,
@@ -362,29 +366,16 @@ export async function inscriptionPublique(formData: FormData) {
   const entreprise = texte(formData, "entreprise")
     .replace(/\s+/g, " ")
     .slice(0, 120);
-  const noms = [
-    ...new Set(
-      formData
-        .getAll("representant")
-        .map((v) => String(v).replace(/\s+/g, " ").trim().slice(0, 80))
-        .filter(Boolean),
-    ),
-  ];
   if (!entreprise) {
     redirectWithErreur(
       fiche,
       "Indiquez le nom de l’entreprise (ou N/A si vous venez à titre personnel).",
     );
   }
-  if (!noms.length) {
-    redirectWithErreur(fiche, "Indiquez le nom d’au moins un représentant.");
-  }
-  if (noms.length > REPRESENTANTS_MAX) {
-    redirectWithErreur(
-      fiche,
-      `${REPRESENTANTS_MAX} représentants au plus par inscription.`,
-    );
-  }
+  // Une personne par billet, ou toutes celles d'un billet de groupe (table de 10…)
+  const personnes = lirePersonnes(formData);
+  if (typeof personnes === "string") redirectWithErreur(fiche, personnes);
+  const noms = personnes.map((p) => p.nom);
   const { email, telephone } = coordonneesSaisies(formData, fiche);
 
   const restantes = event.cap - event._count.participants;
@@ -392,7 +383,7 @@ export async function inscriptionPublique(formData: FormData) {
     redirectWithErreur(
       fiche,
       restantes > 0
-        ? `Il ne reste que ${restantes} place${restantes > 1 ? "s" : ""} : inscrivez moins de représentants.`
+        ? `Il ne reste que ${restantes} place${restantes > 1 ? "s" : ""} pour cet événement.`
         : "Cet événement est complet.",
     );
   }
@@ -403,17 +394,7 @@ export async function inscriptionPublique(formData: FormData) {
       email: { equals: email, mode: "insensitive" },
       code: { not: null },
     },
-    select: {
-      code: true,
-      statut: true,
-      nom: true,
-      entreprise: true,
-      email: true,
-      telephone: true,
-      billetNom: true,
-      montant: true,
-      createdAt: true,
-    },
+    select: { code: true, statut: true },
   });
   if (anciennes.some((a) => a.statut !== "a_valider")) {
     redirectWithErreur(
@@ -422,10 +403,13 @@ export async function inscriptionPublique(formData: FormData) {
     );
   }
   // Une inscription non payée n'existe pas : la nouvelle tentative la remplace
-  // (sauf celles d'un espace membre, qui se remplacent depuis cet espace)
+  // (sauf celles d'un espace membre, qui se remplacent depuis cet espace). Seules celles
+  // achetées à cette adresse : figurer dans le groupe d'un autre ne remplace pas ce groupe.
   const candidates = [
     ...new Set(
-      anciennes.flatMap((a) => (a.code ? [codeInscription(a.code)] : [])),
+      anciennes.flatMap((a) =>
+        a.code && codeInscription(a.code) === a.code ? [a.code] : [],
+      ),
     ),
   ];
   const deMembres = new Set(
@@ -439,13 +423,24 @@ export async function inscriptionPublique(formData: FormData) {
   const abandonnees = candidates.filter((c) => !deMembres.has(c));
   for (const base of abandonnees) {
     if (await paiementEnCours({ code: base })) {
-      await reprendrePaiement(
-        event,
-        base,
-        anciennes.filter((a) => a.code && codeInscription(a.code) === base),
-        fiche,
-        { noms, entreprise, telephone },
-      );
+      const lignes = await prisma.attendee.findMany({
+        where: { eventId, ...lignesDe(base) },
+        select: {
+          code: true,
+          nom: true,
+          entreprise: true,
+          email: true,
+          telephone: true,
+          billetNom: true,
+          montant: true,
+          createdAt: true,
+        },
+      });
+      await reprendrePaiement(event, base, lignes, fiche, {
+        noms,
+        entreprise,
+        telephone,
+      });
     }
   }
   if (abandonnees.length) {
@@ -465,27 +460,39 @@ export async function inscriptionPublique(formData: FormData) {
     n,
   );
   if (typeof billet === "string") redirectWithErreur(fiche, billet);
+  if (n !== billet.personnes) {
+    redirectWithErreur(
+      fiche,
+      billet.personnes > 1
+        ? `Le billet « ${billet.nom} » vaut ${billet.personnes} personnes : indiquez le nom de chacune.`
+        : "Une personne par billet : chacun s’inscrit à son tour.",
+    );
+  }
   // Un billet payant se règle uniquement en ligne
   if (billet.prix > 0 && !(await modesPublics(billet.prix)).length) {
     redirectWithErreur(fiche, PAIEMENT_INDISPONIBLE);
   }
-  const aRegler = billet.prix > 0 ? fmtMoney(billet.prix * n) : null;
+  // Le prix est celui du billet, réparti entre ses personnes (la somme fait le prix)
+  const montants = repartirPrix(billet.prix, n);
+  const aRegler = billet.prix > 0 ? fmtMoney(billet.prix) : null;
   const nomBillet = event.billets.length > 1 ? ` · billet ${billet.nom}` : "";
 
   const code = await codeAcces(eventId);
   await prisma.$transaction([
     prisma.attendee.createMany({
-      data: noms.map((nom, i) => ({
+      // Sans adresse ni téléphone propres, ceux de l'acheteur
+      data: personnes.map((p, i) => ({
         eventId,
-        nom,
+        nom: p.nom,
+        fonction: p.fonction,
         entreprise,
-        email,
-        telephone,
+        email: p.email ?? email,
+        telephone: p.telephone ?? telephone,
         statut: aRegler ? ("a_valider" as const) : ("confirme" as const),
         code: codeRepresentant(code, i),
         billetId: billet.id,
         billetNom: billet.nom,
-        montant: billet.prix,
+        montant: montants[i],
       })),
     }),
     // Billet payant : rien n'est journalisé avant le paiement (delivrerBilletsPublics)
@@ -510,11 +517,12 @@ export async function inscriptionPublique(formData: FormData) {
   // Billet payant : pas d'e-mail ni d'annonce avant le paiement, on passe directement au paiement.
   // Les billets partent à la confirmation (delivrerBilletsPublics).
   if (!aRegler) {
-    const participants = noms.map((nom, i) => ({
-      nom,
+    const participants = personnes.map((p, i) => ({
+      nom: p.nom,
       code: codeRepresentant(code, i),
+      email: p.email ?? email,
     }));
-    envoyerBillets(
+    envoyerBilletsInscription(
       event,
       participants,
       email,
@@ -605,7 +613,13 @@ async function synchroniserBillets(
     where: { eventId, public: estPublic, id: { notIn: gardes } },
   });
   for (const b of saisis) {
-    const data = { nom: b.nom, prix: b.prix, places: b.places, ordre: b.ordre };
+    const data = {
+      nom: b.nom,
+      prix: b.prix,
+      places: b.places,
+      personnes: b.personnes,
+      ordre: b.ordre,
+    };
     if (b.id && existants.has(b.id)) {
       await tx.billetEvenement.update({ where: { id: b.id }, data });
     } else {
@@ -736,6 +750,9 @@ export async function saveEvent(formData: FormData) {
     payant,
     prix,
     public: estPublic,
+    ...(estPublic
+      ? { placesPubliques: texte(formData, "placesPubliques") === "1" }
+      : {}),
     prixPublic,
     desc: texte(formData, "desc") || "Détails à venir.",
     pourQui: texte(formData, "pourQui") || null,
@@ -1104,6 +1121,8 @@ export async function addAttendee(formData: FormData) {
   const direct = texte(formData, "direct") === "1";
 
   const nom = texte(formData, "representant").replace(/\s+/g, " ").slice(0, 80);
+  const fonction =
+    texte(formData, "fonction").replace(/\s+/g, " ").slice(0, 80) || null;
   const entreprise = texte(formData, "entreprise")
     .replace(/\s+/g, " ")
     .slice(0, 120);
@@ -1145,6 +1164,7 @@ export async function addAttendee(formData: FormData) {
     data: {
       eventId,
       nom,
+      fonction,
       entreprise: entreprise || "Participant individuel",
       email,
       telephone,

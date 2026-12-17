@@ -3,19 +3,22 @@
 import { useState, type MouseEvent } from "react";
 import { Check, Pencil, Plus, Ticket, Trash2 } from "lucide-react";
 import { INPUT } from "@/components/style-champs";
-import { BILLETS_MAX, prixBillet, type ListeBillets } from "@/lib/billets-evenement";
+import { BILLETS_MAX, PERSONNES_PAR_BILLET_MAX, prixBillet, type ListeBillets } from "@/lib/billets-evenement";
 import { fmtMoney } from "@/lib/format";
 import { MONTANT_MINIMUM_EN_LIGNE } from "@/lib/modes-reglement";
 
 // Un billet est « en saisie » (champs ouverts, bouton ✓ pour le valider) ou « validé » (une ligne, crayon pour le rouvrir).
 // Dans les deux cas ses valeurs partent avec le formulaire de l'événement, dans le même ordre.
-type Ligne = { cle: string; id: string; nom: string; prix: string; places: string; valide: boolean };
+type Ligne = { cle: string; id: string; nom: string; prix: string; places: string; personnes: string; valide: boolean };
 
 const BOUTON = "grid place-items-center w-10 h-10 shrink-0 rounded-[var(--radius-s)] border cursor-pointer";
 
 function resume(l: Ligne) {
+  const groupe = Number(l.personnes) > 1 ? Number(l.personnes) : 1;
   const places = l.places === "" ? "places illimitées" : `${l.places} place${Number(l.places) > 1 ? "s" : ""}`;
-  return `${prixBillet(Number(l.prix) || 0)} · ${places}`;
+  // Billet de groupe : les places se comptent en personnes, d'où le nombre de billets en vente
+  const billets = l.places !== "" && groupe > 1 ? ` (${Math.floor(Number(l.places) / groupe)} billets)` : "";
+  return `${prixBillet(Number(l.prix) || 0)}${groupe > 1 ? ` pour ${groupe} personnes` : ""} · ${places}${billets}`;
 }
 
 export function EditeurBillets({
@@ -25,7 +28,7 @@ export function EditeurBillets({
   prixParDefaut = 0,
 }: {
   liste: ListeBillets;
-  initiaux: { id: string; nom: string; prix: number; places: number | null }[];
+  initiaux: { id: string; nom: string; prix: number; places: number | null; personnes?: number }[];
   nomParDefaut: string;
   prixParDefaut?: number;
 }) {
@@ -36,9 +39,13 @@ export function EditeurBillets({
       nom: b.nom,
       prix: String(b.prix),
       places: b.places === null ? "" : String(b.places),
+      personnes: String(b.personnes ?? 1),
       valide: true,
     })),
   );
+  // Billet de groupe (table de 10…) : seulement pour le public, le membre choisissant ses
+  // représentants parmi les comptes de son entreprise
+  const groupes = liste === "public";
   const maj = (cle: string, champs: Partial<Ligne>) =>
     setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, ...champs } : l)));
   const retirer = (cle: string) => setLignes((ls) => ls.filter((x) => x.cle !== cle));
@@ -65,6 +72,7 @@ export function EditeurBillets({
             <input type="hidden" name={`billetNom-${liste}`} value={l.nom} />
             <input type="hidden" name={`billetPrix-${liste}`} value={l.prix} />
             <input type="hidden" name={`billetPlaces-${liste}`} value={l.places} />
+            {groupes ? <input type="hidden" name={`billetPersonnes-${liste}`} value={l.personnes} /> : null}
             <Ticket size={17} className="shrink-0 text-muted" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink truncate">{l.nom}</span>
@@ -113,6 +121,26 @@ export function EditeurBillets({
                 className={INPUT}
               />
             </label>
+            {groupes ? (
+              <label className="block">
+                <span className="block text-[12px] font-semibold text-muted mb-1">Personnes par billet</span>
+                <input
+                  type="number"
+                  name={`billetPersonnes-${liste}`}
+                  value={l.personnes}
+                  onChange={(e) => maj(l.cle, { personnes: e.target.value })}
+                  required
+                  min={1}
+                  max={PERSONNES_PAR_BILLET_MAX}
+                  step={1}
+                  inputMode="numeric"
+                  className={INPUT}
+                />
+                <span className="block text-[12px] text-faint mt-1">
+                  1 = billet individuel. 10 = une table de 10 : l’acheteur donne le nom de chacune, et chacune a son QR code.
+                </span>
+              </label>
+            ) : null}
             <div className="flex items-end gap-2.5">
               <label className="block flex-1 min-w-0">
                 <span className="block text-[12px] font-semibold text-muted mb-1">Prix (Ar)</span>
@@ -166,6 +194,9 @@ export function EditeurBillets({
               {Number(l.prix) > 0
                 ? `Payant, réglé en ligne (${fmtMoney(MONTANT_MINIMUM_EN_LIGNE)} minimum)`
                 : "Gratuit (0 Ar)"}
+              {Number(l.personnes) > 1
+                ? ` · prix du billet entier ; places comptées en personnes (${Number(l.personnes) * 5} places = 5 billets)`
+                : ""}
             </span>
           </div>
         ),
@@ -176,7 +207,7 @@ export function EditeurBillets({
           onClick={() =>
             setLignes((ls) => [
               ...ls,
-              { cle: crypto.randomUUID(), id: "", nom: "", prix: "0", places: "", valide: false },
+              { cle: crypto.randomUUID(), id: "", nom: "", prix: "0", places: "", personnes: "1", valide: false },
             ])
           }
           className="btn-contour btn-contour-sm text-ink self-start"

@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PLACES_PRISES } from "@/lib/billets-evenement";
-import { estCodeInscription } from "@/lib/codes-accueil";
+import { destinatairesBillets, PLACES_PRISES } from "@/lib/billets-evenement";
+import { estCodeInscription, rangCode } from "@/lib/codes-accueil";
 import { after } from "next/server";
 import { plageHoraire } from "@/lib/agenda";
 import { envoyerCourriel, urlPublique } from "@/lib/courriel";
@@ -35,7 +35,7 @@ export function envoyerBillets(
   e: EvenementCourriel,
   participants: { nom: string; code: string }[],
   email: string,
-  lien: string,
+  lien?: string,
 ): void {
   after(async () =>
     envoyerCourriel(
@@ -48,6 +48,26 @@ export function envoyerBillets(
       }),
     ),
   );
+}
+
+// Billets d'une inscription publique : tous les QR codes à l'acheteur (avec le lien de la page
+// des billets), et à chaque personne qui a donné sa propre adresse, le sien seulement.
+export function envoyerBilletsInscription(
+  e: EvenementCourriel,
+  lignes: { nom: string; code: string; email: string }[],
+  acheteur: string,
+  lien: string,
+): void {
+  if (!acheteur.includes("@")) return;
+  const tries = [...lignes].sort((a, b) => rangCode(a.code) - rangCode(b.code));
+  for (const envoi of destinatairesBillets(tries, acheteur)) {
+    envoyerBillets(
+      e,
+      envoi.lignes.map(({ nom, code }) => ({ nom, code })),
+      envoi.email,
+      envoi.email === acheteur.toLowerCase() ? lien : undefined,
+    );
+  }
 }
 
 export async function delivrerBillets(
@@ -191,12 +211,13 @@ export async function delivrerBilletsPublics(
     }),
   ]);
 
-  const email = lignes[0].email;
+  // L'acheteur porte le code de base ; les autres personnes du billet, -2, -3…
+  const email = (lignes.find((l) => l.code === code) ?? lignes[0]).email;
   const participants = lignes.flatMap((l) =>
-    l.code ? [{ nom: l.nom, code: l.code }] : [],
+    l.code ? [{ nom: l.nom, code: l.code, email: l.email }] : [],
   );
-  if (participants.length && email.includes("@")) {
-    envoyerBillets(
+  if (participants.length) {
+    envoyerBilletsInscription(
       event,
       participants,
       email,

@@ -61,13 +61,18 @@ export const BOUTON_FERME: Record<
 // Au-delà, le nombre de places restantes n'est pas annoncé
 const PLACES_A_ANNONCER = 30;
 
-// Phrase sous « La salle du Carlton fixe la limite. »
-export function phrasePlaces(etat: EtatBilletterie, restantes: number): string {
+// Phrase sous « La salle du Carlton fixe la limite. » ; sans le nombre de places si
+// l'événement ne l'affiche pas sur la page publique
+export function phrasePlaces(
+  etat: EtatBilletterie,
+  restantes: number,
+  afficherPlaces = true,
+): string {
   if (etat === "complet")
     return "La salle est pleine : la billetterie est fermée.";
   if (etat === "termine") return "La billetterie est fermée.";
   if (etat === "bientot") return "La billetterie ouvre bientôt.";
-  if (restantes <= PLACES_A_ANNONCER)
+  if (afficherPlaces && restantes <= PLACES_A_ANNONCER)
     return `Plus que ${restantes} place${restantes > 1 ? "s" : ""}. Quand la salle est pleine, la billetterie ferme.`;
   return "Quand elle est pleine, la billetterie ferme.";
 }

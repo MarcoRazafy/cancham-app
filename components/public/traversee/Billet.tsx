@@ -16,12 +16,15 @@ export function Billet({
   tauxCad = null,
   etat,
   restantes,
+  afficherPlaces = true,
 }: {
   prixPass: number;
   /** Taux Ar/$CA pour l'équivalent indicatif */
   tauxCad?: number | null;
   etat: EtatBilletterie;
   restantes: number;
+  /** Nombre de places affiché sur la page publique (réglage de l'événement) */
+  afficherPlaces?: boolean;
 }) {
   const table = offreTable(prixPass);
   const cadPass = equivalentCad(prixPass, tauxCad);
@@ -157,7 +160,7 @@ export function Billet({
           <div className="lim">
             <small>Places limitées</small>
             <h3>La salle du Carlton fixe la limite.</h3>
-            <p>{phrasePlaces(etat, restantes)}</p>
+            <p>{phrasePlaces(etat, restantes, afficherPlaces)}</p>
           </div>
           <div className="pratique">
             <span>

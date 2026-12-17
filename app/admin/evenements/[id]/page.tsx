@@ -227,7 +227,10 @@ export default async function EvenementAdmin({
                   Public ·{" "}
                   {billetsPublic.length > 1
                     ? billetsPublic
-                        .map((b) => `${b.nom} ${prixBillet(b.prix)}`)
+                        .map(
+                          (b) =>
+                            `${b.nom} ${prixBillet(b.prix)}${b.personnes > 1 ? ` (${b.personnes} pers.)` : ""}`,
+                        )
                         .join(", ")
                     : prixBillet(billetsPublic[0]?.prix ?? e.prixPublic)}
                 </Pill>
@@ -467,6 +470,7 @@ export default async function EvenementAdmin({
                       {p.nom}
                     </span>
                     <span className="block text-[12.5px] text-muted truncate">
+                      {p.fonction ? `${p.fonction} · ` : ""}
                       {p.entreprise}
                       {p.email && p.email !== "—" ? ` · ${p.email}` : ""}
                       {p.telephone ? ` · ${p.telephone}` : ""}
