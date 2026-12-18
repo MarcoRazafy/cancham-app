@@ -26,6 +26,7 @@
     "compta:demo": "tsx --env-file=.env scripts/compta-demo.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "fflate": "^0.8.4",

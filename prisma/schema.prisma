@@ -220,6 +220,7 @@ model User {
   jetons             JetonCompte[]
   notesMembres       NoteMembre[]
   abonnementsPush    AbonnementPush[]
+  conversationsAgent ConversationAgent[]
 
   // Rendez-vous : ce que la personne de l’équipe reçoit (spécialité, salle de visio fixe, ouverte ou non)
   specialite String?
@@ -235,6 +236,24 @@ model User {
 
   @@index([memberId])
   @@map("users")
+}
+
+// Conversations de l'assistant IA du back-office, gardées par personne :
+// chacun retrouve les siennes, sur n'importe quel appareil.
+model ConversationAgent {
+  id    String @id @default(cuid())
+  titre String
+  // { messages, fil } : ce que l'assistant relit et ce que l'écran affiche.
+  etat  Json
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  majLe     DateTime @default(now())
+
+  @@index([userId, majLe])
+  @@map("conversations_agent")
 }
 
 model AbonnementPush {
