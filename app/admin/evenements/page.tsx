@@ -5,6 +5,7 @@ import {
   BarChart3,
   CalendarDays,
   ChevronRight,
+  ExternalLink,
   Globe,
   LockKeyhole,
   MapPin,
@@ -12,6 +13,8 @@ import {
   Search,
 } from "lucide-react";
 import { EnTeteAdmin, Jauge, Onglets, Vide } from "@/components/admin/ui";
+import { MenuPlus } from "@/components/admin/MenuPlus";
+import { urlPublique } from "@/lib/courriel";
 import { FiltresAuto } from "@/components/FiltresAuto";
 import { Card, Pill, Saillant } from "@/components/ui";
 import { lirePeriode, selection } from "@/lib/evenements-stats";
@@ -27,7 +30,10 @@ export default async function AdminEvenements({
   const periode = lirePeriode(p.periode);
   const q = (p.q ?? "").trim().slice(0, 100);
 
-  const events = await getEvents();
+  const [events, lienPublic] = await Promise.all([
+    getEvents(),
+    urlPublique("/evenements"),
+  ]);
   const aVenir = selection(events, "a_venir", q);
   const passes = selection(events, "passes", q);
   const liste = periode === "passes" ? passes : aVenir;
@@ -47,15 +53,14 @@ export default async function AdminEvenements({
         }
         actions={
           <>
-            {/* Fichier CSV : les événements de l’onglet et de la recherche en cours */}
-            <a
-              href={`/admin/evenements/statistiques${avec({ periode: periode === "passes" ? "passes" : "", q })}`}
-              download
-              className="btn-contour btn-contour-sm text-ink no-underline"
-              title="Inscrits, présents, absents, remplissage et taux de présence de chaque événement affiché"
-            >
-              <BarChart3 size={15} /> Statistiques
-            </a>
+            {/* Statistiques : fichier CSV des événements de l’onglet et de la recherche en cours */}
+            <MenuPlus
+              entrees={[
+                { genre: "lien", libelle: "Télécharger les statistiques", href: `/admin/evenements/statistiques${avec({ periode: periode === "passes" ? "passes" : "", q })}`, icone: <BarChart3 size={15} aria-hidden />, telecharger: true },
+                { genre: "lien", libelle: "Ouvrir la page publique", href: lienPublic, icone: <ExternalLink size={15} aria-hidden />, nouvelOnglet: true, separe: true },
+                { genre: "copier", libelle: "Copier le lien de la page publique", lien: lienPublic },
+              ]}
+            />
             <Link
               href="/admin/evenements/nouveau"
               className="btn-action btn-action-sm no-underline"
