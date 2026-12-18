@@ -7,10 +7,8 @@ import {
   ArrowLeft,
   CalendarDays,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Clock,
   Download,
   ExternalLink,
@@ -18,17 +16,15 @@ import {
   Pencil,
   Search,
   Ticket,
-  UserCheck,
   UserPlus,
   UserRound,
-  UserX,
   Users,
   X,
   Globe,
   LockKeyhole,
   Mail,
 } from "lucide-react";
-import { Compteur, Jauge, Onglets, Panneau, Vide } from "@/components/admin/ui";
+import { LienFleche, Onglets, Panneau, Vide } from "@/components/admin/ui";
 import { ScannerQr } from "@/components/admin/ScannerQr";
 import { CourrielEvenement } from "@/components/admin/CourrielEvenement";
 import {
@@ -148,9 +144,18 @@ export default async function EvenementAdmin({
     participants.filter((p) => p.statut === s).length;
   const presents = compte("present");
   const restantes = Math.max(0, e.cap - participants.length);
+  const pluriel = (n: number, mot: string) => (n > 1 ? `${mot}s` : mot);
+  const parts = [
+    { cle: "presents", n: presents, libelle: pluriel(presents, "présent"), couleur: "bg-success", toujours: true },
+    { cle: "attendus", n: compte("confirme"), libelle: "à accueillir", couleur: "bg-navy/45", toujours: !passe },
+    { cle: "a_valider", n: compte("a_valider"), libelle: "à valider", couleur: "bg-warn", toujours: false },
+    { cle: "absents", n: compte("absent"), libelle: pluriel(compte("absent"), "absent"), couleur: "bg-bad", toujours: passe },
+  ].filter((p) => p.toujours || p.n > 0);
+  const echelle = Math.max(e.cap, participants.length, 1);
 
   const vueListe = sp.vue === "inscrits";
-  const vueCourriel = sp.vue === "courriel";
+  // Onglet « Rappels » ; les anciens liens (?vue=courriel…) y mènent aussi
+  const vueRappel = sp.vue === "rappel" || sp.vue === "courriel";
   const par = TAILLES.some((t) => t.cle === sp.par)
     ? (sp.par as (typeof TAILLES)[number]["cle"])
     : "10";
@@ -287,69 +292,88 @@ export default async function EvenementAdmin({
         </div>
       </Card>
 
-      <div className="cascade grid gap-4 mb-5 sm:grid-cols-2 xl:grid-cols-4">
-        <Compteur
-          icone={<Users size={22} />}
-          teinte="bleu"
-          libelle="Inscrits"
-          href={bascule("tous")}
-          actif={vueListe && onglet === "tous"}
-          valeur={
-            <span>
+      <Card className="px-6 py-5 mb-5">
+        <div className="flex items-baseline justify-between gap-x-4 gap-y-1 flex-wrap">
+          <p className="m-0 text-[15px] font-semibold text-muted">
+            <b className="text-[26px] leading-none tracking-tight text-ink tabular-nums">
               {participants.length}
-              <span className="text-[16px] text-muted"> / {e.cap}</span>
+            </b>{" "}
+            inscrit{participants.length > 1 ? "s" : ""} sur {e.cap} place
+            {e.cap > 1 ? "s" : ""}
+          </p>
+          {e.cap > 0 ? (
+            <span className="text-[13px] text-muted tabular-nums">
+              {Math.round((participants.length / e.cap) * 100)} % de la salle
             </span>
-          }
-          detail={
-            <>
-              <Jauge valeur={participants.length} max={e.cap} teinte="vert" />
-              <span className="flex items-center gap-1 mt-2 text-[12.5px] font-semibold text-accent">
-                {vueListe && onglet === "tous" ? (
-                  <>
-                    <ChevronUp size={14} /> Masquer la liste d’accueil
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={14} /> Voir la liste d’accueil
-                  </>
-                )}
+          ) : null}
+        </div>
+        <div
+          role="img"
+          aria-label={`${participants.length} inscrits sur ${e.cap} places : ${parts
+            .map((p) => `${p.n} ${p.libelle}`)
+            .join(", ")}`}
+          className="flex h-2.5 rounded-full overflow-hidden bg-surface-3 mt-3 mb-3.5"
+        >
+          {parts.map((p) =>
+            p.n > 0 ? (
+              <span
+                key={p.cle}
+                className={`block h-full ${p.couleur}`}
+                style={{ width: `${(p.n / echelle) * 100}%` }}
+              />
+            ) : null,
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-muted">
+          {parts.map((p) => {
+            const contenu = (
+              <>
+                <span aria-hidden className={`w-[9px] h-[9px] rounded-[3px] ${p.couleur}`} />
+                <span>
+                  <b className="text-ink tabular-nums">{p.n}</b> {p.libelle}
+                </span>
+              </>
+            );
+            // « À valider » n’a pas de filtre dans la liste d’accueil : simple légende
+            return ONGLETS.some((o) => o.cle === p.cle) ? (
+              <Link
+                key={p.cle}
+                href={bascule(p.cle)}
+                aria-current={vueListe && onglet === p.cle ? "true" : undefined}
+                className="inline-flex items-center gap-2 text-muted no-underline hover:text-ink aria-[current]:text-ink aria-[current]:underline underline-offset-4"
+              >
+                {contenu}
+              </Link>
+            ) : (
+              <span key={p.cle} className="inline-flex items-center gap-2">
+                {contenu}
               </span>
-            </>
-          }
-        />
-        <Compteur
-          icone={<UserCheck size={22} />}
-          teinte="vert"
-          libelle="Présents"
-          href={bascule("presents")}
-          actif={vueListe && onglet === "presents"}
-          valeur={presents}
-          detail={
-            participants.length
-              ? `${Math.round((presents / participants.length) * 100)} % des inscrits`
-              : "Aucun inscrit"
-          }
-        />
-        <Compteur
-          icone={passe ? <UserX size={22} /> : <UserRound size={22} />}
-          teinte="rouge"
-          libelle={passe ? "Absents" : "À accueillir"}
-          href={bascule(passe ? "absents" : "attendus")}
-          actif={vueListe && onglet === (passe ? "absents" : "attendus")}
-          valeur={passe ? compte("absent") : compte("confirme")}
-        />
-        <Compteur
-          icone={<Ticket size={22} />}
-          teinte="vert"
-          libelle="Places restantes"
-          valeur={restantes}
-          detail={restantes === 0 ? "Complet" : undefined}
-        />
-      </div>
+            );
+          })}
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="w-[9px] h-[9px] rounded-[3px] bg-surface-3 inset-ring inset-ring-line" />
+            {restantes === 0 ? (
+              <b className="text-ink">Complet</b>
+            ) : (
+              <span>
+                <b className="text-ink tabular-nums">{restantes}</b> place
+                {restantes > 1 ? "s" : ""} restante{restantes > 1 ? "s" : ""}
+              </span>
+            )}
+          </span>
+          <span className="sm:ml-auto">
+            <LienFleche href={bascule("tous")}>
+              {vueListe && onglet === "tous"
+                ? "Masquer la liste d’accueil"
+                : "Voir la liste d’accueil"}
+            </LienFleche>
+          </span>
+        </div>
+      </Card>
 
       <Onglets
         actif={
-          vueListe ? "inscrits" : vueCourriel ? "courriel" : "presentation"
+          vueListe ? "inscrits" : vueRappel ? "rappel" : "presentation"
         }
         onglets={[
           { cle: "presentation", libelle: "Présentation", href: base },
@@ -360,14 +384,14 @@ export default async function EvenementAdmin({
             compte: participants.length,
           },
           {
-            cle: "courriel",
-            libelle: "Courriel",
-            href: `${base}?vue=courriel`,
+            cle: "rappel",
+            libelle: "Rappels",
+            href: `${base}?vue=rappel`,
           },
         ]}
       />
 
-      {vueCourriel ? (
+      {vueRappel ? (
         <CourrielEvenement
           eventId={e.id}
           passe={passe}
