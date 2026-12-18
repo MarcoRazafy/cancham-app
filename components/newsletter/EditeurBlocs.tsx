@@ -927,6 +927,7 @@ export function EditeurBlocs({
   variables = VARIABLES,
   mention = "Vous recevez ce message en tant que membre de la Chambre.",
   logo = "/marque/logo-couleur.png",
+  insertion,
 }: {
   initial: DocLettre;
   reseaux: Partial<Record<Reseau, string>>;
@@ -934,6 +935,8 @@ export function EditeurBlocs({
   variables?: readonly { cle: string; libelle: string }[];
   mention?: string;
   logo?: string;
+  /** Lignes de tableau ajoutées à l’envoi (avant les réseaux et le pied), montrées telles quelles dans l’aperçu */
+  insertion?: string;
 }) {
   // Une lettre sans section commence par un emplacement vide
   const [doc, setDoc] = useState<
@@ -1078,6 +1081,10 @@ export function EditeurBlocs({
   const supprimer = (id: string) =>
     setDoc((d) => ({ ...d, sections: d.sections.filter((s) => s.id !== id) }));
 
+  let coupe = doc.sections.length;
+  while (coupe > 0 && ["reseaux", "pied", "separateur", "espace"].includes(doc.sections[coupe - 1].type)) coupe--;
+  const ajout = insertion ? <table role="presentation" className="w-full pointer-events-none select-none" cellSpacing={0} cellPadding={0}><tbody dangerouslySetInnerHTML={{ __html: insertion }} /></table> : null;
+
   return (
     <LogoDefaut.Provider value={logo}>
       <VariablesProposees.Provider value={variables}>
@@ -1176,6 +1183,7 @@ export function EditeurBlocs({
                       : "Section vide";
                     return (
                       <div key={`${s.id}-${generation}`}>
+                        {i === coupe ? ajout : null}
                         <div
                           className="group/sec relative"
                           onClick={() => setChoisie(s.id)}
@@ -1246,6 +1254,7 @@ export function EditeurBlocs({
                       </div>
                     );
                   })}
+                  {coupe === doc.sections.length ? ajout : null}
                 </div>
                 <p
                   className="mx-auto mt-3 text-center text-[11.5px]"

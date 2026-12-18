@@ -1,5 +1,6 @@
 import "server-only";
 
+import { courrielBillet } from "@/lib/billet-courriel";
 import { destinatairesBillets, PLACES_PRISES } from "@/lib/billets-evenement";
 import { estCodeInscription, rangCode } from "@/lib/codes-accueil";
 import { after } from "next/server";
@@ -8,7 +9,6 @@ import { envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { prisma } from "@/lib/db";
 import { toISODate } from "@/lib/enums";
 import { fmtDate } from "@/lib/format";
-import { courrielBilletsEvenement } from "@/lib/modeles-courriels";
 import { poserTags } from "@/lib/poser-tags";
 import { notifierEquipe, notifierMembre } from "@/lib/push";
 
@@ -39,7 +39,7 @@ export function envoyerBillets(
 ): void {
   after(async () =>
     envoyerCourriel(
-      await courrielBilletsEvenement(email, {
+      await courrielBillet(email, {
         evenement: e.titre,
         quand: quandEvenement(e),
         lieu: e.lieu,
