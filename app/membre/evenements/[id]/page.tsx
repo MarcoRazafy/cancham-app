@@ -2,6 +2,7 @@ import { tauxCadAffiche } from "@/lib/taux-cad";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListeIntervenants } from "@/components/Intervenants";
+import { ProgrammeEtapes } from "@/components/ProgrammeEtapes";
 import {
   ArrowLeft,
   ArrowRight,
@@ -172,30 +173,7 @@ export default async function EvenementDetailPage({
               <h2 className="mt-1.5 mb-4 text-[19px]">
                 Le déroulé de la {<Saillant>séance</Saillant>}
               </h2>
-              <ol className="list-none m-0 p-0 flex flex-col">
-                {e.programme.map((etape, i) => (
-                  <li key={i} className="flex gap-4">
-                    <div className="flex flex-col items-center shrink-0 w-[68px]">
-                      <span className="font-[family-name:var(--font-mono)] text-[12.4px] font-bold text-accent-strong whitespace-nowrap">
-                        {etape.heure}
-                      </span>
-                      {i < e.programme!.length - 1 ? (
-                        <span className="w-px flex-1 bg-line my-1.5" />
-                      ) : null}
-                    </div>
-                    <div className={i < e.programme!.length - 1 ? "pb-5" : ""}>
-                      <div className="text-[14.5px] font-semibold text-ink">
-                        {etape.titre}
-                      </div>
-                      {etape.detail ? (
-                        <p className="m-0 mt-1 text-[13px] text-muted leading-relaxed">
-                          <TexteLie texte={etape.detail} />
-                        </p>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <ProgrammeEtapes etapes={e.programme} />
             </Card>
           ) : null}
 

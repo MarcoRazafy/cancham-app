@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Partage } from "@/components/Partage";
 import Link from "next/link";
 import { ListeIntervenants } from "@/components/Intervenants";
+import { ProgrammeEtapes } from "@/components/ProgrammeEtapes";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -585,25 +586,7 @@ export default async function EvenementAdmin({
 
           <Panneau titre="Programme" teinte="rouge">
             {e.programme?.length ? (
-              <ol className="list-none m-0 p-0 flex flex-col gap-3">
-                {e.programme.map((etape, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="font-[family-name:var(--font-mono)] text-[12px] font-bold text-accent-strong w-[62px] shrink-0 pt-px">
-                      {etape.heure}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[13.5px] font-semibold text-ink">
-                        {etape.titre}
-                      </span>
-                      {etape.detail ? (
-                        <span className="block text-[12.5px] text-muted">
-                          {etape.detail}
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <ProgrammeEtapes etapes={e.programme} />
             ) : (
               <p className="m-0 text-[13px] text-muted">
                 Aucun programme publié.{" "}
