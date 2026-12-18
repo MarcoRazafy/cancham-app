@@ -10,9 +10,7 @@ import {
   CheckCheck,
   Clock,
   CreditCard,
-  Headset,
   MapPin,
-  Users,
 } from "lucide-react";
 import { EventCard, Visuel } from "@/components/domain";
 import { Agrandir } from "@/components/Agrandir";
@@ -20,7 +18,7 @@ import { Partage } from "@/components/Partage";
 import { CodeAccueil } from "@/components/CodeAccueil";
 import { TexteLie } from "@/components/TexteLie";
 import { TexteEnrichi } from "@/components/TexteEnrichi";
-import { Banner, BtnLink, Card, Kicker, Saillant, Stat } from "@/components/ui";
+import { Banner, BtnLink, Card, Kicker, Saillant } from "@/components/ui";
 import {
   CancelRegistrationButton,
   RegisterButton,
@@ -33,7 +31,7 @@ import {
   getRegistration,
 } from "@/lib/queries";
 import { matriceQr } from "@/lib/qr";
-import { prixBillet, resumePrix, resumePrixCad } from "@/lib/billets-evenement";
+import { resumePrix, resumePrixCad } from "@/lib/billets-evenement";
 import { modesBientot, modesProposes } from "@/lib/reglements";
 import { FenetreMoyens } from "@/components/paiement/FenetreMoyens";
 import { getCurrentUser } from "@/lib/session";
@@ -78,7 +76,21 @@ export default async function EvenementDetailPage({
 
   const past = isPast(e.date);
   const restantes = e.cap - e.inscrits;
-  const remplissage = Math.min(100, Math.round((e.inscrits / e.cap) * 100));
+  const ouvert =
+    restantes > 0 && (!billets.length || billets.some((b) => b.restantes !== 0));
+
+  const faits: { cle: string; icone: React.ReactNode; valeur: string; detail?: string }[] = [
+    { cle: "Date", icone: <CalendarDays size={13} />, valeur: fmtDate(e.date) },
+    ...(horaire ? [{ cle: "Horaire", icone: <Clock size={13} />, valeur: horaire }] : []),
+    { cle: "Lieu", icone: <MapPin size={13} />, valeur: e.lieu },
+    {
+      cle: "Participation",
+      icone: <CreditCard size={13} />,
+      valeur: resumePrix(billets, e.payant ? e.prix : 0),
+      detail: prixCad ?? undefined,
+    },
+  ];
+  const colonneDroite = Boolean(reg && !past);
 
   const autres = tous
     .filter((a) => a.id !== e.id && !isPast(a.date))
@@ -154,8 +166,66 @@ export default async function EvenementDetailPage({
         </div>
       </div>
 
-      <div className="grid gap-4 items-start lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+      <Card className="p-0 overflow-hidden mb-4">
+        <div className="grid grid-cols-2 lg:flex gap-px bg-line">
+          {faits.map((f, i) => (
+            <div
+              key={f.cle}
+              className={`bg-surface px-5 py-3.5 min-w-0 lg:flex-1 ${
+                faits.length % 2 === 1 && i === faits.length - 1 ? "col-span-2" : ""
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+                <span className="text-faint shrink-0">{f.icone}</span>
+                {f.cle}
+              </div>
+              <div className="mt-0.5 text-[14.5px] font-semibold text-ink">
+                {f.valeur}
+              </div>
+              {f.detail ? (
+                <div className="text-[12.5px] font-semibold text-muted tabular-nums">
+                  {f.detail}
+                </div>
+              ) : null}
+            </div>
+          ))}
+          <div className="col-span-2 bg-surface px-5 py-3.5 flex items-center gap-x-3.5 gap-y-2 flex-wrap lg:shrink-0">
+            {past ? (
+              <span className="text-[13px] text-muted">Événement terminé</span>
+            ) : reg ? (
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-success-strong">
+                <CheckCheck size={15} /> Inscription confirmée
+              </span>
+            ) : ouvert ? (
+              <>
+                <span className="text-[12.5px] text-muted whitespace-nowrap">
+                  {restantes} place{restantes > 1 ? "s" : ""} restante
+                  {restantes > 1 ? "s" : ""}
+                </span>
+                <RegisterButton
+                  event={e}
+                  libelle="S’inscrire"
+                  entreprise={entreprise ?? ""}
+                  contacts={contacts}
+                  moi={user.id}
+                  coordonnees={{ email: user.email, telephone: user.tel }}
+                  modesPaiement={modesPaiement}
+                  tauxCad={tauxCad}
+                />
+              </>
+            ) : (
+              <span className="text-[13px] font-semibold text-ink">Complet</span>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      <div
+        className={`grid gap-4 items-start grid-cols-[minmax(0,1fr)] ${
+          colonneDroite ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""
+        }`}
+      >
+        <div className="flex flex-col gap-4 min-w-0">
           <Card className="carte-filet filet-fixe filet-degrade p-[22px]">
             <Kicker>À propos</Kicker>
             <TexteEnrichi
@@ -202,159 +272,44 @@ export default async function EvenementDetailPage({
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-4 lg:sticky lg:top-4">
-          <Card className="p-[22px]">
-            <div className="flex flex-col gap-1.5 mb-3.5">
-              <div className="text-[11.5px] uppercase tracking-[0.08em] text-faint font-semibold">
-                Tarif
-              </div>
-              <div className="font-[family-name:var(--font-display)] text-[22px] font-semibold">
-                {resumePrix(billets, e.payant ? e.prix : 0)}
-              </div>
-              {prixCad ? (
-                <div className="text-[13px] font-semibold text-muted tabular-nums">
-                  {prixCad}
-                </div>
-              ) : null}
-              <div className="text-xs text-muted">
-                {billets.length > 1
-                  ? billets
-                      .map((b) => `${b.nom} · ${prixBillet(b.prix)}`)
-                      .join(" — ")
-                  : aPayer
-                    ? "Payable en ligne à l’inscription"
-                    : "Ouvert à tous les membres"}
-              </div>
+        {colonneDroite && reg ? (
+          <Card className="p-[22px] min-w-0">
+            <h2 className="m-0 mb-3 text-[17px]">Votre inscription</h2>
+            <Banner
+              tone="ok"
+              icon={<CheckCheck size={18} />}
+              title="Inscription confirmée"
+            >
+              {(reg.representants ?? []).length > 1
+                ? `${reg.representants?.length} représentants : chacun présente son QR code à l’accueil.`
+                : `Code ${reg.code}`}
+            </Banner>
+            <div className="mt-3.5">
+              <CancelRegistrationButton eventId={e.id} />
             </div>
-
-            {past ? (
-              <div className="text-xs text-muted">
-                Cet événement a déjà eu lieu le {fmtDate(e.date)}.
-              </div>
-            ) : reg ? (
-              <>
-                <Banner
-                  tone="ok"
-                  icon={<CheckCheck size={18} />}
-                  title="Inscription confirmée"
-                >
-                  {(reg.representants ?? []).length > 1
-                    ? `${reg.representants?.length} représentants : chacun présente son QR code à l’accueil.`
-                    : `Code ${reg.code}`}
-                </Banner>
-                <div className="mt-3.5">
-                  <CancelRegistrationButton eventId={e.id} />
-                </div>
-                {(reg.representants ?? [{ nom: "", code: reg.code }]).map(
-                  (r) => (
-                    <div key={r.code}>
-                      {(reg.representants ?? []).length > 1 ? (
-                        <div className="mt-4 -mb-1 text-[13px] font-semibold text-ink">
-                          {r.nom}
-                        </div>
-                      ) : null}
-                      <CodeAccueil
-                        code={r.code}
-                        {...matriceQr(r.code)}
-                        billet={{
-                          titre: e.titre,
-                          quand: [fmtDate(e.date), horaire]
-                            .filter(Boolean)
-                            .join(" · "),
-                          lieu: e.lieu,
-                          participant: [r.nom || user.nom, entreprise]
-                            .filter(Boolean)
-                            .join(" · "),
-                        }}
-                      />
-                    </div>
-                  ),
-                )}
-              </>
-            ) : (
-              <>
-                <Stat k="Places restantes" v={restantes} />
-                <div className="mt-3">
-                  <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-accent"
-                      style={{ width: `${remplissage}%` }}
-                    />
+            {(reg.representants ?? [{ nom: "", code: reg.code }]).map((r) => (
+              <div key={r.code}>
+                {(reg.representants ?? []).length > 1 ? (
+                  <div className="mt-4 -mb-1 text-[13px] font-semibold text-ink">
+                    {r.nom}
                   </div>
-                  <div className="mt-1.5 text-[11.8px] text-faint">
-                    {e.inscrits} inscrits sur {e.cap} places — {remplissage} %
-                  </div>
-                </div>
-                <div className="mt-3.5">
-                  {restantes > 0 &&
-                  (!billets.length ||
-                    billets.some((b) => b.restantes !== 0)) ? (
-                    <RegisterButton
-                      event={e}
-                      libelle="S’inscrire"
-                      entreprise={entreprise ?? ""}
-                      contacts={contacts}
-                      moi={user.id}
-                      coordonnees={{ email: user.email, telephone: user.tel }}
-                      modesPaiement={modesPaiement}
-                      choixSurLaPage
-                      tauxCad={tauxCad}
-                    />
-                  ) : (
-                    <p className="text-[13px] text-muted m-0 text-center">
-                      Événement complet.
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card className="p-[22px]">
-            <Kicker>Infos pratiques</Kicker>
-            <dl className="m-0 mt-3 flex flex-col">
-              <Pratique icone={<CalendarDays size={15} />} cle="Date">
-                {fmtDate(e.date)}
-              </Pratique>
-              {horaire ? (
-                <Pratique icone={<Clock size={15} />} cle="Horaire">
-                  {horaire}
-                </Pratique>
-              ) : null}
-              <Pratique icone={<MapPin size={15} />} cle="Lieu">
-                {e.lieu}
-              </Pratique>
-              <Pratique icone={<Users size={15} />} cle="Capacité">
-                {e.cap} places
-              </Pratique>
-              <Pratique icone={<CreditCard size={15} />} cle="Participation">
-                {resumePrix(billets, e.payant ? e.prix : 0)}
-                {prixCad ? ` · ${prixCad}` : ""}
-              </Pratique>
-            </dl>
-          </Card>
-
-          <Card className="tuile-hote carte-filet filet-fixe filet-vert p-[22px] flex gap-3.5">
-            <span className="tuile tuile-sm tuile-verte">
-              <Headset size={20} />
-            </span>
-            <div className="min-w-0">
-              <div className="text-[14.5px] font-semibold text-ink">
-                Une question ?
+                ) : null}
+                <CodeAccueil
+                  code={r.code}
+                  {...matriceQr(r.code)}
+                  billet={{
+                    titre: e.titre,
+                    quand: [fmtDate(e.date), horaire].filter(Boolean).join(" · "),
+                    lieu: e.lieu,
+                    participant: [r.nom || user.nom, entreprise]
+                      .filter(Boolean)
+                      .join(" · "),
+                  }}
+                />
               </div>
-              <p className="m-0 mt-1 text-[12.8px] text-muted leading-relaxed">
-                L’équipe de la chambre répond sur l’organisation, l’accès et les
-                modalités de règlement.
-              </p>
-              <Link
-                href="/membre/messagerie"
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline mt-2.5 hover:underline"
-              >
-                Écrire à l’équipe <ArrowRight size={14} />
-              </Link>
-            </div>
+            ))}
           </Card>
-        </div>
+        ) : null}
       </div>
 
       {autres.length > 0 ? (
@@ -384,26 +339,16 @@ export default async function EvenementDetailPage({
           </div>
         </section>
       ) : null}
+
+      <div className="mt-5">
+        <Link
+          href="/membre/messagerie"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline hover:underline"
+        >
+          Une question ? Écrire à l’équipe <ArrowRight size={14} />
+        </Link>
+      </div>
     </>
   );
 }
 
-function Pratique({
-  icone,
-  cle,
-  children,
-}: {
-  icone: React.ReactNode;
-  cle: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-2.5 py-2.5 border-b border-line last:border-b-0">
-      <span className="text-faint shrink-0 mt-px">{icone}</span>
-      <dt className="text-[12.8px] text-muted w-[92px] shrink-0">{cle}</dt>
-      <dd className="m-0 text-[13.2px] font-semibold text-ink min-w-0">
-        {children}
-      </dd>
-    </div>
-  );
-}
