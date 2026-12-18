@@ -231,6 +231,9 @@ export interface Participant {
   montant: number;
   /** D'où vient l'inscription : espace membre, page publique, ou ajout par l'équipe (sans code) */
   origine: "membre" | "public" | "equipe";
+  billetId: string | null;
+  /** Code d'accueil (QR) ; absent pour une arrivée directe */
+  code: string | null;
 }
 
 export async function getParticipants(eventId: string): Promise<Participant[]> {
@@ -247,6 +250,7 @@ export async function getParticipants(eventId: string): Promise<Participant[]> {
         email: true,
         telephone: true,
         statut: true,
+        billetId: true,
         billetNom: true,
         montant: true,
         code: true,
@@ -265,6 +269,7 @@ export async function getParticipants(eventId: string): Promise<Participant[]> {
       : [
           {
             ...p,
+            code,
             statut,
             origine:
               parEquipe || !code

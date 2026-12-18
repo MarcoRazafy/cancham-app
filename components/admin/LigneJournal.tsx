@@ -55,6 +55,7 @@ const ICONES: Record<string, LucideIcon> = {
   fiche_modifiee: PenLine,
   inscription_publique: Ticket,
   inscription_validee: TicketCheck,
+  billet_modifie: Ticket,
   question_visiteur: MessageSquare,
   abonne_infolettre: MailPlus,
   contact_ajoute: UserRoundPlus,

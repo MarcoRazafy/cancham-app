@@ -30,11 +30,12 @@ import { ScannerQr } from "@/components/admin/ScannerQr";
 import { CourrielEvenement } from "@/components/admin/CourrielEvenement";
 import { CourrielsInscrits } from "@/components/admin/CourrielsInscrits";
 import { BoutonPartage } from "@/components/evenements/PartageEvenement";
+import { MenuParticipant } from "@/components/admin/MenuParticipant";
+import { matriceQr } from "@/lib/qr";
 import {
   AddAttendeeButton,
   AttendanceButton,
   DeleteEventButton,
-  RetirerParticipantButton,
 } from "@/components/forms/EventForms";
 import { TexteLie } from "@/components/TexteLie";
 import { TexteEnrichi } from "@/components/TexteEnrichi";
@@ -579,10 +580,40 @@ export default async function EvenementAdmin({
                       statut={p.statut}
                       retour={ici}
                     />
-                    <RetirerParticipantButton
+                    <MenuParticipant
                       attendeeId={p.id}
                       eventId={e.id}
                       nom={p.nom}
+                      email={p.email.includes("@") ? p.email : null}
+                      billetId={p.billetId}
+                      billets={
+                        p.origine === "membre"
+                          ? billetsMembres
+                          : p.origine === "public"
+                            ? billetsPublic
+                            : billetsMembres.length && billetsPublic.length
+                              ? [
+                                  ...billetsMembres.map((b) => ({ id: b.id, nom: `${b.nom} (membres)` })),
+                                  ...billetsPublic.map((b) => ({ id: b.id, nom: `${b.nom} (public)` })),
+                                ]
+                              : [...billetsMembres, ...billetsPublic]
+                      }
+                      qr={
+                        p.code
+                          ? {
+                              code: p.code,
+                              ...matriceQr(p.code),
+                              billet: {
+                                titre: e.titre,
+                                quand: [fmtDate(e.date), plageHoraire(e.debut, e.fin)]
+                                  .filter(Boolean)
+                                  .join(" · "),
+                                lieu: e.lieu,
+                                participant: [p.nom, p.entreprise].filter(Boolean).join(" · "),
+                              },
+                            }
+                          : null
+                      }
                       retour={ici}
                     />
                   </span>
