@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   AlignCenter,
+  ChevronDown,
   AlignJustify,
   AlignLeft,
   AlignRight,
@@ -181,6 +182,7 @@ function TexteRiche({
   const [initial] = useState(html);
   const [actif, setActif] = useState(false);
   const [teintes, setTeintes] = useState(false);
+  const [menuVariables, setMenuVariables] = useState(false);
   const variables = useContext(VariablesProposees);
   const commande = (c: string, v?: string) => {
     ref.current?.focus();
@@ -199,6 +201,7 @@ function TexteRiche({
         if (!e.currentTarget.contains(e.relatedTarget as Node)) {
           setActif(false);
           setTeintes(false);
+          setMenuVariables(false);
         }
       }}
     >
@@ -342,21 +345,42 @@ function TexteRiche({
             <Eraser size={15} />
           </button>
           {sep}
-          <select
-            value=""
-            onChange={(e) => {
-              if (e.target.value) commande("insertText", `{${e.target.value}}`);
-            }}
-            aria-label="Insérer une variable"
-            className="h-8 rounded-md border-0 bg-transparent text-[12.5px] font-semibold text-[#16202b] cursor-pointer hover:bg-[#f1f4f7] px-1"
-          >
-            <option value="">+ Variable</option>
-            {variables.map((v) => (
-              <option key={v.cle} value={v.cle}>
-                {v.libelle}
-              </option>
-            ))}
-          </select>
+          {/* Menu à boutons, pas un <select> : la barre bloque le clic (pour garder le curseur
+              dans le texte), ce qui empêchait la liste déroulante de s'ouvrir */}
+          <span className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuVariables((m) => !m)}
+              aria-expanded={menuVariables}
+              aria-haspopup="menu"
+              title="Insérer une variable"
+              className="inline-flex items-center gap-1 h-8 rounded-md border-0 bg-transparent text-[12.5px] font-semibold text-[#16202b] cursor-pointer hover:bg-[#f1f4f7] px-2"
+            >
+              + Variable <ChevronDown size={13} aria-hidden />
+            </button>
+            {menuVariables ? (
+              <span
+                role="menu"
+                className="absolute top-10 left-0 z-40 flex flex-col min-w-[190px] rounded-xl border border-[#e5eaf0] bg-white p-1.5 shadow-lg"
+              >
+                {variables.map((v) => (
+                  <button
+                    key={v.cle}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      commande("insertText", `{${v.cle}}`);
+                      setMenuVariables(false);
+                    }}
+                    className="flex items-center justify-between gap-3 min-h-[34px] px-2.5 rounded-md border-0 bg-transparent text-left whitespace-nowrap text-[13px] text-[#16202b] cursor-pointer hover:bg-[#f1f4f7]"
+                  >
+                    {v.libelle}{" "}
+                    <span className="text-[11.5px] text-[#8a94a3] font-mono">{`{${v.cle}}`}</span>
+                  </button>
+                ))}
+              </span>
+            ) : null}
+          </span>
         </div>
       ) : null}
       <div
