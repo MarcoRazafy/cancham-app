@@ -28,6 +28,7 @@ import {
 import { LienFleche, Onglets, Panneau, Vide } from "@/components/admin/ui";
 import { ScannerQr } from "@/components/admin/ScannerQr";
 import { CourrielEvenement } from "@/components/admin/CourrielEvenement";
+import { CourrielsInscrits } from "@/components/admin/CourrielsInscrits";
 import {
   AddAttendeeButton,
   AttendanceButton,
@@ -92,6 +93,8 @@ export default async function EvenementAdmin({
     q?: string;
     vue?: string;
     rappel?: string;
+    ecrire?: string;
+    lettre?: string;
     par?: string;
     page?: string;
   }>;
@@ -155,8 +158,10 @@ export default async function EvenementAdmin({
   const echelle = Math.max(e.cap, participants.length, 1);
 
   const vueListe = sp.vue === "inscrits";
-  // Onglet « Rappels » ; les anciens liens (?vue=courriel…) y mènent aussi
-  const vueRappel = sp.vue === "rappel" || sp.vue === "courriel";
+  // Les anciens liens des rappels (?vue=courriel&rappel=…) mènent toujours à l'onglet Rappels
+  const vueRappel =
+    sp.vue === "rappel" || (sp.vue === "courriel" && !!sp.rappel);
+  const vueCourriel = sp.vue === "courriel" && !vueRappel;
   const par = TAILLES.some((t) => t.cle === sp.par)
     ? (sp.par as (typeof TAILLES)[number]["cle"])
     : "10";
@@ -374,7 +379,13 @@ export default async function EvenementAdmin({
 
       <Onglets
         actif={
-          vueListe ? "inscrits" : vueRappel ? "rappel" : "presentation"
+          vueListe
+            ? "inscrits"
+            : vueRappel
+              ? "rappel"
+              : vueCourriel
+                ? "courriel"
+                : "presentation"
         }
         onglets={[
           { cle: "presentation", libelle: "Présentation", href: base },
@@ -389,6 +400,11 @@ export default async function EvenementAdmin({
             libelle: "Rappels",
             href: `${base}?vue=rappel`,
           },
+          {
+            cle: "courriel",
+            libelle: "Courriel",
+            href: `${base}?vue=courriel`,
+          },
         ]}
       />
 
@@ -398,6 +414,13 @@ export default async function EvenementAdmin({
           passe={passe}
           maintenant={maintenant()}
           rappel={sp.rappel}
+        />
+      ) : vueCourriel ? (
+        <CourrielsInscrits
+          eventId={e.id}
+          passe={passe}
+          ecrire={sp.ecrire === "1"}
+          lettreId={sp.lettre}
         />
       ) : vueListe ? (
         <Card className="p-0 min-w-0">

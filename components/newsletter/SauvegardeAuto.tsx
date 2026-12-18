@@ -17,7 +17,14 @@ function empreinte(form: HTMLFormElement): string {
   );
 }
 
-export function SauvegardeAuto({ id: idInitial }: { id?: string }) {
+export function SauvegardeAuto({
+  id: idInitial,
+  adresse = "/admin/newsletter/",
+}: {
+  id?: string;
+  // Adresse du brouillon, suivie de son id
+  adresse?: string;
+}) {
   const [id, setId] = useState(idInitial ?? "");
   const [etat, setEtat] = useState<
     { quand: Date } | "enCours" | "erreur" | null
@@ -51,7 +58,7 @@ export function SauvegardeAuto({ id: idInitial }: { id?: string }) {
             window.history.replaceState(
               window.history.state,
               "",
-              `/admin/newsletter/${r.id}`,
+              `${adresse}${r.id}`,
             );
           }
           setEtat({ quand: new Date() });
@@ -68,7 +75,7 @@ export function SauvegardeAuto({ id: idInitial }: { id?: string }) {
 
     const minuterie = window.setInterval(sauver, DELAI);
     return () => window.clearInterval(minuterie);
-  }, []);
+  }, [adresse]);
 
   return (
     <>

@@ -11,20 +11,24 @@ export function SelecteurTags({
   initiaux,
   bouton,
   ton = "rouge",
+  libelles,
 }: {
   name: string;
   options: string[];
   initiaux: string[];
   bouton: string;
   ton?: "rouge" | "gris";
+  // Texte affiché pour chaque valeur (sinon la valeur elle-même)
+  libelles?: Record<string, string>;
 }) {
+  const nom = (t: string) => libelles?.[t] ?? t;
   const [choisis, setChoisis] = useState(
     initiaux.filter((t) => options.includes(t)),
   );
   const [ouvert, setOuvert] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
-  const visibles = options.filter((t) => !q || plat(t).includes(plat(q)));
+  const visibles = options.filter((t) => !q || plat(nom(t)).includes(plat(q)));
   const basculer = (t: string) =>
     setChoisis((c) => (c.includes(t) ? c.filter((x) => x !== t) : [...c, t]));
 
@@ -62,11 +66,11 @@ export function SelecteurTags({
             className={`inline-flex items-center gap-1 rounded-full pl-2.5 pr-1 py-0.5 text-[12.5px] font-semibold ${pastille}`}
           >
             <Tag size={11} aria-hidden />{" "}
-            <span className={ton === "gris" ? "line-through" : ""}>{t}</span>
+            <span className={ton === "gris" ? "line-through" : ""}>{nom(t)}</span>
             <button
               type="button"
               onClick={() => setChoisis((c) => c.filter((x) => x !== t))}
-              aria-label={`Retirer ${t}`}
+              aria-label={`Retirer ${nom(t)}`}
               className="w-5 h-5 grid place-items-center rounded-full border-0 bg-transparent text-inherit cursor-pointer hover:bg-black/10 no-underline"
             >
               <X size={12} />
@@ -118,7 +122,7 @@ export function SelecteurTags({
                   onChange={() => basculer(t)}
                   className="w-4 h-4 accent-[var(--accent)] cursor-pointer"
                 />
-                <span className="truncate">{t}</span>
+                <span className="truncate">{nom(t)}</span>
               </label>
             ))}
             {!visibles.length ? (

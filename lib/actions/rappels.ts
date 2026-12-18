@@ -17,9 +17,9 @@ import { envoyerTestRappel } from "@/lib/rappels-envoi";
 
 const texte = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const pageCourriel = (eventId: string, rappel?: string) =>
-  `/admin/evenements/${eventId}?vue=courriel${rappel ? `&rappel=${rappel}` : ""}`;
+  `/admin/evenements/${eventId}?vue=rappel${rappel ? `&rappel=${rappel}` : ""}`;
 
-// Onglet « Courriel » d'un événement : ajouter ou modifier un rappel (délai, objet, lettre), et s'envoyer un test
+// Onglet « Rappels » d'un événement : ajouter ou modifier un rappel (délai, objet, lettre), et s'envoyer un test
 export async function enregistrerRappel(formData: FormData) {
   const moi = await exigerEquipe();
   const eventId = texte(formData, "eventId");

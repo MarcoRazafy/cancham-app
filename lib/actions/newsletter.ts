@@ -30,6 +30,9 @@ function audienceDe(fd: FormData): Audience {
     // Les contacts sans entreprise reçoivent la lettre envoyée à tous (sans tag choisi)
     abonnes: fd.getAll("etiquettes").length === 0,
     evenement: texte(fd, "evenement"),
+    ...(texte(fd, "evenement")
+      ? { presences: fd.getAll("presences").map(String) }
+      : {}),
   });
 }
 
@@ -50,9 +53,18 @@ export async function enregistrerLettre(formData: FormData) {
       : ""
     : brut.slice(0, 20000);
   const audience = audienceDe(formData);
-  const retourEdition = id
-    ? `/admin/newsletter/${id}`
-    : "/admin/newsletter/nouvelle";
+  // Écrite depuis l'onglet Courriel d'un événement : on y revient (seule adresse de retour acceptée)
+  const saisieRetour = texte(formData, "retour");
+  const retour = /^\/admin\/evenements\/[\w-]+\?vue=courriel$/.test(
+    saisieRetour,
+  )
+    ? saisieRetour
+    : null;
+  const retourEdition = retour
+    ? `${retour}${id ? `&lettre=${id}` : "&ecrire=1"}`
+    : id
+      ? `/admin/newsletter/${id}`
+      : "/admin/newsletter/nouvelle";
   if (!sujet || !contenu)
     redirectWithErreur(
       retourEdition,
@@ -95,7 +107,9 @@ export async function enregistrerLettre(formData: FormData) {
     : await prisma.lettre.create({
         data: { sujet, contenu, audience, auteur: moi.nom },
       });
-  const page = `/admin/newsletter/${lettre.id}`;
+  const page = retour
+    ? `${retour}&lettre=${lettre.id}`
+    : `/admin/newsletter/${lettre.id}`;
   revalidatePath("/admin/newsletter");
 
   if (intention === "test") {
@@ -157,7 +171,7 @@ export async function enregistrerLettre(formData: FormData) {
     });
     revalidatePath("/admin/newsletter");
     redirectWithFlash(
-      "/admin/newsletter",
+      retour ?? "/admin/newsletter",
       quand
         ? `Lettre programmée le ${fmtDateHeure(quand)} · ${pluriel(liste.length, "destinataire")} aujourd’hui`
         : `Lettre envoyée à ${pluriel(partis, "destinataire")}`,

@@ -23,7 +23,16 @@ export type Audience = {
   contacts: "principal" | "tous";
   abonnes: boolean;
   evenement?: string;
+  // Courriel d'un événement : à qui l'envoyer (sans réglage, les anciens courriels partent aux confirmés et aux présents)
+  presences?: Presence[];
 };
+export type Presence = "inscrits" | "presents" | "absents";
+// Inscrits : tout le monde ; Présents et Absents : selon le pointage de la liste d'accueil
+export const PRESENCES: [Presence, string][] = [
+  ["inscrits", "Inscrits"],
+  ["presents", "Présents"],
+  ["absents", "Absents"],
+];
 export const AUDIENCE_DEFAUT: Audience = {
   statuts: ["a_jour", "en_attente", "en_retard"],
   etiquettes: [],
@@ -54,6 +63,13 @@ export function lireAudience(v: unknown): Audience {
     ...(typeof o.evenement === "string" && o.evenement
       ? { evenement: o.evenement.slice(0, 40) }
       : {}),
+    ...(Array.isArray(o.presences)
+      ? {
+          presences: PRESENCES.map(([k]) => k).filter((k) =>
+            o.presences?.includes(k),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -72,14 +88,25 @@ export async function destinataires(a: Audience): Promise<Destinataire[]> {
   await appliquerReglesTags();
   const parAdresse = new Map<string, Destinataire>();
   if (a.evenement) {
-    // Les inscrits de l'événement (pas ceux notés absents), un courriel par adresse
+    // Les participants choisis (inscrits, présents, absents), un courriel par adresse
     const e = await prisma.event.findUnique({
       where: { id: a.evenement },
       select: { titre: true },
     });
     if (!e) return [];
+    const choix = a.presences;
+    if (choix && !choix.length) return [];
+    const statut = !choix
+      ? { in: ["confirme" as const, "present" as const] }
+      : choix.includes("inscrits")
+        ? undefined
+        : {
+            in: choix.map((x) =>
+              x === "presents" ? ("present" as const) : ("absent" as const),
+            ),
+          };
     const inscrits = await prisma.attendee.findMany({
-      where: { eventId: a.evenement, statut: { in: ["confirme", "present"] } },
+      where: { eventId: a.evenement, ...(statut ? { statut } : {}) },
       orderBy: { createdAt: "asc" },
       select: { email: true, nom: true },
     });

@@ -2,7 +2,7 @@ import { CalendarClock, Save, Send } from "lucide-react";
 import { Panneau } from "@/components/admin/ui";
 import { enregistrerLettre } from "@/lib/actions/newsletter";
 import { DELAI_MAX_JOURS, programmationParDefaut } from "@/lib/lettres";
-import type { Audience } from "@/lib/newsletter";
+import { PRESENCES, type Audience } from "@/lib/newsletter";
 import { EditeurBlocs } from "@/components/newsletter/EditeurBlocs";
 import { SauvegardeAuto } from "@/components/newsletter/SauvegardeAuto";
 import { SelecteurTags } from "@/components/newsletter/SelecteurTags";
@@ -19,6 +19,7 @@ export async function EditeurLettre({
   etiquettes,
   nbDestinataires,
   evenement = null,
+  retour,
 }: {
   /** Sans « id » : une nouvelle lettre préremplie */
   lettre: { id?: string; sujet: string; contenu: string } | null;
@@ -27,6 +28,8 @@ export async function EditeurLettre({
   nbDestinataires: number | null;
   /** Lettre aux inscrits de cet événement : l'audience est fixée */
   evenement?: { id: string; titre: string } | null;
+  /** Écrite depuis l'onglet Courriel d'un événement : on y revient après l'envoi */
+  retour?: string;
 }) {
   const contenu = lettre?.contenu ?? "";
   const reseaux = {
@@ -78,12 +81,18 @@ export async function EditeurLettre({
         >
           <div className="flex flex-col gap-4">
             {evenement ? (
-              <div className="flex flex-col gap-1.5 text-[13.4px] text-ink">
+              <div>
                 <input type="hidden" name="evenement" value={evenement.id} />
-                <p className="m-0">
-                  Les inscrits de <b>« {evenement.titre} »</b>, une fois par
-                  adresse (sauf ceux notés absents).
-                </p>
+                <div className="text-[12.5px] font-semibold text-ink mb-1">
+                  Envoyer aux participants de « {evenement.titre} »
+                </div>
+                <SelecteurTags
+                  name="presences"
+                  options={PRESENCES.map(([k]) => k)}
+                  libelles={Object.fromEntries(PRESENCES)}
+                  initiaux={audience.presences ?? ["inscrits"]}
+                  bouton="Ajouter un tag"
+                />
               </div>
             ) : (
               <>
@@ -152,7 +161,13 @@ export async function EditeurLettre({
             >
               <Save size={14} /> Enregistrer le brouillon
             </button>
-            <SauvegardeAuto id={lettre?.id} />
+            {retour ? (
+              <input type="hidden" name="retour" value={retour} />
+            ) : null}
+            <SauvegardeAuto
+              id={lettre?.id}
+              adresse={retour ? `${retour}&lettre=` : undefined}
+            />
           </div>
         </Panneau>
       </div>
