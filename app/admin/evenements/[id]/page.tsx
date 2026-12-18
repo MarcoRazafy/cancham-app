@@ -29,6 +29,7 @@ import { LienFleche, Onglets, Panneau, Vide } from "@/components/admin/ui";
 import { ScannerQr } from "@/components/admin/ScannerQr";
 import { CourrielEvenement } from "@/components/admin/CourrielEvenement";
 import { CourrielsInscrits } from "@/components/admin/CourrielsInscrits";
+import { BoutonPartage } from "@/components/evenements/PartageEvenement";
 import {
   AddAttendeeButton,
   AttendanceButton,
@@ -48,6 +49,7 @@ import {
   type InscriptionEnAttente,
 } from "@/lib/inscriptions-en-attente";
 import { prixBillet } from "@/lib/billets-evenement";
+import { messageCourt, messagePartage, tarifPartage, type InfosPartage } from "@/lib/partage-evenement";
 import { estTermine, maintenant, marquerAbsentsPasses } from "@/lib/presences";
 import { plat } from "@/lib/texte";
 
@@ -119,6 +121,16 @@ export default async function EvenementAdmin({
   const passe = estTermine({ date: e.date, fin: e.fin ?? null });
   const billetsMembres = e.billets?.membres ?? [];
   const billetsPublic = e.billets?.public ?? [];
+  const infosPartage: InfosPartage = {
+    titre: e.titre,
+    date: e.date,
+    debut: e.debut ?? null,
+    fin: e.fin ?? null,
+    lieu: e.lieu,
+    heure: "",
+    tarif: tarifPartage(billetsPublic, billetsMembres),
+  };
+  const urlPartage = `${racine}/evenements/${e.id}`;
   const membresPayant = billetsMembres.length
     ? billetsMembres.some((b) => b.prix > 0)
     : e.payant;
@@ -283,6 +295,15 @@ export default async function EvenementAdmin({
               >
                 <Pencil size={14} /> Modifier
               </Link>
+              {e.public ? (
+                <BoutonPartage
+                  titre={e.titre}
+                  message={messagePartage(infosPartage, urlPartage)}
+                  court={messageCourt(infosPartage)}
+                  url={urlPartage}
+                  newsletter={`/admin/newsletter/nouvelle?annonce=${e.id}`}
+                />
+              ) : null}
               {e.public ? (
                 <a
                   href={`/evenements/${e.id}`}
