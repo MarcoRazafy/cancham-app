@@ -19,6 +19,7 @@ import { Agrandir } from "@/components/Agrandir";
 import { Partage } from "@/components/Partage";
 import { CodeAccueil } from "@/components/CodeAccueil";
 import { TexteLie } from "@/components/TexteLie";
+import { TexteEnrichi } from "@/components/TexteEnrichi";
 import { Banner, BtnLink, Card, Kicker, Saillant, Stat } from "@/components/ui";
 import {
   CancelRegistrationButton,
@@ -157,14 +158,10 @@ export default async function EvenementDetailPage({
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Card className="carte-filet filet-fixe filet-degrade p-[22px]">
             <Kicker>À propos</Kicker>
-            <div className="mt-2.5 flex flex-col gap-3.5 text-muted text-[14.3px] leading-[1.75]">
-              {/* Un texte saisi dans un formulaire sépare ses lignes par \r\n */}
-              {e.desc.split(/\s*\n\s*\n\s*/).map((para, i) => (
-                <p key={i} className="m-0 whitespace-pre-line">
-                  <TexteLie texte={para} />
-                </p>
-              ))}
-            </div>
+            <TexteEnrichi
+              texte={e.desc}
+              className="mt-2.5 text-muted text-[14.3px] leading-[1.75]"
+            />
           </Card>
 
           {e.programme && e.programme.length > 0 ? (

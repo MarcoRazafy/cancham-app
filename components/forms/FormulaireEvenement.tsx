@@ -10,6 +10,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { ChampPhoto, Field, INPUT, SubmitButton } from "@/components/form-bits";
+import { ChampTexteEnrichi } from "@/components/forms/ChampTexteEnrichi";
 import { ChoixDiffusion } from "@/components/forms/ChoixDiffusion";
 import { EditeurBillets } from "@/components/forms/EditeurBillets";
 import { ChoixTags } from "@/components/admin/ChoixTags";
@@ -173,19 +174,13 @@ export function FormulaireEvenement({
             </div>
           </Rubrique>
 
-          <Rubrique
-            titre="Présentation"
-            aide="Un paragraphe par idée : laissez une ligne vide entre deux paragraphes."
-          >
-            <Field label="Description">
-              <textarea
-                name="desc"
-                rows={7}
-                defaultValue={event?.desc}
-                placeholder="Ce que les participants vont vivre, apprendre, rencontrer…"
-                className={INPUT}
-              />
-            </Field>
+          <Rubrique titre="Présentation">
+            <ChampTexteEnrichi
+              name="desc"
+              libelle="Description"
+              initial={event?.desc}
+              placeholder="Ce que les participants vont vivre, apprendre, rencontrer…"
+            />
             <Field label="À qui s’adresse ce rendez-vous">
               <textarea
                 name="pourQui"

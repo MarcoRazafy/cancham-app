@@ -6,6 +6,7 @@ import { getTousLesTags } from "@/lib/contacts-admin";
 import { urlPublique } from "@/lib/courriel";
 import { prisma } from "@/lib/db";
 import { AUDIENCE_DEFAUT, destinataires } from "@/lib/newsletter";
+import { enTexte } from "@/lib/texte-enrichi";
 
 // Nouvelle lettre. Depuis un événement : « ?evenement= » écrit à ses inscrits, « ?annonce= » l'annonce à tous
 export default async function NouvelleLettre({
@@ -54,7 +55,7 @@ export default async function NouvelleLettre({
   }
 
   if (e && p.annonce) {
-    const presentation = e.desc
+    const presentation = enTexte(e.desc)
       .split(/\n{2,}/)
       .slice(0, 2)
       .join("\n\n");

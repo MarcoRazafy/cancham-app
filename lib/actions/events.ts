@@ -10,6 +10,7 @@ import type { MemberStatus } from "@/lib/types";
 import { EVENT_FORMAT_DB, toISODate } from "@/lib/enums";
 import { estHeure, estJourISO } from "@/lib/agenda";
 import { redirectWithErreur, redirectWithFlash } from "@/lib/flash";
+import { LONGUEUR_MAX, nettoyerTexteEnrichi } from "@/lib/texte-enrichi";
 import { fmtDate, fmtMoney, jourBase } from "@/lib/format";
 import { envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { minutes, origineAppelante, tentative } from "@/lib/limite";
@@ -660,6 +661,9 @@ export async function saveEvent(formData: FormData) {
   const fin = texte(formData, "fin") || null;
 
   if (!titre) redirectWithErreur(retour, "Le titre est obligatoire.");
+  const presentation = nettoyerTexteEnrichi(texte(formData, "desc"));
+  if (presentation.length > LONGUEUR_MAX)
+    redirectWithErreur(retour, "La présentation est trop longue.");
   if (!estJourISO(jour)) {
     redirectWithErreur(retour, "Indiquez la date de l’événement.");
   }
@@ -754,7 +758,7 @@ export async function saveEvent(formData: FormData) {
       ? { placesPubliques: texte(formData, "placesPubliques") === "1" }
       : {}),
     prixPublic,
-    desc: texte(formData, "desc") || "Détails à venir.",
+    desc: presentation || "Détails à venir.",
     pourQui: texte(formData, "pourQui") || null,
     etiquettes: lireTags(formData.getAll("etiquettes")),
   };

@@ -23,6 +23,8 @@ import { visuelEvenement } from "@/lib/images-publiques";
 import { Agrandir } from "@/components/Agrandir";
 import { ListeIntervenants } from "@/components/Intervenants";
 import { TexteLie } from "@/components/TexteLie";
+import { TexteEnrichi } from "@/components/TexteEnrichi";
+import { enTexte } from "@/lib/texte-enrichi";
 import { plageHoraire } from "@/lib/agenda";
 import { fmtDate } from "@/lib/format";
 import { estTermine } from "@/lib/presences";
@@ -45,7 +47,7 @@ export async function generateMetadata({
 
   return {
     title: e.titre,
-    description: `${fmtDate(e.date)} · ${e.lieu} — ${e.desc}`.slice(0, 200),
+    description: `${fmtDate(e.date)} · ${e.lieu} — ${enTexte(e.desc)}`.slice(0, 200),
     alternates: { canonical: `/evenements/${e.id}` },
     openGraph: {
       title: e.titre,
@@ -219,18 +221,10 @@ export default async function EvenementPublic({
 
             <div className="lg:col-start-1 lg:row-start-2 min-w-0">
               <div className="max-w-[62ch] flex flex-col gap-4">
-                {/* Un texte saisi dans un formulaire sépare ses lignes par \r\n */}
-                {e.desc.split(/\s*\n\s*\n\s*/).map((para, i) => (
-                  <p
-                    key={i}
-                    className="m-0 text-[16px] leading-[1.75] text-muted whitespace-pre-line"
-                  >
-                    <TexteLie
-                      texte={para}
-                      classeLien="text-marque-vert underline underline-offset-2 decoration-marque-vert/40 hover:decoration-marque-vert [overflow-wrap:anywhere]"
-                    />
-                  </p>
-                ))}
+                <TexteEnrichi
+                  texte={e.desc}
+                  className="text-[16px] leading-[1.75] text-muted"
+                />
               </div>
 
               {e.programme?.length ? (

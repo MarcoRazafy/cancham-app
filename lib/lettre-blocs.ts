@@ -171,7 +171,7 @@ export function urlSure(v: unknown): string {
   return "";
 }
 
-const echapper = (t: string) =>
+export const echapper = (t: string) =>
   t
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -213,9 +213,9 @@ function couleurPalette(attributs: string): string | null {
       .join("")}`;
   return Object.values(PALETTE).some((c) => c.hex === h) ? h : null;
 }
-export function nettoyerHtml(brut: string): string {
+export function nettoyerHtml(brut: string, max = 20000): string {
   return brut
-    .slice(0, 20000)
+    .slice(0, max)
     .replace(
       /<(script|style|iframe|object|embed|svg|math)[\s\S]*?<\/\1\s*>/gi,
       "",
