@@ -2,7 +2,6 @@
 
 import { createPortal, useFormStatus } from "react-dom";
 import { ArrowRight, LoaderCircle } from "lucide-react";
-import { LogoOfficiel } from "@/components/public/Marque";
 
 export function BoutonEnvoi({
   children,
@@ -66,12 +65,15 @@ export function EcranPassage({
       aria-live="polite"
       className="ecran-passage fixed inset-0 z-[300] flex flex-col items-center justify-center gap-6 bg-white px-6 text-center"
     >
-      <LogoOfficiel className="w-[220px] h-auto ecran-passage-logo" priority />
-      <div
-        aria-hidden
-        className="relative w-[200px] h-1 rounded-full bg-line overflow-hidden"
-      >
-        <span className="barre-passage absolute inset-0 rounded-full" />
+      <div className="anneau-passage">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/marque/logo-vertical.png"
+          alt="CanCham"
+          width={760}
+          height={547}
+          className="w-[118px] h-auto"
+        />
       </div>
       <div>
         <p className="m-0 text-[17px] font-semibold text-ink">{message}</p>
