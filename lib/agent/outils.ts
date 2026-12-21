@@ -8,11 +8,13 @@ import { sauverBrouillon } from "@/lib/actions/newsletter";
 import { prisma } from "@/lib/db";
 import { docDepuisTexte, sansBalise } from "@/lib/lettre-blocs";
 import { FORMULES, fmtMontant } from "@/lib/membership";
-import { ACTIONS_PLUS, decrireSections, DEVISE, devise, ecrireAuMembre, montant, RESEAUX_CANCHAM, SECTION, sectionsDepuis } from "@/lib/agent/outils-actions";
+import { ACTIONS_PLUS, decrireSections, DEVISE, devise, ecrireAuMembre, INTERVENANTS, montant, PROGRAMME, RESEAUX_CANCHAM, SECTION, sectionsDepuis } from "@/lib/agent/outils-actions";
 import { appeler, chaine, definition, jour, liste, n, nombre, objet, t, type Entree, type ResultatAction } from "@/lib/agent/outils-commun";
 import { LECTURES_PLUS, RECHERCHES_PLUS, rechercherPlus } from "@/lib/agent/outils-lectures";
 
 export type { ResultatAction } from "@/lib/agent/outils-commun";
+
+const entrees = (v: unknown): Entree[] => (Array.isArray(v) ? (v as Entree[]) : []);
 
 const BILLETS = {
   type: "array",
@@ -47,6 +49,8 @@ const ACTIONS: Anthropic.Beta.BetaTool[] = [
       public: { type: "boolean", description: "Page publique ouverte aux non-membres" },
       billetsMembres: BILLETS,
       billetsPublic: BILLETS,
+      programme: PROGRAMME,
+      intervenants: INTERVENANTS,
     }),
     strict: true,
   },
@@ -178,6 +182,8 @@ export async function resumerAction(nom: string, e: Entree): Promise<string> {
         `- ${t(e.lieu) || "Lieu à préciser"} · ${t(e.format)} · ${n(e.capacite)} places`,
         `- Billets des membres : ${listeBillets(e.billetsMembres)}`,
         e.public === false ? "- Réservé à la plateforme" : `- Billets du public : ${listeBillets(e.billetsPublic)}`,
+        ...entrees(e.programme).filter((p) => t(p.titre)).map((p) => `- Programme : ${[t(p.heure), t(p.titre), t(p.detail)].filter(Boolean).join(" · ")}`),
+        ...entrees(e.intervenants).filter((i) => t(i.nom)).map((i) => `- Intervenant : ${[t(i.nom), t(i.fonction), t(i.entreprise)].filter(Boolean).join(", ")}`),
       ].join("\n");
     case "creer_facture":
       return `Créer une facture pour ${await nomMembre(e.membreId)}\n- ${t(e.objet)} · ${montant(n(e.montant), e.devise)}`;
@@ -209,6 +215,8 @@ export async function executerAction(nom: string, e: Entree): Promise<ResultatAc
         ["diffusion", e.public === false ? "plateforme" : "publique"],
         ...billets("billetsMembres", "membres"),
         ...(e.public === false ? [] : billets("billetsPublic", "public")),
+        ...entrees(e.programme).filter((p) => t(p.titre)).flatMap((p): [string, string][] => [["etapeHeure", t(p.heure)], ["etapeTitre", t(p.titre)], ["etapeDetail", t(p.detail)]]),
+        ...entrees(e.intervenants).filter((i) => t(i.nom)).flatMap((i): [string, string][] => [["intervenantNom", t(i.nom)], ["intervenantFonction", t(i.fonction)], ["intervenantEntreprise", t(i.entreprise)], ["intervenantBio", t(i.bio)], ["intervenantPhotoActuelle", ""]]),
       ]);
     }
     case "creer_facture":

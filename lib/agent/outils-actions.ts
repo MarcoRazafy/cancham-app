@@ -49,7 +49,8 @@ export async function ecrireAuMembre(membreId: string, message: string): Promise
 
 /* ── Événements ── */
 
-const INTERVENANTS = liste(objet({ nom: chaine("Nom"), fonction: chaine("Fonction, ou vide"), entreprise: chaine("Entreprise, ou vide"), bio: chaine("Courte présentation, ou vide") }), "Intervenants à ajouter, ou liste vide");
+export const PROGRAMME = liste(objet({ heure: chaine("Heure HH:MM, ou vide"), titre: chaine("Titre de l’étape"), detail: chaine("Précision, ou vide") }), "Étapes du programme dans l’ordre, ou liste vide");
+export const INTERVENANTS = liste(objet({ nom: chaine("Nom"), fonction: chaine("Fonction, ou vide"), entreprise: chaine("Entreprise, ou vide"), bio: chaine("Courte présentation, ou vide") }), "Intervenants à ajouter, ou liste vide");
 const enParagraphes = (texte: string) => (/<[a-z][^>]*>/i.test(texte) ? texte : texte.split(/\n{2,}/).map((p) => `<p>${p.trim().replace(/\n/g, "<br>")}</p>`).join(""));
 
 /** Le formulaire complet d’un événement tel qu’il est enregistré : l’action de l’éditeur remplace tout, donc tout est renvoyé. */
