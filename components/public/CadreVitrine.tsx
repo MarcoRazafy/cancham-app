@@ -23,6 +23,7 @@ export const retard = (ms: number): CSSProperties =>
 
 const LIENS = [
   { href: "/", libelle: "Accueil" },
+  { href: "/#a-propos", libelle: "À propos" },
   { href: "/evenements", libelle: "Événements" },
   { href: "/actualites", libelle: "Actualités" },
   { href: "/la-traversee", libelle: "La Traversée" },

@@ -17,19 +17,18 @@ import { FormulaireInfolettre } from "@/components/public/FormulaireInfolettre";
 import { LienAncre } from "@/components/public/LienAncre";
 import { CarteActualite } from "@/components/public/CarteActualite";
 import { CarteEvenement } from "@/components/public/CarteEvenement";
-import { Compteur } from "@/components/public/Compteur";
-import { VISUELS } from "@/lib/images-publiques";
+import { RondsSections } from "@/components/public/accueil/RondsSections";
 import {
-  fmtCotisation,
-  libelleFormule,
-  ORDRE_FORMULES,
-} from "@/lib/membership";
+  SectionsAdhesion,
+  SectionsAPropos,
+} from "@/components/public/accueil/SectionsAccueil";
+import { VISUELS } from "@/lib/images-publiques";
 import {
   getActualitesPubliques,
   getDerniersEvenements,
   getProchainsEvenements,
-  getStatsPubliques,
 } from "@/lib/queries";
+import "./accueil.css";
 
 const PROFILS = [
   {
@@ -64,13 +63,6 @@ const PROFILS = [
     filet: "filet-degrade",
     tuile: "group-hover:bg-[linear-gradient(120deg,#ad0707_0%,#007140_100%)]",
   },
-];
-
-const AVANTAGES = [
-  "Accès prioritaire à nos missions économiques et événements signature",
-  "Tarifs préférentiels sur les formations et événements payants",
-  "Mise en relation qualifiée avec notre réseau bilatéral",
-  "Visibilité institutionnelle au sein de la communauté CanCham",
 ];
 
 const PRESIDENTE = {
@@ -161,11 +153,11 @@ function CarteElu({
         width={360}
         height={360}
         sizes="130px"
-        className={`block ${serree ? "w-[clamp(92px,7.2vw,104px)]" : "w-[clamp(92px,9vw,128px)]"} shrink-0 aspect-square object-cover ${elu.cadrage ?? CADRAGE.identite} rounded-[9px]`}
+        className={`block ${serree ? "w-[clamp(92px,7.2vw,104px)] lg:w-[clamp(100px,9vw,124px)]" : "w-[clamp(92px,9vw,128px)] lg:w-[clamp(110px,11vw,160px)]"} shrink-0 aspect-square object-cover ${elu.cadrage ?? CADRAGE.identite} rounded-[9px]`}
       />
       <div className="min-w-0">
         <h3
-          className={`m-0 font-[family-name:var(--font-texte)]! font-medium! tracking-normal! ${serree ? "text-[clamp(15.5px,1.2vw,17px)]" : "text-[clamp(15.5px,1.3vw,19.5px)]"} leading-[1.45] [overflow-wrap:anywhere]`}
+          className={`m-0 font-[family-name:var(--font-texte)]! font-medium! tracking-normal! ${serree ? "text-[clamp(15.5px,1.2vw,17px)]" : "text-[clamp(15.5px,1.3vw,19.5px)]"} leading-[1.45] [overflow-wrap:anywhere] lg:text-[clamp(14px,1.05vw,15.5px)] lg:[overflow-wrap:normal] lg:[word-break:normal]`}
         >
           <span className="block">{elu.prenom}</span>
           <span className="block">{elu.nom}</span>
@@ -223,8 +215,7 @@ const VOIR_TOUT =
 
 export default async function PublicHome() {
   await connection();
-  const [stats, prochains, actualites] = await Promise.all([
-    getStatsPubliques(),
+  const [prochains, actualites] = await Promise.all([
     getProchainsEvenements(8),
     getActualitesPubliques(8),
   ]);
@@ -232,27 +223,12 @@ export default async function PublicHome() {
   const rienAVenir = prochains.length === 0;
   const evenements = rienAVenir ? await getDerniersEvenements(3) : prochains;
 
-  const chiffres = [
-    { nombre: 10, avant: "", apres: " ans", libelle: "de coopération" },
-    {
-      nombre: 100,
-      avant: "+",
-      apres: "",
-      libelle: "entreprises dans le réseau",
-    },
-    {
-      nombre: stats.secteurs,
-      avant: "",
-      apres: "",
-      libelle: `secteur${stats.secteurs > 1 ? "s représentés" : " représenté"}`,
-    },
-    { nombre: 2, avant: "", apres: " pays", libelle: "une ambition commune" },
-  ];
-
   return (
     <>
       <section
+        id="accueil"
         className={`sur-sombre relative overflow-hidden bg-[var(--marque-nuit)] ${PLEIN_ECRAN}`}
+        style={{ minHeight: "calc(100svh - 112px)" }}
       >
         <div className="absolute inset-0" aria-hidden="true">
           {VISUELS.toronto.url ? (
@@ -299,17 +275,17 @@ export default async function PublicHome() {
           <div className="absolute inset-0 bg-[var(--marque-nuit)]/22" />
         </div>
 
-        <div className={`relative w-full ${CONTENEUR} pt-10 md:pt-14 pb-0`}>
+        <div className={`relative w-full ${CONTENEUR} pt-7 pb-14`}>
           <div className="grid gap-9 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] items-center">
             <div>
               <span
-                className="surtitre apparition inline-block px-3.5 py-1.5 rounded-full border border-white/30 text-white/85"
+                className="surtitre cc-puce-nom apparition inline-block px-3.5 py-1.5 rounded-full border border-white/30 text-white/85"
                 style={{ animationDelay: "0.08s" }}
               >
-                CanCham • 10 ans
+                CanCham – Chambre de Commerce et de Coopération Canada-Madagascar
               </span>
 
-              <h1 className="m-0 mt-6">
+              <h1 className="m-0 mt-[18px]">
                 <Image
                   src="/marque/10-ans-or-1040.webp"
                   alt="CanCham — 10 ans"
@@ -318,7 +294,7 @@ export default async function PublicHome() {
                   unoptimized
                   priority
                   className="apparition w-[min(520px,80%)] h-auto"
-                  style={{ animationDelay: "0.16s" }}
+                  style={{ animationDelay: "0.16s", maxWidth: 380 }}
                 />
                 <span
                   className={`${TITRE_GRAS} apparition block text-[clamp(22px,2.9vw,36px)] leading-[1.15] mt-5`}
@@ -338,24 +314,28 @@ export default async function PublicHome() {
               </p>
 
               <div
-                className="apparition flex flex-col sm:flex-row gap-3 mt-7"
+                className="apparition mt-[22px]"
                 style={{ animationDelay: "0.56s" }}
               >
-                <Link href="/auth/inscription" className="btn-action">
-                  Devenir membre <ArrowRight size={17} />
-                </Link>
-                <LienAncre
-                  href="#evenements"
-                  className="btn-contour text-white hover:bg-white/10"
-                >
-                  Voir les événements
-                </LienAncre>
+                <span className="surtitre text-white/85">
+                  Gala des 10 ans · 19 février 2027 · Hôtel Carlton
+                </span>
+                <p className="m-0 mt-2.5 max-w-[32ch] text-[clamp(19px,1.7vw,24px)] font-semibold leading-[1.3] tracking-[-0.01em] text-white">
+                  Inscrivez-vous et tentez de gagner une{" "}
+                  <Saillant ton="vert">mission économique tout inclus</Saillant>{" "}
+                  au Canada.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 mt-[22px]">
+                  <Link href="/la-traversee" className="btn-action">
+                    Inscription au gala <ArrowRight size={17} />
+                  </Link>
+                </div>
               </div>
             </div>
 
             {VISUELS.hero.url ? (
               <figure
-                className="apparition relative m-0 mb-10 group"
+                className="apparition relative m-0 mb-10 lg:mb-0 group"
                 style={{ animationDelay: "0.3s" }}
               >
                 <span
@@ -403,31 +383,15 @@ export default async function PublicHome() {
               </figure>
             ) : null}
           </div>
-
-          <dl
-            className="apparition grid grid-cols-2 md:grid-cols-4 gap-y-7 mt-12 mb-0 pb-11 border-t border-white/12 pt-9"
-            style={{ animationDelay: "0.68s" }}
-          >
-            {chiffres.map((c, i) => (
-              <div
-                key={c.libelle}
-                className={`text-center px-3 ${
-                  i > 0 ? "md:border-l md:border-white/12" : ""
-                }`}
-              >
-                <dt className="titre text-[clamp(26px,3.4vw,34px)] text-white">
-                  {c.avant}
-                  <Compteur valeur={c.nombre} />
-                  {c.apres}
-                </dt>
-                <dd className="m-0 text-[13px] text-white/60">{c.libelle}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 
-      <section className={`${CONTENEUR} w-full pt-10 pb-14 ${PLEIN_ECRAN}`}>
+      <SectionsAPropos />
+
+      <section
+        id="profils"
+        className={`${CONTENEUR} w-full pt-10 pb-14 scroll-mt-[112px] ${PLEIN_ECRAN}`}
+      >
         <div>
           <div className="scene grid gap-x-10 gap-y-4 lg:grid-cols-2 lg:items-end">
             <h2 className={`${TITRE_SECTION} reveler`}>
@@ -481,95 +445,7 @@ export default async function PublicHome() {
         </div>
       </section>
 
-      <section className={`vitrine-claire overflow-x-clip ${PLEIN_ECRAN}`}>
-        <div className={`${CONTENEUR} w-full py-16`}>
-          <div className="scene grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-            <div>
-              <h2 className={`${TITRE_SECTION} reveler mb-6`}>
-                Devenir <Saillant>membre,</Saillant> c’est entrer dans{" "}
-                <Saillant ton="vert">un cercle.</Saillant>
-              </h2>
-              <p
-                style={retard(90)}
-                className="reveler m-0 text-[18px] leading-[1.6] text-[#6b6b6b] max-w-[48ch]"
-              >
-                Un cercle de dirigeants, d’entrepreneurs et d’institutions qui
-                croient au pont entre le Canada et Madagascar. Et qui agissent.
-              </p>
-
-              <ul className="list-none m-0 mt-8 p-0">
-                {AVANTAGES.map((a, i) => (
-                  <li
-                    key={a}
-                    style={retard(200 + i * 60)}
-                    className="reveler reveler-gauche flex items-start gap-3.5 py-3.5 border-b border-black/10 text-[15px] leading-relaxed"
-                  >
-                    <ArrowRight
-                      size={16}
-                      aria-hidden="true"
-                      className={`mt-1 shrink-0 ${
-                        i % 2 === 0 ? "text-[#ad0707]" : "text-[#007140]"
-                      }`}
-                    />
-                    {a}
-                  </li>
-                ))}
-              </ul>
-
-              <div style={retard(460)} className="reveler mt-9">
-                <Link
-                  href="/auth/inscription"
-                  className="btn-action shadow-[0_4px_24px_rgba(200,16,46,0.35)]"
-                >
-                  Devenir membre <ArrowRight size={17} />
-                </Link>
-              </div>
-            </div>
-
-            <div
-              style={retard(160)}
-              className="reveler reveler-droite carte-filet filet-fixe filet-degrade rounded-2xl bg-white p-8 md:p-12 shadow-[0_20px_60px_rgba(15,29,44,0.08)]"
-            >
-              <span className="surtitre text-[#ad0707]">
-                Choisissez votre formule
-              </span>
-              <h3 className={`${TITRE_BLOC} text-[var(--marque-nuit)] mt-2.5`}>
-                Cinq manières
-                <br />
-                de nous rejoindre.
-              </h3>
-              <p className="m-0 mt-3.5 text-[15px] leading-[1.6] text-[#6b6b6b]">
-                Chaque profil a sa formule. Toutes donnent accès au cœur de
-                notre communauté.
-              </p>
-
-              <ul className="list-none m-0 mt-6 p-0 flex flex-col gap-2.5">
-                {ORDRE_FORMULES.map((f, i) => (
-                  <li
-                    key={f}
-                    style={retard(360 + i * 45)}
-                    className={`reveler flex items-baseline justify-between gap-4 rounded-md bg-[#fafafa] border-l-[3px] border-transparent px-[18px] py-4 text-[14px] transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
-                      i % 2 === 0
-                        ? "hover:border-l-[#ad0707] hover:bg-[#ad0707]/[0.05]"
-                        : "hover:border-l-[#007140] hover:bg-[#007140]/[0.05]"
-                    }`}
-                  >
-                    <span>{libelleFormule(f)}</span>
-                    <span
-                      className={`shrink-0 font-bold ${
-                        i % 2 === 0 ? "text-[#ad0707]" : "text-[#007140]"
-                      }`}
-                    >
-                      {fmtCotisation(f)}{" "}
-                      <span className="text-[12px]">/ par an</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
+      <SectionsAdhesion />
 
       <section id="evenements" className={`scroll-mt-[124px] ${PLEIN_ECRAN}`}>
         <div className={`${CONTENEUR} w-full pt-10 pb-8`}>
@@ -721,7 +597,7 @@ export default async function PublicHome() {
                 width={528}
                 height={632}
                 sizes="180px"
-                className="block w-[132px] shrink-0 self-start aspect-[5/6] object-cover object-top rounded-xl sm:w-[176px]"
+                className="block w-[132px] shrink-0 self-start aspect-[5/6] object-cover object-top rounded-xl sm:w-[176px] lg:w-[220px]"
               />
 
               <div className="flex min-w-0 flex-1 flex-col sm:pt-3.5 sm:pr-3.5">
@@ -811,7 +687,7 @@ export default async function PublicHome() {
                     width={900}
                     height={900}
                     sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 290px"
-                    className="block w-full h-[clamp(210px,20vw,260px)] object-cover object-[center_20%] rounded-2xl"
+                    className="block w-[112px] h-[112px] object-cover object-[center_20%] rounded-xl"
                   />
                   <span
                     aria-hidden
@@ -864,6 +740,8 @@ export default async function PublicHome() {
           </div>
         </div>
       </section>
+
+      <RondsSections />
     </>
   );
 }
