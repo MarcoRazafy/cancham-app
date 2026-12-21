@@ -1836,3 +1836,68 @@
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
+
+/* Barre « Réserver » : visible après le héros, effacée devant la section Billet et l'appel final */
+.marque .page-traversee .flottante {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(680px, calc(100% - 24px));
+  padding: 10px 10px 10px 22px;
+  border-radius: 999px;
+  background: var(--nuit);
+  color: #fff;
+  box-shadow: 0 14px 40px rgba(15, 29, 44, 0.35);
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.35s ease,
+    opacity 0.35s ease;
+}
+.marque .page-traversee .flottante.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.marque .page-traversee .flottante .texte {
+  flex: 1;
+  min-width: 0;
+}
+.marque .page-traversee .flottante b,
+.marque .page-traversee .flottante small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.marque .page-traversee .flottante b {
+  font-size: 14px;
+}
+.marque .page-traversee .flottante small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.marque .page-traversee .flottante .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .marque .page-traversee .flottante {
+    gap: 10px;
+    padding-left: 16px;
+  }
+  .marque .page-traversee .flottante small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marque .page-traversee .flottante {
+    transition: none;
+  }
+}

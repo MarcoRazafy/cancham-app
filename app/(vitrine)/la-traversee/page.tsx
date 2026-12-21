@@ -2,6 +2,7 @@ import { tauxCadAffiche } from "@/lib/taux-cad";
 import type { Metadata } from "next";
 import { Montserrat, Open_Sans } from "next/font/google";
 import { connection } from "next/server";
+import { BarreFlottante } from "@/components/public/traversee/BarreFlottante";
 import { Billet } from "@/components/public/traversee/Billet";
 import { Defis } from "@/components/public/traversee/Defis";
 import { DixAns } from "@/components/public/traversee/DixAns";
@@ -118,6 +119,7 @@ export default async function LaTraverseePage() {
         restantes={restantes}
         afficherPlaces={afficherPlaces}
       />
+      {etat === "ouvert" ? <BarreFlottante prixPass={prixPass} /> : null}
       <div className="vitrine-claire la-traversee">
         <Final prixPass={prixPass} decompte={compte} etat={etat} />
         {evenement && etat === "ouvert" ? (
