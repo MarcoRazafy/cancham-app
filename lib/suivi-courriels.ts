@@ -34,6 +34,14 @@ export async function appliquerSuivi({
       });
     }
   }
+  // Journal des e-mails : mêmes événements, sur la ligne du courriel concerné (un clic vaut aussi ouverture)
+  if (effet.envoi && envoi.fournisseurId) {
+    const colonne = effet.envoi === "clicLe" ? "ouvertLe" : effet.envoi;
+    await prisma.courrielEnvoye.updateMany({
+      where: { resendId: envoi.fournisseurId, [colonne]: null },
+      data: { [colonne]: moment },
+    });
+  }
   if (effet.abonne && adresse) {
     await prisma.abonne.updateMany({
       where: { email: adresse.toLowerCase(), [effet.abonne]: null },

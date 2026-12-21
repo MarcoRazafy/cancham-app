@@ -73,6 +73,29 @@ describe("liste des membres : tri et période de la demande", () => {
     ).not.toContain("d");
   });
 
+  it("retrouve un membre par l'e-mail, le nom, la fonction ou le numéro de ses contacts", () => {
+    const contacts = {
+      a: "James Rabe jamesrabe323@gmail.com 034 12 345 67 Directeur général",
+      b: "Fabio Mamonjy fabio.mamonjy@teknay.com +261 32 00 111 22 Comptable",
+    };
+    const cherche = (q: string) =>
+      ids(
+        filtrerHorsStatut(
+          [A, B, C],
+          lireFiltres({ q }),
+          dates,
+          undefined,
+          contacts,
+        ),
+      );
+    expect(cherche("jamesrabe323@gmail.com")).toEqual(["a"]);
+    expect(cherche("TEKNAY")).toEqual(["b"]);
+    expect(cherche("directeur rabe")).toEqual(["a"]);
+    expect(cherche("0341234567")).toEqual(["a"]);
+    expect(cherche("+261 32 00")).toEqual(["b"]);
+    expect(cherche("inconnu@exemple.com")).toEqual([]);
+  });
+
   it("garde période et ordre dans les liens, mais pas l'ordre par défaut", () => {
     expect(parametresFiltres(lireFiltres({}))).toBe("");
     expect(

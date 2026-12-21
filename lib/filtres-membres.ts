@@ -56,6 +56,31 @@ export function lireFiltres(params: {
   };
 }
 
+// Nom, e-mail, téléphone et fonction des contacts de chaque membre, en un seul texte par identifiant de membre
+export type TextesContacts = Record<string, string>;
+
+const chiffres = (s: string) => s.replace(/\D/g, "");
+
+// Chaque mot saisi doit se retrouver dans la fiche (nom, secteur, ville, pays, site, activité) ou chez un de ses
+// contacts (nom, e-mail, téléphone, fonction) ; un numéro se compare sans espaces ni tirets.
+export function correspondRecherche(
+  m: Member,
+  recherche: string,
+  contacts: string,
+): boolean {
+  const mots = plat(recherche).split(/\s+/).filter(Boolean);
+  if (!mots.length) return true;
+  const texte = plat(
+    `${m.nom} ${m.secteur} ${m.ville} ${m.pays ?? ""} ${m.siteweb ?? ""} ${m.activite ?? ""} ${contacts}`,
+  );
+  const numeros = chiffres(contacts);
+  return mots.every(
+    (mot) =>
+      texte.includes(mot) ||
+      (/^[\d+().-]{4,}$/.test(mot) && numeros.includes(chiffres(mot))),
+  );
+}
+
 function premierJour(periode: PeriodeId, aujourdhui: string): string {
   const jours = PERIODES.find((p) => p.cle === periode)!.jours;
   const d = jourBase(aujourdhui);
@@ -69,16 +94,14 @@ export function filtrerHorsStatut(
   f: FiltresMembres,
   dates: DatesDemande = {},
   aujourdhui: string = aujourdhuiISO(),
+  contacts: TextesContacts = {},
 ) {
   const debut = f.periode ? premierJour(f.periode, aujourdhui) : null;
   return membres.filter(
     (m) =>
       (!debut || (dates[m.id] !== undefined && dates[m.id] >= debut)) &&
       (!f.formule || m.formule === f.formule) &&
-      (!f.recherche ||
-        plat(`${m.nom} ${m.secteur} ${m.ville} ${m.pays ?? ""}`).includes(
-          plat(f.recherche),
-        )),
+      correspondRecherche(m, f.recherche, contacts[m.id] ?? ""),
   );
 }
 
@@ -103,9 +126,10 @@ export function filtrerMembres(
   membres: Member[],
   f: FiltresMembres,
   dates: DatesDemande = {},
+  contacts: TextesContacts = {},
 ) {
   return trierParDemande(
-    filtrerHorsStatut(membres, f, dates).filter(
+    filtrerHorsStatut(membres, f, dates, undefined, contacts).filter(
       (m) => f.statut === "tous" || m.statut === f.statut,
     ),
     dates,

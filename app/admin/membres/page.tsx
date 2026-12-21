@@ -20,6 +20,7 @@ import {
   libelleFormule,
 } from "@/lib/membership";
 import { getAccesMembres } from "@/lib/acces-membres";
+import { getTextesContacts } from "@/lib/contacts-recherche";
 import { getDatesDemande } from "@/lib/demandes-adhesion";
 import { fmtDate } from "@/lib/format";
 import { getMembers } from "@/lib/queries";
@@ -41,8 +42,17 @@ export default async function AdminMembres({
   const { statut, recherche, formule, periode, ordre } = filtres;
 
   const membres = await getMembers();
-  const demandes = await getDatesDemande(membres.map((m) => m.id));
-  const retenus = filtrerHorsStatut(membres, filtres, demandes);
+  const [demandes, contacts] = await Promise.all([
+    getDatesDemande(membres.map((m) => m.id)),
+    getTextesContacts(),
+  ]);
+  const retenus = filtrerHorsStatut(
+    membres,
+    filtres,
+    demandes,
+    undefined,
+    contacts,
+  );
   const liste = trierParDemande(
     retenus.filter((m) => statut === "tous" || m.statut === statut),
     demandes,
@@ -111,7 +121,7 @@ export default async function AdminMembres({
             type="search"
             name="q"
             defaultValue={recherche}
-            placeholder="Nom, secteur, ville…"
+            placeholder="Entreprise, contact, e-mail, téléphone, ville…"
             aria-label="Rechercher un membre"
             className="w-full rounded-[var(--radius-s)] border border-line bg-surface text-ink pl-9 pr-3 py-2.5 text-[13.5px] outline-none focus:border-accent"
           />

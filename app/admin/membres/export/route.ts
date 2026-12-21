@@ -1,5 +1,6 @@
 import { exigerEquipe } from "@/lib/autorisations";
 import { reponseCsv, versCsv } from "@/lib/csv";
+import { getTextesContacts } from "@/lib/contacts-recherche";
 import { prisma } from "@/lib/db";
 import { getDatesDemande } from "@/lib/demandes-adhesion";
 import { lireFiltres, filtrerMembres } from "@/lib/filtres-membres";
@@ -12,7 +13,12 @@ export async function GET(requete: Request) {
   const params = Object.fromEntries(new URL(requete.url).searchParams);
   const tous = await getMembers();
   const demandes = await getDatesDemande(tous.map((m) => m.id));
-  const membres = filtrerMembres(tous, lireFiltres(params), demandes);
+  const membres = filtrerMembres(
+    tous,
+    lireFiltres(params),
+    demandes,
+    await getTextesContacts(),
+  );
 
   const referents = new Map(
     (

@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { COORDONNEES } from "@/lib/coordonnees";
+import { prisma } from "@/lib/db";
 
 export interface Courriel {
   a: string;
@@ -38,6 +39,33 @@ export async function envoyerCourriel(c: Courriel): Promise<boolean> {
 export async function envoyerCourrielSuivi(
   c: Courriel,
   { suivi }: { suivi?: string } = {},
+): Promise<string | null> {
+  const id = await partirChezResend(c, suivi);
+  // Les lettres ont leur propre suivi, par envoi, dans la page Newsletter
+  if (!suivi) await noterCourriel(c, id);
+  return id;
+}
+
+// Garde une trace (destinataire, objet, sort) pour le journal des e-mails ; jamais le contenu. Ne fait jamais échouer l'envoi.
+async function noterCourriel(c: Courriel, id: string | null): Promise<void> {
+  try {
+    await prisma.courrielEnvoye.create({
+      data: {
+        destinataire: c.a.toLowerCase(),
+        sujet: c.sujet,
+        statut:
+          id !== null ? "envoye" : courrielsActifs() ? "echec" : "non_envoye",
+        resendId: id || null,
+      },
+    });
+  } catch (e) {
+    console.error("[courriel] journal des e-mails : écriture impossible", e);
+  }
+}
+
+async function partirChezResend(
+  c: Courriel,
+  suivi?: string,
 ): Promise<string | null> {
   const cle = process.env.RESEND_API_KEY;
   if (!cle) {

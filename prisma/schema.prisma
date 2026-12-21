@@ -1044,6 +1044,25 @@ model Lettre {
   @@map("lettres")
 }
 
+// Un courriel automatique parti de la plateforme (accès, billets, rappels, demandes…) : à qui, quel objet, quand,
+// et son sort chez Resend. Le contenu n'est pas gardé : il porte des liens de connexion.
+// statut : "envoye" (accepté par Resend), "echec" (refusé ou réseau), "non_envoye" (courriels non configurés)
+model CourrielEnvoye {
+  id           String    @id @default(cuid())
+  destinataire String
+  sujet        String
+  statut       String
+  resendId     String?   @unique
+  livreLe      DateTime?
+  ouvertLe     DateTime?
+  erreurLe     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([destinataire])
+  @@map("courriels_envoyes")
+}
+
 // Un courriel d’une lettre, suivi grâce aux webhooks de Resend (remise, ouverture, clic, rebond)
 model EnvoiLettre {
   id        String    @id @default(cuid())
