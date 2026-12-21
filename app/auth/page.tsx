@@ -36,7 +36,7 @@ export default async function ConnexionPage({
 
   return (
     <CadreAuth
-      photo="/photos/auth-rencontre.jpg"
+      photo="/photos/auth-rencontre-2000.webp"
       alt="Membres et partenaires réunis lors d’une rencontre CanCham"
       accroche={
         <>

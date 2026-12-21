@@ -6,7 +6,7 @@ export interface VisuelPublic {
 export const VISUELS: Record<"hero" | "toronto" | "madagascar", VisuelPublic> =
   {
     hero: {
-      url: "/photos/auth-rencontre.jpg",
+      url: "/photos/auth-rencontre-1080.webp",
       alt: "Intervenants et partenaires réunis lors d’une rencontre CanCham",
     },
 

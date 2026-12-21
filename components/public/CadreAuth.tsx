@@ -26,6 +26,7 @@ export function CadreAuth({
           alt={alt}
           fill
           priority
+          unoptimized
           sizes="65vw"
           className="zoom-lent object-cover saturate-[0.9] brightness-[1.05]"
         />

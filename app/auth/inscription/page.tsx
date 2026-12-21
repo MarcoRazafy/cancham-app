@@ -22,7 +22,7 @@ export default async function InscriptionPage() {
   return (
     <CadreAuth
       large
-      photo="/photos/auth-rencontre.jpg"
+      photo="/photos/auth-rencontre-2000.webp"
       alt="Membres et partenaires réunis lors d’une rencontre CanCham"
       accroche={
         <>

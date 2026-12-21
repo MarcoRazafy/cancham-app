@@ -311,13 +311,12 @@ export default async function PublicHome() {
 
               <h1 className="m-0 mt-6">
                 <Image
-                  src="/marque/10-ans-or.png"
+                  src="/marque/10-ans-or-1040.webp"
                   alt="CanCham — 10 ans"
-                  width={2115}
-                  height={744}
-                  quality={90}
+                  width={1040}
+                  height={366}
+                  unoptimized
                   priority
-                  sizes="(max-width: 640px) 80vw, 520px"
                   className="apparition w-[min(520px,80%)] h-auto"
                   style={{ animationDelay: "0.16s" }}
                 />
@@ -383,6 +382,7 @@ export default async function PublicHome() {
                     alt={VISUELS.hero.alt}
                     fill
                     priority
+                    unoptimized
                     sizes="(max-width: 1024px) 100vw, 540px"
                     className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                   />
