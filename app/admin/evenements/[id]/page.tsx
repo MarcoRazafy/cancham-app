@@ -97,6 +97,7 @@ export default async function EvenementAdmin({
     q?: string;
     vue?: string;
     rappel?: string;
+    confirmation?: string;
     ecrire?: string;
     lettre?: string;
     par?: string;
@@ -444,6 +445,7 @@ export default async function EvenementAdmin({
           passe={passe}
           ecrire={sp.ecrire === "1"}
           lettreId={sp.lettre}
+          confirmation={sp.confirmation === "1"}
         />
       ) : vueListe ? (
         <Card className="p-0 min-w-0">

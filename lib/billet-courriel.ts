@@ -11,17 +11,17 @@ import { prenomDe, remplir } from "@/lib/rappels";
 export const CLE_BILLET = "billet";
 export const RESEAUX_BILLET = { facebook: COORDONNEES.reseaux.facebook, linkedin: COORDONNEES.reseaux.linkedin };
 
-export type DonneesBillet = Parameters<typeof courrielBilletsEvenement>[1];
+export type DonneesBillet = Parameters<typeof courrielBilletsEvenement>[1] & { evenementId?: string };
 
-/** Le courriel des billets : la lettre de l’équipe si elle en a enregistré une, sinon le texte d’origine */
+/** Le courriel des billets : la lettre propre à l’événement si l’équipe en a écrit une, sinon le texte d’origine */
 export async function courrielBillet(
   a: string,
   d: DonneesBillet,
   modele?: { sujet: string; contenu: string },
 ): Promise<Courriel> {
   const origine = await courrielBilletsEvenement(a, d);
-  const m = modele ?? (await prisma.modeleCourriel.findUnique({ where: { cle: CLE_BILLET } }));
-  if (!m) return origine;
+  const m = modele ?? (await modeleDeLEvenement(d.evenementId));
+  if (!m?.contenu) return origine;
   const doc = lireDoc(m.contenu, RESEAUX_BILLET);
   if (!doc) return origine;
   const nom = d.participants[0]?.nom ?? "";
@@ -56,4 +56,10 @@ export async function courrielBillet(
     html: versHtml(doc, o),
     texte: [versTexte(doc, o), codes, ...(d.lien ? [d.lien] : [])].join("\n\n"),
   };
+}
+
+async function modeleDeLEvenement(id?: string) {
+  if (!id) return undefined;
+  const e = await prisma.event.findUnique({ where: { id }, select: { confirmationSujet: true, confirmationContenu: true } });
+  return e ? { sujet: e.confirmationSujet, contenu: e.confirmationContenu } : undefined;
 }

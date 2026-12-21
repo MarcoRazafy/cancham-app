@@ -100,11 +100,6 @@ export const NAV_ADMIN: NavGroup[] = [
     items: [
       { href: "/admin/messagerie", label: "Messagerie", icon: "chat" },
       { href: "/admin/newsletter", label: "Newsletter", icon: "newsletter" },
-      {
-        href: "/admin/confirmation-inscription",
-        label: "Confirmation d’inscription",
-        icon: "newsletter",
-      },
       { href: "/admin/contacts", label: "Contacts", icon: "contacts" },
       { href: "/admin/etiquettes", label: "Tags", icon: "tag" },
     ],
@@ -196,7 +191,6 @@ export const TITLES: Record<string, [string, string]> = {
   "/admin/offres-cancham": ["Back-office", "Services CanCham"],
   "/admin/messagerie": ["Back-office", "Messagerie"],
   "/admin/newsletter": ["Back-office", "Newsletter"],
-  "/admin/confirmation-inscription": ["Back-office", "Confirmation d’inscription"],
   "/admin/contacts": ["Back-office", "Contacts"],
   "/admin/etiquettes": ["Back-office", "Tags"],
   "/admin/actualites": ["Back-office", "Actualités"],

@@ -1,44 +1,51 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { quandEvenement } from "@/lib/billets";
 import { exigerEquipe } from "@/lib/autorisations";
-import { CLE_BILLET, courrielBillet } from "@/lib/billet-courriel";
+import { courrielBillet } from "@/lib/billet-courriel";
 import { courrielsActifs, envoyerCourriel, urlPublique } from "@/lib/courriel";
 import { prisma } from "@/lib/db";
 import { redirectWithErreur, redirectWithFlash } from "@/lib/flash";
 import { lireDoc } from "@/lib/lettre-blocs";
 
-const PAGE = "/admin/confirmation-inscription";
+const onglet = (id: string) => `/admin/evenements/${id}?vue=courriel`;
 
 export async function enregistrerCourrielBillet(formData: FormData) {
   const moi = await exigerEquipe();
+  const id = String(formData.get("eventId") ?? "");
+  const retour = `${onglet(id)}&confirmation=1`;
+  const e = await prisma.event.findUnique({ where: { id }, select: { id: true, titre: true, date: true, debut: true, fin: true, lieu: true } });
+  if (!e) redirectWithErreur("/admin/evenements", "Événement introuvable.");
   const sujet = String(formData.get("sujet") ?? "").trim().slice(0, 200);
   const doc = lireDoc(String(formData.get("contenu") ?? "").slice(0, 200_000));
-  if (!sujet || !doc?.sections.length) redirectWithErreur(PAGE, "Indiquez l’objet et le texte du courriel.");
-  const data = { sujet, contenu: JSON.stringify(doc) };
-  await prisma.modeleCourriel.upsert({ where: { cle: CLE_BILLET }, create: { cle: CLE_BILLET, ...data }, update: data });
-  revalidatePath(PAGE);
-  if (formData.get("intention") !== "essai") redirectWithFlash(PAGE, "Confirmation d’inscription à l’événement enregistrée");
+  if (!sujet || !doc?.sections.length) redirectWithErreur(retour, "Indiquez l’objet et le texte du courriel.");
+  const contenu = JSON.stringify(doc);
+  await prisma.event.update({ where: { id }, data: { confirmationSujet: sujet, confirmationContenu: contenu } });
+  revalidatePath(onglet(id));
+  if (formData.get("intention") !== "essai") redirectWithFlash(onglet(id), "Confirmation d’inscription enregistrée");
 
-  if (!courrielsActifs()) redirectWithErreur(PAGE, "Courriel enregistré, mais l’envoi n’est pas configuré : l’essai n’est pas parti.");
+  if (!courrielsActifs()) redirectWithErreur(retour, "Lettre enregistrée, mais l’envoi n’est pas configuré : l’essai n’est pas parti.");
   const essai = await courrielBillet(
     moi.email,
     {
-      evenement: "Événement d’essai",
-      quand: "Jeudi à 18 h",
-      lieu: "Lieu de l’événement",
+      evenementId: id,
+      evenement: e.titre,
+      quand: quandEvenement(e),
+      lieu: e.lieu,
       participants: [{ nom: moi.nom, code: "ESSAI-0000" }],
-      lien: await urlPublique(PAGE),
+      lien: await urlPublique(onglet(id)),
     },
-    { sujet: `[Essai] ${sujet}`, contenu: data.contenu },
+    { sujet: `[Essai] ${sujet}`, contenu },
   );
-  if (!(await envoyerCourriel(essai))) redirectWithErreur(PAGE, "Courriel enregistré, mais l’essai n’est pas parti. Réessayez dans un instant.");
-  redirectWithFlash(PAGE, `Essai envoyé à ${moi.email}`);
+  if (!(await envoyerCourriel(essai))) redirectWithErreur(retour, "Lettre enregistrée, mais l’essai n’est pas parti. Réessayez dans un instant.");
+  redirectWithFlash(retour, `Essai envoyé à ${moi.email}`);
 }
 
-export async function retablirCourrielBillet() {
+export async function retablirCourrielBillet(formData: FormData) {
   await exigerEquipe();
-  await prisma.modeleCourriel.deleteMany({ where: { cle: CLE_BILLET } });
-  revalidatePath(PAGE);
-  redirectWithFlash(PAGE, "Texte d’origine rétabli");
+  const id = String(formData.get("eventId") ?? "");
+  await prisma.event.updateMany({ where: { id }, data: { confirmationSujet: "", confirmationContenu: "" } });
+  revalidatePath(onglet(id));
+  redirectWithFlash(onglet(id), "Texte d’origine rétabli");
 }

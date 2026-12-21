@@ -320,6 +320,9 @@ model Event {
   rappelH2      Boolean @default(false)
   rappelSujet   String?
   rappelMessage String?
+  /// Lettre de confirmation d'inscription propre à l'événement (objet et lettre en blocs) ; vides : le texte d'origine
+  confirmationSujet   String @default("")
+  confirmationContenu String @default("")
 
   // Tags posés automatiquement sur les entreprises inscrites (à l’enregistrement et à chaque inscription)
   etiquettes String[] @default([])
@@ -1244,7 +1247,7 @@ model CompteurCompta {
   @@map("compta_compteurs")
 }
 
-/// Courriel automatique personnalisé par l'équipe (objet et lettre en blocs) ; sans ligne : le texte d'origine
+/// Ancienne lettre commune des billets : ne sert plus que de point de départ à la lettre d'un événement
 model ModeleCourriel {
   cle       String   @id
   sujet     String
