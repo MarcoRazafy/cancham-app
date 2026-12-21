@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { Users } from "lucide-react";
 import { EVENEMENT } from "@/lib/traversee";
 
 const CARTES = [
@@ -105,29 +104,6 @@ export function Programme() {
               </div>
             </div>
           </article>
-        </div>
-        <div className="pied-prog">
-          <div className="pp">
-            <span className="ico">
-              <Users aria-hidden="true" />
-            </span>
-            <b className="n">300</b>
-            <span className="t">
-              invités attendus
-              <br />
-              au Gala
-            </span>
-          </div>
-          <div className="pp">
-            <span className="live">
-              <i />
-              En direct
-            </span>
-            <span className="t">
-              Gala suivi <b>en direct à Montréal</b>
-              <small>Antananarivo ⇄ Montréal</small>
-            </span>
-          </div>
         </div>
       </div>
     </section>
