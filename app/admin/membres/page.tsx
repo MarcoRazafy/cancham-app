@@ -7,10 +7,12 @@ import { LogoMark } from "@/components/domain";
 import { AddMemberButton } from "@/components/forms/MemberForms";
 import { Card, Saillant, StatusPill } from "@/components/ui";
 import {
+  PERIODES,
   STATUTS_FILTRE,
   filtrerHorsStatut,
   lireFiltres,
   parametresFiltres,
+  trierParDemande,
 } from "@/lib/filtres-membres";
 import {
   ORDRE_FORMULES,
@@ -31,19 +33,22 @@ export default async function AdminMembres({
     tab?: string;
     q?: string;
     formule?: string;
+    periode?: string;
+    tri?: string;
   }>;
 }) {
   const filtres = lireFiltres(await searchParams);
-  const { statut, recherche, formule } = filtres;
+  const { statut, recherche, formule, periode, ordre } = filtres;
 
   const membres = await getMembers();
-  const retenus = filtrerHorsStatut(membres, filtres);
-  const liste = retenus.filter((m) => statut === "tous" || m.statut === statut);
-  const ids = liste.map((m) => m.id);
-  const [acces, demandes] = await Promise.all([
-    getAccesMembres(ids),
-    getDatesDemande(ids),
-  ]);
+  const demandes = await getDatesDemande(membres.map((m) => m.id));
+  const retenus = filtrerHorsStatut(membres, filtres, demandes);
+  const liste = trierParDemande(
+    retenus.filter((m) => statut === "tous" || m.statut === statut),
+    demandes,
+    filtres.ordre,
+  );
+  const acces = await getAccesMembres(liste.map((m) => m.id));
   // Sans la colonne (écrans étroits) : la situation d'une demande à examiner ou refusée donne déjà sa date
   const rappelDemande = (m: (typeof liste)[number]) =>
     demandes[m.id] && m.statut !== "candidature" && m.statut !== "refusee"
@@ -124,9 +129,31 @@ export default async function AdminMembres({
             </option>
           ))}
         </select>
-        {recherche || formule ? (
+        <select
+          name="periode"
+          defaultValue={periode ?? ""}
+          aria-label="Période de la demande"
+          className="rounded-[var(--radius-s)] border border-line bg-surface text-ink px-3 py-2.5 text-[13.5px] outline-none focus:border-accent"
+        >
+          <option value="">Toutes les dates de demande</option>
+          {PERIODES.map((p) => (
+            <option key={p.cle} value={p.cle}>
+              Demande reçue : {p.libelle.toLowerCase()}
+            </option>
+          ))}
+        </select>
+        <select
+          name="tri"
+          defaultValue={ordre}
+          aria-label="Ordre des demandes"
+          className="rounded-[var(--radius-s)] border border-line bg-surface text-ink px-3 py-2.5 text-[13.5px] outline-none focus:border-accent"
+        >
+          <option value="recentes">Demandes les plus récentes d’abord</option>
+          <option value="anciennes">Demandes les plus anciennes d’abord</option>
+        </select>
+        {recherche || formule || periode ? (
           <Link
-            href={lien({ q: null, formule: null })}
+            href={lien({ q: null, formule: null, periode: null })}
             className="text-[13px] font-semibold text-muted no-underline hover:text-accent"
           >
             Effacer les filtres

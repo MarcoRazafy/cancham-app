@@ -10,7 +10,9 @@ import { getMembers } from "@/lib/queries";
 export async function GET(requete: Request) {
   await exigerEquipe();
   const params = Object.fromEntries(new URL(requete.url).searchParams);
-  const membres = filtrerMembres(await getMembers(), lireFiltres(params));
+  const tous = await getMembers();
+  const demandes = await getDatesDemande(tous.map((m) => m.id));
+  const membres = filtrerMembres(tous, lireFiltres(params), demandes);
 
   const referents = new Map(
     (
@@ -23,8 +25,6 @@ export async function GET(requete: Request) {
       })
     ).map((u) => [u.memberId, u]),
   );
-
-  const demandes = await getDatesDemande(membres.map((m) => m.id));
 
   const csv = versCsv(
     [
