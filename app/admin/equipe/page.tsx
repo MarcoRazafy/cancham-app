@@ -1,6 +1,5 @@
 import { Check, Minus, ShieldCheck } from "lucide-react";
 import { ListeEquipe } from "@/components/admin/ListeEquipe";
-import { EnTeteAdmin } from "@/components/admin/ui";
 import { Card, Saillant } from "@/components/ui";
 import { estAdministrateur } from "@/lib/autorisations";
 import { getAdministrateurs } from "@/lib/queries-admin";
@@ -22,30 +21,9 @@ export default async function AdminEquipe() {
 
   return (
     <>
-      <EnTeteAdmin
-        surtitre="Back-office"
-        titre={
-          <>
-            Équipe &amp; <Saillant>accès</Saillant>
-          </>
-        }
-      />
+      <ListeEquipe comptes={admins} moiId={moi.id} gere={gere} />
 
-      <section className="mb-6">
-        <div className="flex items-end justify-between gap-4 flex-wrap mb-1">
-          <div>
-            <h2 className="m-0 text-[19px]">L’équipe</h2>
-            <p className="m-0 mt-1 text-[13.4px] text-muted">
-              {admins.length} compte{admins.length > 1 ? "s" : ""} avec accès au
-              back-office
-              {gere ? "" : " · seul un super admin peut ajouter quelqu’un"}
-            </p>
-          </div>
-        </div>
-        <ListeEquipe comptes={admins} moiId={moi.id} gere={gere} />
-      </section>
-
-      <Card className="p-0 overflow-hidden">
+      <Card className="mt-6 p-0 overflow-hidden">
         <div className="flex items-center gap-2.5 px-6 pt-5 pb-3">
           <ShieldCheck size={18} className="text-accent" aria-hidden />
           <h2 className="m-0 text-[17px]">
