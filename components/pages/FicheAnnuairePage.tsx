@@ -77,10 +77,11 @@ export function FicheVitrine({
   colonne,
   onglets,
   contenu,
+  rangees,
 }: {
   m: Member;
   contacts: Contact[];
-  retour: { href: string; libelle: string };
+  retour?: { href: string; libelle: string };
   actions: ReactNode;
   /** Pastilles supplémentaires sur la photo (statut, formule…). */
   puces?: ReactNode;
@@ -97,6 +98,8 @@ export function FicheVitrine({
   }[];
   /** Remplace le contenu sous la photo (autre onglet). */
   contenu?: ReactNode;
+  /** Rangées ajoutées dans la carte de la fiche, après les contacts. */
+  rangees?: ReactNode;
   /** Blocs ajoutés dans la colonne principale, après les produits. */
   principal?: ReactNode;
   /** Blocs ajoutés dans la colonne de droite, après les contacts. */
@@ -132,11 +135,13 @@ export function FicheVitrine({
 
   return (
     <>
-      <div className="mb-4">
-        <BtnLink href={retour.href} variant="ghost" sm>
-          <ArrowLeft size={14} /> {retour.libelle}
-        </BtnLink>
-      </div>
+      {retour ? (
+        <div className="mb-4">
+          <BtnLink href={retour.href} variant="ghost" sm>
+            <ArrowLeft size={14} /> {retour.libelle}
+          </BtnLink>
+        </div>
+      ) : null}
 
       {avant}
 
@@ -150,7 +155,9 @@ export function FicheVitrine({
           className={`pointer-events-none relative -mt-16 sm:mt-0 sm:absolute sm:inset-x-0 flex flex-wrap items-end gap-4 sm:gap-5 px-5 sm:px-7 pb-5 ${onglets ? "sm:bottom-[54px]" : "sm:bottom-0 sm:py-7"}`}
         >
           <Partage nom={`membre-${m.id}`}>
-            <div className="pointer-events-auto shrink-0 rounded-[18px] bg-[linear-gradient(135deg,var(--marque-rouge),var(--marque-vert-clair))] p-[3px] leading-none shadow-[0_6px_20px_rgba(0,0,0,0.25)]">
+            <div
+              className={`pointer-events-auto shrink-0 ${m.type === "physique" ? "rounded-full" : "rounded-[18px]"} bg-[linear-gradient(135deg,var(--marque-rouge),var(--marque-vert-clair))] p-[3px] leading-none shadow-[0_6px_20px_rgba(0,0,0,0.25)]`}
+            >
               <LogoMark member={m} size={84} ajuste />
             </div>
           </Partage>
@@ -314,6 +321,7 @@ export function FicheVitrine({
                 )}
               </Rangee>
             ) : null}
+            {rangees}
           </Card>
 
           {principal}
@@ -326,7 +334,7 @@ export function FicheVitrine({
 
 // Une rangée de la fiche éditoriale : le titre dans un rail à gauche, le
 // contenu à droite (titre au-dessus sur petit écran).
-function Rangee({
+export function Rangee({
   titre,
   detail,
   action,

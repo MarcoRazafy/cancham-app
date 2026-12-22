@@ -1,29 +1,21 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BoutonCertificat } from "@/components/BoutonCertificat";
 import { CertificatAdhesion } from "@/components/Certificat";
 import {
-  Building2,
-  Globe,
+  CheckCircle2,
   CreditCard,
-  User as UserIcon,
-  MapPin,
+  Download,
+  Eye,
+  ReceiptText,
   Sparkles,
 } from "lucide-react";
-import {
-  ListeContacts,
-  LogoMark,
-  NeedsAndInterests,
-  Visuel,
-  PuceSecteur,
-} from "@/components/domain";
-import { Agrandir } from "@/components/Agrandir";
 import { CouvertureReglable } from "@/components/CouvertureReglable";
-import { PresentationAvecVideo } from "@/components/VideoPresentation";
 import { TexteLie } from "@/components/TexteLie";
-import { CarrouselSection } from "@/components/CarrouselSection";
-import { CarteService } from "@/components/CarteService";
+import { FicheVitrine, Rangee } from "@/components/pages/FicheAnnuairePage";
 import {
   AddContactButton,
+  AjouterBesoinButton,
   AjouterServiceButton,
   ModifierServiceButton,
   SupprimerServiceButton,
@@ -35,29 +27,42 @@ import { PROVISOIRE, saisi } from "@/lib/accueil";
 import {
   Banner,
   BtnLink,
-  Card,
-  Pill,
-  Saillant,
-  SectionTitle,
   Stat,
   StatusPill,
   TableWrap,
   Td,
   Th,
-  ViewHead,
 } from "@/components/ui";
 import { getContacts, getInvoices, getMember } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/session";
-import { affichageSite } from "@/lib/liens";
-import { positionObjet } from "@/lib/cadrage";
 import { fmtJour, renouvellementCotisation } from "@/lib/agenda";
-import { fmtDate, fmtDateShort } from "@/lib/format";
-import { fmtCotisation, fmtMontant, libelleFormule } from "@/lib/membership";
-import { ADHESION_PENDING } from "@/lib/membership";
+import { fmtDateShort } from "@/lib/format";
+import {
+  ADHESION_PENDING,
+  fmtCotisation,
+  fmtMontant,
+  libelleFormule,
+} from "@/lib/membership";
 
-const CADRE_COUVERTURE = "h-[190px] w-full sm:h-[260px]";
+const FICHE = "/membre/profil";
 
-export default async function ProfilPage() {
+const STATUT_ADHESION: Record<string, string> = {
+  a_jour: "Adhésion à jour",
+  en_attente: "En attente de paiement",
+  en_retard: "Cotisation en retard",
+  candidature: "Candidature en cours",
+};
+
+const PUCE =
+  "inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-[12.5px] font-semibold text-white";
+
+export default async function ProfilPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ onglet?: string }>;
+}) {
+  const { onglet } = await searchParams;
+  const factures = onglet === "factures";
   const user = await getCurrentUser("membre");
   const m = await getMember(user.memberId!);
   if (!m) notFound();
@@ -72,13 +77,24 @@ export default async function ProfilPage() {
     adhesion: m.adhesion,
     aJour: m.statut === "a_jour",
   });
+  const aRegler = myInvoices.filter((f) => f.statut === "envoyee");
 
   return (
-    <>
-      <ViewHead
-        title={<>Profil &amp; {<Saillant>adhésion</Saillant>}</>}
-        action={
-          <div className="flex gap-2 flex-wrap">
+    <FicheVitrine
+      m={m}
+      contacts={contacts}
+      puces={
+        <span className={PUCE}>
+          {m.statut === "a_jour" ? (
+            <CheckCircle2 size={13} aria-hidden />
+          ) : null}
+          {STATUT_ADHESION[m.statut] ?? "Adhésion"}
+        </span>
+      }
+      actions={
+        <>
+          {/* Bouton blanc lisible sur la photo, à la hauteur du certificat. */}
+          <span className="contents [&>button]:h-10! [&>button]:px-4! [&>button]:text-[13.4px]! [&>button]:bg-white! [&>button]:text-ink! [&>button]:border-white! [&>button]:shadow-sm">
             <EditProfileButton
               memberId={m.id}
               nom={saisi(m.nom, PROVISOIRE.entreprise)}
@@ -95,281 +111,222 @@ export default async function ProfilPage() {
               cover={m.cover}
               logo={m.logo}
             />
-            {!pending ? (
-              <BoutonCertificat>
-                <CertificatAdhesion membre={m} fin={renouvellement} />
-              </BoutonCertificat>
+          </span>
+          {!pending ? (
+            <BoutonCertificat>
+              <CertificatAdhesion membre={m} fin={renouvellement} />
+            </BoutonCertificat>
+          ) : null}
+        </>
+      }
+      avant={
+        m.accueilEnCours ? (
+          <div className="mb-5">
+            <Banner
+              tone="ok"
+              icon={<Sparkles size={18} />}
+              title="Votre inscription n’est pas terminée"
+              action={
+                <BtnLink href="/bienvenue" variant="primary" sm>
+                  Reprendre
+                </BtnLink>
+              }
+            >
+              Présentez-vous, votre entreprise, votre formule et votre activité
+              en quatre étapes rapides : votre fiche sera complète dans
+              l’annuaire, et l’équipe pourra examiner votre demande.
+            </Banner>
+          </div>
+        ) : null
+      }
+      edition={{
+        couverture: (photo) => (
+          <CouvertureReglable
+            memberId={m.id}
+            src={m.cover}
+            cadrage={m.cadrage}
+            retour={FICHE}
+            className="h-[210px] w-full sm:h-[400px]"
+          >
+            {photo}
+          </CouvertureReglable>
+        ),
+        video: FICHE,
+        besoins: <AjouterBesoinButton memberId={m.id} />,
+        produits: <AjouterServiceButton memberId={m.id} />,
+        produit: (p) => (
+          <>
+            <ModifierServiceButton produit={p} />
+            <SupprimerServiceButton produitId={p.id!} label={p.label} />
+          </>
+        ),
+        contacts: <AddContactButton memberId={m.id} />,
+        contact: (c) => (
+          <div className="flex flex-col gap-1.5 shrink-0">
+            <EditContactButton contact={c} seul={contacts.length === 1} />
+            {contacts.length > 1 ? (
+              <RemoveContactButton contactId={c.id} nom={c.nom} />
             ) : null}
           </div>
-        }
-      />
-
-      {m.accueilEnCours ? (
-        <div className="mb-5">
-          <Banner
-            tone="ok"
-            icon={<Sparkles size={18} />}
-            title="Votre inscription n’est pas terminée"
-            action={
-              <BtnLink href="/bienvenue" variant="primary" sm>
-                Reprendre
-              </BtnLink>
-            }
-          >
-            Présentez-vous, votre entreprise, votre formule et votre activité en
-            quatre étapes rapides : votre fiche sera complète dans l’annuaire,
-            et l’équipe pourra examiner votre demande.
-          </Banner>
-        </div>
-      ) : null}
-
-      <Card className="overflow-hidden mb-[22px] p-0">
-        <CouvertureReglable
-          memberId={m.id}
-          src={m.cover}
-          cadrage={m.cadrage}
-          retour="/membre/profil"
-          className={CADRE_COUVERTURE}
-        >
-          <Agrandir
-            src={m.cover}
-            alt={`Couverture de ${m.nom}`}
-            legende={m.nom}
-          >
-            <Visuel
-              src={m.cover}
-              position={positionObjet(m.cadrage)}
-              alt=""
-              seed={m.id}
-              className={CADRE_COUVERTURE}
-              sizes="(max-width: 1024px) 100vw, 900px"
-              icon={
-                m.type === "physique" ? (
-                  <UserIcon size={26} />
-                ) : (
-                  <Building2 size={26} />
-                )
-              }
-            />
-          </Agrandir>
-        </CouvertureReglable>
-        <div className="flow-root p-[22px]">
-          <PresentationAvecVideo
-            memberId={m.id}
-            nom={m.nom}
-            fichier={m.video}
-            gestion="/membre/profil"
-          >
-            <div className="flex gap-4">
-              <LogoMark member={m} size={64} />
-              <div>
-                <h1 className="m-0 mb-2 text-[22px]">{m.nom}</h1>
-                <div className="flex gap-1.5 flex-wrap items-center">
-                  <PuceSecteur secteur={m.secteur} grand />
-                  <span className="inline-flex items-center gap-1 text-muted text-[13.4px]">
-                    <MapPin size={13} /> {m.ville}
-                    {m.pays ? ` · ${m.pays}` : ""}
+        ),
+      }}
+      rangees={
+        m.motivation ? (
+          <Rangee titre="Vos motivations" detail="Visible par l’équipe">
+            <p className="m-0 text-[14px] text-muted leading-relaxed max-w-[70ch] whitespace-pre-line">
+              <TexteLie texte={m.motivation} />
+            </p>
+          </Rangee>
+        ) : null
+      }
+      onglets={[
+        {
+          libelle: "Ma fiche",
+          href: FICHE,
+          actif: !factures,
+          icone: <Eye size={16} aria-hidden />,
+        },
+        {
+          libelle: "Factures & cotisations",
+          href: `${FICHE}?onglet=factures`,
+          actif: factures,
+          icone: <ReceiptText size={16} aria-hidden />,
+          compteur: aRegler.length,
+        },
+      ]}
+      contenu={
+        factures ? (
+          <>
+            <div className="grid gap-4 mb-[22px] md:grid-cols-2 xl:grid-cols-4">
+              <Stat
+                k="Formule"
+                v={
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-[14px] font-semibold leading-snug">
+                      {libelleFormule(m.formule)}
+                    </span>
+                    <span className="text-[13px] text-accent-strong font-semibold">
+                      {m.formule ? (
+                        <>
+                          {fmtCotisation(m.formule)}{" "}
+                          <span className="text-muted font-normal">
+                            / par an
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted font-normal">
+                          Choisissez votre formule pour connaître votre
+                          cotisation.
+                        </span>
+                      )}
+                    </span>
                   </span>
-                </div>
-                {m.siteweb ? (
-                  <a
-                    href={m.siteweb}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 mt-1 text-[13.2px] font-semibold text-accent no-underline hover:underline"
+                }
+              />
+              <Stat
+                k="Adhésion"
+                v={
+                  <span className="flex flex-col gap-1">
+                    <span className="text-[19px]">
+                      <StatusPill status={m.statut} />
+                    </span>
+                    <span className="text-[12.5px] text-muted">
+                      Membre depuis le {fmtDateShort(m.adhesion)}
+                    </span>
+                  </span>
+                }
+              />
+              <Stat
+                k="Renouvellement"
+                v={
+                  <span className="text-[14px] font-semibold leading-snug">
+                    {renouvellement
+                      ? fmtJour(renouvellement)
+                      : "Au premier règlement"}
+                  </span>
+                }
+              />
+              <Stat
+                k="À régler"
+                v={
+                  <span
+                    className={`text-[19px] ${aRegler.length ? "text-warn" : ""}`}
                   >
-                    <Globe size={14} className="shrink-0" />
-                    {affichageSite(m.siteweb)}
-                  </a>
-                ) : null}
-                <div className="flex gap-1.5 flex-wrap pt-2.5">
-                  <StatusPill status={m.statut} />
-                  {m.type === "physique" ? (
-                    <Pill icon={<UserIcon size={10} />}>
-                      Indépendant · personne physique
-                    </Pill>
-                  ) : null}
-                  <Pill>
-                    Membre depuis {fmtDate(m.adhesion, { year: "numeric" })}
-                  </Pill>
-                </div>
-              </div>
+                    {aRegler.length
+                      ? `${aRegler.length} facture${aRegler.length > 1 ? "s" : ""}`
+                      : "Rien à régler"}
+                  </span>
+                }
+              />
             </div>
 
-            <p className="mt-[18px] font-semibold text-[14.5px]">
-              <TexteLie texte={m.activite} />
-            </p>
-            <p className="mt-1.5 text-muted text-[14px] leading-relaxed max-w-[70ch] whitespace-pre-line">
-              <TexteLie texte={m.desc} />
-            </p>
-          </PresentationAvecVideo>
-
-          <NeedsAndInterests member={m} aRemplir />
-
-          {m.motivation ? (
-            <>
-              <div className="flex items-center gap-2.5 mt-[22px] mb-2">
-                <div className="w-[3px] self-stretch min-h-[18px] bg-accent rounded-sm" />
-                <h2 className="text-[17px] font-semibold m-0">
-                  Vos <Saillant>motivations</Saillant>
-                </h2>
-              </div>
-              <p className="m-0 text-[14px] text-muted leading-relaxed max-w-[70ch] whitespace-pre-line">
-                <TexteLie texte={m.motivation} />
-              </p>
-            </>
-          ) : null}
-
-          <div className="clear-both flex items-center gap-2.5 mt-[22px] mb-3.5 flex-wrap">
-            <div className="w-[3px] self-stretch min-h-[18px] bg-accent rounded-sm" />
-            <h2 className="text-[17px] font-semibold m-0">
-              Produits &amp; services
-            </h2>
-            <span className="flex-1" />
-            <AjouterServiceButton memberId={m.id} />
-          </div>
-          {m.produits.length ? (
-            <CarrouselSection libelle={`Produits et services de ${m.nom}`}>
-              {m.produits.map((p, i) => (
-                <CarteService
-                  key={p.id ?? i}
-                  produit={p}
-                  seed={m.id + p.label}
-                  actions={
-                    <>
-                      <ModifierServiceButton produit={p} />
-                      <SupprimerServiceButton
-                        produitId={p.id!}
-                        label={p.label}
-                      />
-                    </>
-                  }
-                />
-              ))}
-            </CarrouselSection>
-          ) : (
-            <p className="m-0 text-[13.4px] text-muted border border-dashed border-line rounded-[var(--radius-m)] px-4 py-6 text-center">
-              Aucune offre pour le moment. Ajoutez votre premier produit ou
-              service : il apparaîtra sur votre fiche et dans l’annuaire.
-            </p>
-          )}
-
-          <ListeContacts
-            contacts={contacts}
-            titre={m.type === "physique" ? "Contact" : "Contacts"}
-            intro="Les personnes que la chambre peut joindre chez vous. Le contact principal est celui qu’elle appelle en premier."
-            action={<AddContactButton memberId={m.id} />}
-            actionContact={(c) => (
-              <div className="flex flex-col gap-1.5 shrink-0">
-                <EditContactButton contact={c} seul={contacts.length === 1} />
-                {contacts.length > 1 ? (
-                  <RemoveContactButton contactId={c.id} nom={c.nom} />
-                ) : null}
-              </div>
-            )}
-          />
-        </div>
-      </Card>
-
-      <SectionTitle>Statut d’adhésion</SectionTitle>
-      <div className="grid gap-4 mb-[22px] md:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          k="Formule"
-          v={
-            <span className="flex flex-col gap-0.5">
-              <span className="text-[14px] font-semibold leading-snug">
-                {libelleFormule(m.formule)}
-              </span>
-              <span className="text-[13px] text-accent-strong font-semibold">
-                {m.formule ? (
-                  <>
-                    {fmtCotisation(m.formule)}{" "}
-                    <span className="text-muted font-normal">/ par an</span>
-                  </>
+            <TableWrap>
+              <thead>
+                <tr>
+                  <Th>Facture</Th>
+                  <Th>Date</Th>
+                  <Th>Objet</Th>
+                  <Th>Montant</Th>
+                  <Th>Statut</Th>
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {myInvoices.length ? (
+                  myInvoices.map((f) => (
+                    <tr key={f.id} className="hover:bg-surface-2">
+                      <Td className="font-[family-name:var(--font-mono)]">
+                        {f.numero}
+                      </Td>
+                      <Td className="text-muted">{fmtDateShort(f.date)}</Td>
+                      <Td>{f.objet}</Td>
+                      <Td className="font-[family-name:var(--font-mono)]">
+                        {fmtMontant(f.montant, f.devise)}
+                      </Td>
+                      <Td>
+                        <StatusPill status={f.statut} />
+                      </Td>
+                      <Td>
+                        <div className="flex items-center gap-4 whitespace-nowrap">
+                          <Link
+                            href={`/membre/cotisations/${f.id}`}
+                            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent no-underline hover:underline"
+                          >
+                            <Download size={13} /> Voir · PDF
+                          </Link>
+                          {f.statut === "envoyee" ? (
+                            <Link
+                              href={`/membre/cotisations?regler=${f.id}`}
+                              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent no-underline hover:underline"
+                            >
+                              <CreditCard size={13} /> Régler
+                            </Link>
+                          ) : null}
+                        </div>
+                      </Td>
+                    </tr>
+                  ))
                 ) : (
-                  <span className="text-muted font-normal">
-                    Choisissez votre formule pour connaître votre cotisation.
-                  </span>
+                  <tr>
+                    <Td className="text-muted text-center py-6">
+                      Aucune facture pour le moment.
+                    </Td>
+                  </tr>
                 )}
-              </span>
-            </span>
-          }
-        />
-        <Stat
-          k="Adhésion"
-          v={
-            <span className="flex flex-col gap-1">
-              <span className="text-[19px]">
-                <StatusPill status={m.statut} />
-              </span>
-              <span className="text-[12.5px] text-muted">
-                {renouvellement
-                  ? `Renouvellement le ${fmtJour(renouvellement)}`
-                  : "Renouvellement au premier règlement"}
-              </span>
-            </span>
-          }
-        />
-        <Stat
-          k="Membre depuis"
-          v={<span className="text-[19px]">{fmtDateShort(m.adhesion)}</span>}
-        />
-        <Stat
-          k={m.paiementNote ? "Dernier paiement" : "Prochain renouvellement"}
-          v={
-            <span className="text-[14px] font-semibold leading-snug">
-              {m.paiementNote ??
-                (renouvellement
-                  ? fmtJour(renouvellement)
-                  : "Au premier règlement")}
-            </span>
-          }
-        />
-      </div>
+              </tbody>
+            </TableWrap>
 
-      <SectionTitle>Historique des paiements</SectionTitle>
-      <TableWrap>
-        <thead>
-          <tr>
-            <Th>Facture</Th>
-            <Th>Date</Th>
-            <Th>Objet</Th>
-            <Th>Montant</Th>
-            <Th>Statut</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {myInvoices.length ? (
-            myInvoices.map((f) => (
-              <tr key={f.id} className="hover:bg-surface-2">
-                <Td className="font-[family-name:var(--font-mono)]">
-                  {f.numero}
-                </Td>
-                <Td className="text-muted">{fmtDateShort(f.date)}</Td>
-                <Td>{f.objet}</Td>
-                <Td className="font-[family-name:var(--font-mono)]">
-                  {fmtMontant(f.montant, f.devise)}
-                </Td>
-                <Td>
-                  <StatusPill status={f.statut} />
-                </Td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <Td className="text-muted text-center py-5">
-                Aucune facture pour le moment.
-              </Td>
-            </tr>
-          )}
-        </tbody>
-      </TableWrap>
-
-      <p className="text-[11.5px] text-faint mt-4 flex items-center gap-1.5">
-        <CreditCard size={12} />
-        Paiement en ligne non branché : en V1 l’équipe CanCham enregistre les
-        règlements depuis le back-office.
-      </p>
-    </>
+            <p className="mt-4 text-[13px]">
+              <Link
+                href="/membre/cotisations"
+                className="font-semibold text-accent no-underline hover:underline"
+              >
+                Payer ma cotisation et voir les moyens de paiement →
+              </Link>
+            </p>
+          </>
+        ) : undefined
+      }
+    />
   );
 }
