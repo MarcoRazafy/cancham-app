@@ -59,6 +59,9 @@ const versElement = (p: Personne, valeur = p.id): ElementACocher => ({
   init: initialesDe(p.nom),
 });
 
+const CARTE =
+  "bg-surface md:border md:border-line md:rounded-[var(--radius-m)] md:shadow-[var(--shadow)] md:overflow-hidden";
+
 export async function MessageriePage({
   space,
   threadId,
@@ -100,7 +103,7 @@ export async function MessageriePage({
         />
       </div>
 
-      <div className="flex border border-line rounded-[var(--radius-m)] bg-surface overflow-hidden flex-col md:flex-row md:h-[min(680px,calc(100vh-220px))] md:min-h-[480px]">
+      <div className="flex flex-col md:flex-row md:gap-4 md:h-[min(680px,calc(100vh-220px))] md:min-h-[480px]">
         <ListeFils
           fils={resumes}
           actifId={active?.id ?? ""}
@@ -123,9 +126,11 @@ export async function MessageriePage({
             choixExplicite={Boolean(choisie)}
           />
         ) : (
-          <p className="hidden md:block m-auto text-[13.4px] text-faint">
-            Aucune conversation.
-          </p>
+          <div
+            className={`hidden md:flex flex-1 min-w-0 items-center justify-center ${CARTE}`}
+          >
+            <p className="m-0 text-[13.4px] text-faint">Aucune conversation.</p>
+          </div>
         )}
       </div>
     </>
@@ -202,7 +207,7 @@ function Conversation({
     <div
       className={`${
         choixExplicite ? "flex fixed inset-0 z-[35]" : "hidden"
-      } bg-surface md:relative md:inset-auto md:z-auto md:flex flex-1 min-w-0 min-h-0 flex-col`}
+      } ${CARTE} md:relative md:inset-auto md:z-auto md:flex flex-1 min-w-0 min-h-0 flex-col`}
     >
       <MarquerLu
         threadId={fil.id}
@@ -249,7 +254,7 @@ function Conversation({
             return (
               <Fragment key={m.id}>
                 {nouveauJour ? (
-                  <div className="self-center my-1.5 text-[11px] font-semibold text-muted bg-surface-2 border border-line rounded-full px-3 py-1">
+                  <div className="flex items-center gap-3 mt-2 mb-1 text-[11.5px] font-semibold text-faint before:content-[''] before:flex-1 before:h-px before:bg-line after:content-[''] after:flex-1 after:h-px after:bg-line">
                     {jour}
                   </div>
                 ) : null}
