@@ -179,20 +179,17 @@ export function LogoMark({
     );
   }
   if (member.logo) {
+    // Le cadre épouse la forme du logo : carré, large ou haut, sans marges.
     return (
-      <div
-        className="rounded-[var(--radius-s)] bg-white border border-line flex items-center justify-center shrink-0 px-2 py-1.5"
-        style={{ width: size * 1.75, height: size }}
-      >
-        <Image
-          src={member.logo}
-          alt={member.nom}
-          width={Math.round(size * 1.75)}
-          height={size}
-          sizes={`${Math.round(size * 1.75)}px`}
-          className="w-full h-full object-contain"
-        />
-      </div>
+      <Image
+        src={member.logo}
+        alt={member.nom}
+        width={Math.round(size * 1.75)}
+        height={size}
+        sizes={`${Math.round(size * 1.75)}px`}
+        className="block w-auto shrink-0 object-contain rounded-[var(--radius-s)] bg-white border border-line"
+        style={{ height: size, maxWidth: size * 1.75 }}
+      />
     );
   }
 
