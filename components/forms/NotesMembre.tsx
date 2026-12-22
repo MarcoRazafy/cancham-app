@@ -13,15 +13,72 @@ import { ilYa } from "@/components/admin/LigneJournal";
 import { TexteLie } from "@/components/TexteLie";
 import { Card } from "@/components/ui";
 import { ajouterNoteMembre, supprimerNoteMembre } from "@/lib/actions/members";
+import { initialesDe } from "@/lib/avatars";
 import type { NoteMembre } from "@/lib/types";
 
 export function NotesMembre({
   memberId,
   notes,
+  fil = false,
 }: {
   memberId: string;
   notes: NoteMembre[];
+  /** Barre d’écriture compacte et notes en bulles, sans carte autour. */
+  fil?: boolean;
 }) {
+  if (fil)
+    return (
+      <div>
+        <form
+          action={ajouterNoteMembre}
+          className="flex items-center gap-2 rounded-[14px] border border-line bg-surface pl-3.5 pr-1.5 py-1.5 focus-within:border-accent"
+        >
+          <input type="hidden" name="memberId" value={memberId} />
+          <input
+            name="texte"
+            required
+            maxLength={2000}
+            autoComplete="off"
+            aria-label="Nouvelle note pour l’équipe"
+            placeholder="Écrire une note pour l’équipe…"
+            className="min-w-0 flex-1 border-0 bg-transparent py-1.5 text-[13.6px] text-ink outline-none placeholder:text-faint"
+          />
+          <SubmitButton sm pendingLabel="…" aria-label="Ajouter la note">
+            <Send size={14} />
+          </SubmitButton>
+        </form>
+        <p className="m-0 mt-2 flex items-center gap-1.5 text-[12px] text-faint">
+          <Lock size={12} className="shrink-0" /> Visible du back-office
+          seulement, jamais du membre.
+        </p>
+        {notes.length ? (
+          <ul className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
+            {notes.map((n) => (
+              <li key={n.id} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden
+                  className="w-8 h-8 rounded-full bg-navy-soft text-navy text-[11px] font-bold flex items-center justify-center shrink-0"
+                >
+                  {initialesDe(n.auteur)}
+                </span>
+                <div className="min-w-0 flex-1 rounded-[4px_14px_14px_14px] bg-surface-2 px-3.5 py-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="m-0 text-[13.6px] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
+                      <TexteLie texte={n.texte} />
+                    </p>
+                    <SupprimerNote note={n} />
+                  </div>
+                  <div className="mt-0.5 text-[11.8px] text-faint">
+                    {n.moi ? "Vous" : n.auteur} · {ilYa(n.date)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
+
   return (
     <Card className="p-5">
       <div className="flex items-center gap-2.5">

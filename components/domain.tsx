@@ -137,9 +137,12 @@ export function AvatarRond({
 export function LogoMark({
   member,
   size = 46,
+  ajuste = false,
 }: {
   member: Pick<Member, "id" | "type" | "nom" | "photo" | "logo">;
   size?: number;
+  /** Le cadre épouse la forme du logo (pas de marges blanches). */
+  ajuste?: boolean;
 }) {
   if (member.type === "physique") {
     if (member.photo) {
@@ -160,6 +163,19 @@ export function LogoMark({
           icon={<UserIcon size={size * 0.4} />}
         />
       </div>
+    );
+  }
+  if (member.logo && ajuste) {
+    return (
+      <Image
+        src={member.logo}
+        alt={member.nom}
+        width={Math.round(size * 2.4)}
+        height={size}
+        sizes={`${Math.round(size * 2.4)}px`}
+        className="block w-auto object-contain rounded-[15px] bg-white"
+        style={{ height: size, maxWidth: size * 2.4 }}
+      />
     );
   }
   if (member.logo) {
@@ -367,16 +383,46 @@ export function NeedsAndInterests({
   member,
   action,
   aRemplir = false,
+  encadre = false,
+  colonnes = false,
 }: {
   member: Member;
   action?: ReactNode;
   aRemplir?: boolean;
+  /** Liste numérotée sobre, sans le titre de section. */
+  encadre?: boolean;
+  /** Avec encadre : deux colonnes sur grand écran. */
+  colonnes?: boolean;
 }) {
   const lignes = [member.besoins, member.interets]
     .flatMap((texte) => (texte ?? "").split("\n"))
     .map((ligne) => ligne.replace(/^\s*[-–—•*]\s*/, "").trim())
     .filter(Boolean);
   if (!lignes.length && !action && !aRemplir) return null;
+
+  if (encadre)
+    return (
+      <ol
+        className={`m-0 p-0 list-none ${colonnes ? "md:grid md:grid-cols-2 md:gap-x-8 md:[&>li:nth-child(2)]:border-t-0 md:[&>li:nth-child(2)]:pt-0.5" : ""}`}
+      >
+        {lignes.map((ligne, i) => (
+          <li
+            key={i}
+            className="flex gap-3.5 items-start py-3 first:pt-0.5 border-t border-line first:border-t-0 text-[14.5px] text-ink leading-relaxed"
+          >
+            <span
+              aria-hidden
+              className="w-[26px] h-[26px] rounded-full bg-accent-soft text-accent text-[12.5px] font-bold flex items-center justify-center shrink-0"
+            >
+              {i + 1}
+            </span>
+            <span className="min-w-0 pt-px">
+              <TexteLie texte={ligne} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    );
 
   return (
     <>
@@ -1008,8 +1054,14 @@ export function ListeContacts({
   action,
   actionContact,
   piedContact,
+  colonne = false,
+  epure = false,
 }: {
   contacts: Contact[];
+  /** Une seule colonne (colonne latérale étroite). */
+  colonne?: boolean;
+  /** Sans titre ni cadre : trois colonnes alignées (fiche éditoriale). */
+  epure?: boolean;
   titre?: string;
   intro?: string;
   action?: ReactNode;
@@ -1017,6 +1069,48 @@ export function ListeContacts({
   piedContact?: (contact: Contact) => ReactNode;
 }) {
   if (!contacts.length) return null;
+
+  if (epure)
+    return (
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+        {contacts.map((c) => (
+          <div key={c.id} className="flex gap-3 items-start min-w-0">
+            <AvatarRond
+              src={c.photo}
+              alt={c.nom}
+              initiales={initialesDe(c.nom)}
+              taille={42}
+              className="bg-accent-soft text-accent-strong"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.8px] font-semibold text-ink">
+                {c.nom}
+              </div>
+              <div className="text-[12.5px] text-muted">
+                {c.fonction}
+                {c.principal ? " · contact principal" : ""}
+              </div>
+              <a
+                href={`mailto:${c.email}`}
+                className="block text-[12.8px] text-accent no-underline hover:underline mt-1.5 truncate"
+              >
+                {c.email}
+              </a>
+              {c.tel ? (
+                <a
+                  href={`tel:${c.tel.replace(/\s/g, "")}`}
+                  className="block text-[12.8px] text-ink no-underline hover:underline font-[family-name:var(--font-mono)]"
+                >
+                  {c.tel}
+                </a>
+              ) : null}
+              {piedContact?.(c)}
+            </div>
+            {actionContact?.(c)}
+          </div>
+        ))}
+      </div>
+    );
 
   return (
     <>
@@ -1036,7 +1130,7 @@ export function ListeContacts({
         <div className="mb-3.5" />
       )}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className={`grid gap-3 ${colonne ? "" : "md:grid-cols-2"}`}>
         {contacts.map((c) => (
           <div
             key={c.id}

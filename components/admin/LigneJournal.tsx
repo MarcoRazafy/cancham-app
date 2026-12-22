@@ -127,9 +127,12 @@ export function ilYa(iso: string, maintenant = new Date()): string {
 export function LigneJournal({
   entree,
   compacte = false,
+  neutre = false,
 }: {
   entree: EntreeJournal;
   compacte?: boolean;
+  /** Icône grise, sans couleur de famille. */
+  neutre?: boolean;
 }) {
   const action = actionJournal(entree.action);
   const Icone = ICONES[entree.action] ?? ICONES_FAMILLE[action.famille];
@@ -138,7 +141,7 @@ export function LigneJournal({
   const contenu = (
     <>
       <span
-        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${TONS[action.ton]}`}
+        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${neutre ? "bg-surface-2 text-muted" : TONS[action.ton]}`}
       >
         <Icone size={16} />
       </span>
