@@ -5,6 +5,9 @@ import { prisma } from "@/lib/db";
 import { lireDoc, sansBalise, TYPES_SECTION, type Section } from "@/lib/lettre-blocs";
 import { FORMULES, fmtMontant, type FormuleId } from "@/lib/membership";
 import { chaine, choix, extrait, jour, n, nombre, objet, t, type Outil } from "@/lib/agent/outils-commun";
+import { LECTURES_COMPTA } from "@/lib/agent/outils-compta";
+import { LECTURES_EVENEMENTS } from "@/lib/agent/outils-evenements";
+import { LECTURES_GESTION } from "@/lib/agent/outils-gestion";
 
 const STATUTS = ["candidature", "refusee", "en_attente", "a_jour", "en_retard"] as const;
 type Statut = (typeof STATUTS)[number];
@@ -40,6 +43,9 @@ const jourDe = (v: unknown) => {
 };
 
 export const LECTURES_PLUS: Outil[] = [
+  ...LECTURES_EVENEMENTS,
+  ...LECTURES_GESTION,
+  ...LECTURES_COMPTA,
   {
     nom: "lister_membres",
     description: "Liste des membres selon leur statut, leur formule ou un tag (jusqu’à 200), avec le total. À utiliser avant une action sur plusieurs membres.",
@@ -108,8 +114,8 @@ export const LECTURES_PLUS: Outil[] = [
           id: true,
           nom: true,
           type: true,
-          participants: { select: { user: { select: { nom: true, fonction: true, member: { select: { id: true, nom: true } } } } } },
-          messages: { where: { supprimeLe: null }, orderBy: { sentAt: "desc" }, take: 30, select: { auteur: true, texte: true, sentAt: true } },
+          participants: { select: { user: { select: { id: true, nom: true, fonction: true, member: { select: { id: true, nom: true } } } } } },
+          messages: { where: { supprimeLe: null }, orderBy: { sentAt: "desc" }, take: 30, select: { id: true, auteur: true, texte: true, sentAt: true } },
         },
       });
       if (!fil) return { erreur: "Conversation introuvable, ou vous n’y participez pas." };
@@ -189,7 +195,7 @@ export async function rechercherPlus(quoi: unknown, mot: string): Promise<unknow
       where: { role: "membre", ...(mot ? { OR: [{ nom: contient }, { email: contient }, { member: { nom: contient } }] } : {}) },
       orderBy: { nom: "asc" },
       take: 20,
-      select: { nom: true, fonction: true, email: true, tel: true, member: { select: { id: true, nom: true } } },
+      select: { id: true, nom: true, fonction: true, email: true, tel: true, member: { select: { id: true, nom: true } } },
     });
     return l.map((x) => ({ nom: x.nom, fonction: x.fonction, email: x.email, telephone: x.tel, entreprise: x.member }));
   }

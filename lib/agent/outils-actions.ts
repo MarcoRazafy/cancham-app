@@ -17,6 +17,9 @@ import { OFFRE_CANCHAM } from "@/lib/offres";
 import { COORDONNEES } from "@/lib/coordonnees";
 import { rappelParDefaut } from "@/lib/rappels";
 import { libelleSection, texteSection } from "@/lib/agent/outils-lectures";
+import { ACTIONS_COMPTA } from "@/lib/agent/outils-compta";
+import { ACTIONS_EVENEMENTS } from "@/lib/agent/outils-evenements";
+import { ACTIONS_GESTION } from "@/lib/agent/outils-gestion";
 import { appeler, chaine, choix, enLot, enumeration, extrait, ids, jour, liste, n, nombre, nomsMembres, objet, t, textes, type Entree, type Outil, type ResultatAction } from "@/lib/agent/outils-commun";
 
 /** Les réseaux de CanCham, en pied des courriels composés (newsletter, rappels). */
@@ -51,6 +54,8 @@ export async function ecrireAuMembre(membreId: string, message: string): Promise
 
 export const PROGRAMME = liste(objet({ heure: chaine("Heure HH:MM, ou vide"), titre: chaine("Titre de l’étape"), detail: chaine("Précision, ou vide") }), "Étapes du programme dans l’ordre, ou liste vide");
 export const INTERVENANTS = liste(objet({ nom: chaine("Nom"), fonction: chaine("Fonction, ou vide"), entreprise: chaine("Entreprise, ou vide"), bio: chaine("Courte présentation, ou vide") }), "Intervenants à ajouter, ou liste vide");
+const BILLETS_LISTE = (qui: string) =>
+  liste(objet({ nom: chaine("Ex. Standard, VIP"), prix: nombre("Ariary, 0 = gratuit ; au moins 5 000 si payant"), places: nombre("0 = sans limite") }), `Nouvelle liste complète des billets ${qui} (remplace l’actuelle ; un billet du même nom garde ses inscrits), ou liste vide = inchangée`);
 const enParagraphes = (texte: string) => (/<[a-z][^>]*>/i.test(texte) ? texte : texte.split(/\n{2,}/).map((p) => `<p>${p.trim().replace(/\n/g, "<br>")}</p>`).join(""));
 
 /** Le formulaire complet d’un événement tel qu’il est enregistré : l’action de l’éditeur remplace tout, donc tout est renvoyé. */
@@ -63,7 +68,7 @@ async function formulaireEvenement(id: string, copie = false) {
   const champs = new Map<string, string>([
     ["titre", ev.titre], ["date", jour(ev.date)], ["debut", ev.debut ?? ""], ["fin", ev.fin ?? ""], ["lieu", ev.lieu],
     ["format", EVENT_FORMAT_LABEL[ev.format]], ["cap", String(ev.cap)], ["desc", ev.desc], ["diffusion", ev.public ? "publique" : "plateforme"], ["pourQui", ev.pourQui ?? ""],
-    ...(ev.public && ev.placesPubliques ? ([["placesPubliques", "1"]] as [string, string][]) : []),
+    ...(ev.placesPubliques ? ([["placesPubliques", "1"]] as [string, string][]) : []),
   ]);
   const listes: [string, string][] = [
     ...ev.etiquettes.map((x): [string, string] => ["etiquettes", x]),
@@ -106,6 +111,44 @@ function changementsEvenement(e: Entree, ev: EvenementActuel) {
   };
 }
 
+const entrees = (v: unknown) => (Array.isArray(v) ? (v as Entree[]) : []);
+const etapes = (e: Entree) => entrees(e.programme).filter((p) => t(p.titre));
+const resumeBillets = (v: unknown) => entrees(v).map((b) => `${t(b.nom)} ${n(b.prix) ? `${n(b.prix).toLocaleString("fr-FR")} Ar` : "gratuit"}${n(b.places) > 0 ? ` (${n(b.places)} places)` : ""}`).join(", ");
+const cle = (x: string) => x.trim().toLowerCase();
+/** Les intervenants demandés en retrait qui existent vraiment. */
+const retires = (e: Entree, actuels: { nom: string }[]) => {
+  const voulus = new Set(textes(e.intervenantsARetirer).map(cle));
+  return actuels.map((i) => i.nom).filter((x) => voulus.has(cle(x)));
+};
+
+/** Les listes du formulaire (programme, intervenants, billets) avec les changements demandés ; le reste est renvoyé tel quel. */
+function listesModifiees(e: Entree, f: NonNullable<Awaited<ReturnType<typeof formulaireEvenement>>>): [string, string][] {
+  const garde = (prefixes: string[]) => f.listes.filter(([k]) => prefixes.some((p) => k.startsWith(p)));
+  const retirer = new Set(retires(e, f.ev.intervenants).map(cle));
+  const programme = etapes(e).length
+    ? etapes(e).flatMap((p): [string, string][] => [["etapeHeure", t(p.heure)], ["etapeTitre", t(p.titre)], ["etapeDetail", t(p.detail)]])
+    : garde(["etape"]);
+  const intervenants = f.ev.intervenants
+    .filter((i) => !retirer.has(cle(i.nom)))
+    .flatMap((i): [string, string][] => [["intervenantNom", i.nom], ["intervenantFonction", i.fonction ?? ""], ["intervenantEntreprise", i.entreprise ?? ""], ["intervenantBio", i.bio ?? ""], ["intervenantPhotoActuelle", i.photo ?? ""]]);
+  const publique = (f.champs.get("diffusion") ?? "publique") !== "plateforme";
+  const billets = (l: "membres" | "public", v: unknown): [string, string][] => {
+    const nouveaux = entrees(v).filter((b) => t(b.nom));
+    if (!nouveaux.length) {
+      const actuels = f.listes.filter(([k]) => k.endsWith(`-${l}`));
+      // Un événement qui s’ouvre au public sans billet public reçoit un billet Standard.
+      if (l === "public" && publique && !actuels.length) return [["billetId-public", ""], ["billetNom-public", "Standard"], ["billetPrix-public", String(f.ev.prixPublic)], ["billetPlaces-public", ""], ["billetPersonnes-public", "1"]];
+      return actuels;
+    }
+    const existants = f.ev.billets.filter((b) => b.public === (l === "public"));
+    return nouveaux.flatMap((b): [string, string][] => {
+      const meme = existants.find((x) => cle(x.nom) === cle(t(b.nom)));
+      return [[`billetId-${l}`, meme?.id ?? ""], [`billetNom-${l}`, t(b.nom)], [`billetPrix-${l}`, String(n(b.prix))], [`billetPlaces-${l}`, n(b.places) > 0 ? String(n(b.places)) : ""], [`billetPersonnes-${l}`, String(meme?.personnes ?? 1)]];
+    });
+  };
+  return [...garde(["etiquettes"]), ...programme, ...intervenants, ...billets("membres", e.billetsMembres), ...(publique ? billets("public", e.billetsPublic) : [])];
+}
+
 const EVENEMENTS: Outil[] = [
   {
     nom: "modifier_evenement",
@@ -120,6 +163,13 @@ const EVENEMENTS: Outil[] = [
       capacite: nombre("Nouveau nombre de places, ou 0"),
       description: chaine("Nouvelle présentation complète, paragraphes séparés par une ligne vide, ou vide"),
       intervenants: INTERVENANTS,
+      intervenantsARetirer: liste({ type: "string" }, "Noms des intervenants à retirer, ou liste vide"),
+      programme: liste(objet({ heure: chaine("Heure HH:MM, ou vide"), titre: chaine("Titre de l’étape"), detail: chaine("Précision, ou vide") }), "Nouveau programme complet dans l’ordre (remplace l’actuel), ou liste vide = inchangé"),
+      billetsMembres: BILLETS_LISTE("des membres"),
+      billetsPublic: BILLETS_LISTE("du public"),
+      format: choix(["inchangé", "Présentiel", "Webinaire", "Hybride"]),
+      diffusion: choix(["inchangée", "publique", "plateforme"], "publique = page ouverte aux non-membres ; plateforme = réservé aux membres"),
+      afficherPlaces: choix(["inchangé", "oui", "non"], "Afficher le nombre de places restantes aux membres et au public"),
     }),
     resumer: async (e) => {
       const ev = await prisma.event.findUnique({ where: { id: t(e.id) }, select: { titre: true, date: true, debut: true, fin: true, lieu: true, cap: true, desc: true, intervenants: { select: { nom: true } } } });
@@ -133,6 +183,15 @@ const EVENEMENTS: Outil[] = [
         c.capacite > 0 && `Places : ${c.capacite}`,
         c.description && `Présentation : ${extrait(c.description, 220)}`,
         ...c.intervenants.map((i) => `Intervenant ajouté : ${[t(i.nom), t(i.fonction), t(i.entreprise)].filter(Boolean).join(", ")}`),
+        ...retires(e, ev.intervenants).map((x) => `Intervenant retiré : ${x}`),
+        ...etapes(e).map((p) => `Programme : ${[t(p.heure), t(p.titre), t(p.detail)].filter(Boolean).join(" · ")}`),
+        entrees(e.billetsMembres).length > 0 && `Billets des membres : ${resumeBillets(e.billetsMembres)}`,
+        entrees(e.billetsPublic).length > 0 && `Billets du public : ${resumeBillets(e.billetsPublic)}`,
+        t(e.format) && t(e.format) !== "inchangé" && `Format : ${t(e.format)}`,
+        e.diffusion === "publique" && "Ouvert au public (page publique)",
+        e.diffusion === "plateforme" && "Réservé aux membres",
+        e.afficherPlaces === "oui" && "Afficher les places restantes",
+        e.afficherPlaces === "non" && "Masquer les places restantes",
       ].filter((x): x is string => Boolean(x));
       return `Modifier l’événement « ${ev.titre} »\n${lignes.map((l) => `- ${l}`).join("\n") || "- Aucun changement indiqué"}`;
     },
@@ -148,8 +207,12 @@ const EVENEMENTS: Outil[] = [
       changer("lieu", c.lieu);
       if (c.capacite > 0) f.champs.set("cap", String(c.capacite));
       if (c.description) f.champs.set("desc", enParagraphes(c.description));
+      if (t(e.format) && t(e.format) !== "inchangé") f.champs.set("format", t(e.format));
+      if (e.diffusion === "publique" || e.diffusion === "plateforme") f.champs.set("diffusion", e.diffusion);
+      if (e.afficherPlaces === "oui") f.champs.set("placesPubliques", "1");
+      if (e.afficherPlaces === "non") f.champs.delete("placesPubliques");
       const ajoutes = c.intervenants.flatMap((i): [string, string][] => [["intervenantNom", t(i.nom)], ["intervenantFonction", t(i.fonction)], ["intervenantEntreprise", t(i.entreprise)], ["intervenantBio", t(i.bio)], ["intervenantPhotoActuelle", ""]]);
-      return appeler(saveEvent, [["eventId", f.ev.id], ...f.champs, ...f.listes, ...ajoutes]);
+      return appeler(saveEvent, [["eventId", f.ev.id], ...f.champs, ...listesModifiees(e, f), ...ajoutes]);
     },
   },
   {
@@ -448,4 +511,4 @@ const OFFRES: Outil[] = [
   },
 ];
 
-export const ACTIONS_PLUS: Outil[] = [...EVENEMENTS, ...MEMBRES_OUTILS, ...LOTS, ...NEWSLETTER, ...OFFRES];
+export const ACTIONS_PLUS: Outil[] = [...EVENEMENTS, ...ACTIONS_EVENEMENTS, ...MEMBRES_OUTILS, ...LOTS, ...NEWSLETTER, ...OFFRES, ...ACTIONS_GESTION, ...ACTIONS_COMPTA];

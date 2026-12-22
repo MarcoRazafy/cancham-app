@@ -126,15 +126,16 @@ export async function executerLecture(nom: string, e: Entree): Promise<unknown> 
       select: {
         id: true, nom: true, statut: true, secteur: true, ville: true, pays: true, adhesion: true, retardDepuis: true,
         activite: true, desc: true, besoins: true, motivation: true, siteweb: true, etiquettes: true,
-        notes: { orderBy: { createdAt: "desc" }, take: 5, select: { texte: true, auteur: true, createdAt: true } },
+        notes: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, texte: true, auteur: true, createdAt: true } },
         formule: true,
-        users: { where: { role: "membre" }, select: { nom: true, email: true, fonction: true, tel: true } },
+        users: { where: { role: "membre" }, select: { id: true, nom: true, email: true, fonction: true, tel: true } },
+        produits: { select: { id: true, label: true, type: true, prix: true } },
         factures: { orderBy: { date: "desc" }, take: 6, select: { id: true, numero: true, objet: true, montant: true, devise: true, statut: true, date: true } },
       },
     });
     if (!m) return { erreur: "Membre introuvable." };
     const f = m.formule ? FORMULES[m.formule] : null;
-    return { ...m, formule: f ? { profil: f.profil, cotisation: fmtMontant(f.montant, f.devise) } : null, adhesion: jour(m.adhesion), retardDepuis: m.retardDepuis ? jour(m.retardDepuis) : null, notes: m.notes.map((x) => ({ texte: x.texte, par: x.auteur, le: jour(x.createdAt) })), factures: m.factures.map((f) => ({ ...f, montant: fmtMontant(f.montant, f.devise), date: jour(f.date) })) };
+    return { ...m, formule: f ? { profil: f.profil, cotisation: fmtMontant(f.montant, f.devise) } : null, adhesion: jour(m.adhesion), retardDepuis: m.retardDepuis ? jour(m.retardDepuis) : null, notes: m.notes.map((x) => ({ id: x.id, texte: x.texte, par: x.auteur, le: jour(x.createdAt) })), factures: m.factures.map((f) => ({ ...f, montant: fmtMontant(f.montant, f.devise), date: jour(f.date) })) };
   }
   if (nom === "details_evenement") {
     const ev = await prisma.event.findUnique({
@@ -144,7 +145,7 @@ export async function executerLecture(nom: string, e: Entree): Promise<unknown> 
         programme: { orderBy: { ordre: "asc" }, select: { heure: true, titre: true, detail: true } },
         intervenants: { orderBy: { ordre: "asc" }, select: { nom: true, fonction: true, entreprise: true } },
         billets: { orderBy: [{ public: "asc" }, { ordre: "asc" }], select: { id: true, nom: true, prix: true, places: true, personnes: true, public: true, _count: { select: { participants: true } } } },
-        participants: { orderBy: { createdAt: "desc" }, take: 30, select: { nom: true, entreprise: true, email: true, statut: true, billetNom: true, montant: true } },
+        participants: { orderBy: { createdAt: "desc" }, take: 150, select: { id: true, nom: true, entreprise: true, email: true, statut: true, billetId: true, billetNom: true, montant: true, presentLe: true } },
         _count: { select: { participants: true } },
       },
     });
