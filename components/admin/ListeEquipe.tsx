@@ -1,11 +1,14 @@
 "use client";
 
-// Liste de l'équipe (page « Équipe & accès ») : les super admins en haut, les admins en dessous, avec une recherche
+// Équipe (page « Équipe & accès ») : une carte par personne, super admins d’abord, avec une recherche et une carte d’ajout
 import { useMemo, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { Plus, Search, Users } from "lucide-react";
+import { Modal } from "@/components/Modal";
 import { Vide } from "@/components/admin/ui";
-import { CarteEquipier } from "@/components/forms/EquipeForms";
-import { NIVEAU_EQUIPE_LABEL } from "@/lib/enums";
+import {
+  CarteEquipier,
+  FormulaireNouvelEquipier,
+} from "@/components/forms/EquipeForms";
 import type { CompteEquipe } from "@/lib/queries-admin";
 import type { NiveauEquipe } from "@/lib/types";
 
@@ -54,44 +57,64 @@ export function ListeEquipe({
         </div>
       </div>
 
-      {visibles.length ? (
-        <div className="flex flex-col gap-5">
-          {GROUPES.map((niveau) => {
-            const groupe = visibles.filter((c) => c.niveau === niveau);
-            if (!groupe.length) return null;
-            return (
-              <section key={niveau}>
-                <h3 className="m-0 flex items-center gap-2 border-b border-line pb-2 text-[13px] font-semibold text-muted">
-                  {NIVEAU_EQUIPE_LABEL[niveau]}s
-                  <span className="text-[11px] font-bold px-[7px] py-px rounded-full bg-surface-3 text-muted">
-                    {groupe.length}
-                  </span>
-                </h3>
-                <ul className="list-none m-0 p-0">
-                  {groupe.map((a) => (
-                    <li
-                      key={a.id}
-                      className="border-b border-line last:border-b-0"
-                    >
-                      <CarteEquipier
-                        compte={a}
-                        cestMoi={a.id === moiId}
-                        gere={gere}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
-      ) : (
+      {visibles.length || gere ? (
+        <ul className="list-none m-0 p-0 grid gap-4 grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
+          {GROUPES.flatMap((niveau) =>
+            visibles
+              .filter((c) => c.niveau === niveau)
+              .map((a) => (
+                <li key={a.id} className="min-w-0">
+                  <CarteEquipier
+                    compte={a}
+                    cestMoi={a.id === moiId}
+                    gere={gere}
+                    enCarte
+                  />
+                </li>
+              )),
+          )}
+          {gere ? (
+            <li className="min-w-0">
+              <Modal
+                title="Ajouter à l’équipe"
+                tiroir
+                trigger={(ouvrir) => (
+                  <button
+                    type="button"
+                    onClick={ouvrir}
+                    aria-haspopup="dialog"
+                    className="w-full h-full min-h-[280px] flex flex-col items-center justify-center gap-2.5 rounded-[var(--radius-l)] border-[1.5px] border-dashed border-line bg-surface/50 text-muted text-[13.5px] cursor-pointer transition-colors hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <span className="w-14 h-14 rounded-full bg-accent-soft text-accent flex items-center justify-center">
+                      <Plus size={24} aria-hidden />
+                    </span>
+                    <span className="text-[15px] font-semibold text-ink">
+                      Ajouter un collègue
+                    </span>
+                    Super admin ou admin
+                  </button>
+                )}
+              >
+                {(fermer) => (
+                  <div className="p-5">
+                    <p className="m-0 mb-4 text-[13.4px] text-muted">
+                      Un compte de super admin ou d’admin, ouvert par vous.
+                    </p>
+                    <FormulaireNouvelEquipier colonne onEnvoye={fermer} />
+                  </div>
+                )}
+              </Modal>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      {!visibles.length && q.trim() ? (
         <div className="py-4">
           <Vide icone={<Users size={24} />}>
             Personne ne correspond à « {q.trim()} ».
           </Vide>
         </div>
-      )}
+      ) : null}
     </>
   );
 }

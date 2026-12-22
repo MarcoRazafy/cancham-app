@@ -50,13 +50,19 @@ const DROITS: Record<NiveauEquipe, string> = {
   manager: "Tout le back-office, sauf la gestion de l’équipe.",
 };
 
-function ChoixNiveau({ defaut = "manager" }: { defaut?: NiveauEquipe }) {
+function ChoixNiveau({
+  defaut = "manager",
+  colonne = false,
+}: {
+  defaut?: NiveauEquipe;
+  colonne?: boolean;
+}) {
   return (
     <fieldset className="m-0 p-0 border-0 min-w-0">
       <legend className="text-[12.8px] font-semibold text-ink mb-1.5 p-0">
         Rôle
       </legend>
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className={`grid gap-2.5 ${colonne ? "" : "sm:grid-cols-2"}`}>
         {(["administrateur", "manager"] as const).map((n) => (
           <label
             key={n}
@@ -84,10 +90,21 @@ function ChoixNiveau({ defaut = "manager" }: { defaut?: NiveauEquipe }) {
   );
 }
 
-export function FormulaireNouvelEquipier() {
+export function FormulaireNouvelEquipier({
+  colonne = false,
+  onEnvoye,
+}: {
+  /** Champs l’un sous l’autre (panneau étroit). */
+  colonne?: boolean;
+  onEnvoye?: () => void;
+} = {}) {
   return (
-    <form action={creerCompteEquipe} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form
+      action={creerCompteEquipe}
+      onSubmit={() => onEnvoye && setTimeout(onEnvoye, 0)}
+      className="flex flex-col gap-4"
+    >
+      <div className={`grid gap-4 ${colonne ? "" : "sm:grid-cols-2"}`}>
         <Field label="Adresse e-mail">
           <input
             type="email"
@@ -108,7 +125,7 @@ export function FormulaireNouvelEquipier() {
           />
         </Field>
       </div>
-      <ChoixNiveau />
+      <ChoixNiveau colonne={colonne} />
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="m-0 text-[12.5px] text-muted max-w-[46ch]">
           Un e-mail lui envoie son identifiant et un mot de passe provisoire, à
@@ -345,10 +362,13 @@ export function CarteEquipier({
   compte: a,
   cestMoi,
   gere,
+  enCarte = false,
 }: {
   compte: CompteEquipe;
   cestMoi: boolean;
   gere: boolean;
+  /** Carte de profil (grille) plutôt qu’une ligne de liste. */
+  enCarte?: boolean;
 }) {
   const pastilles = (
     <>
@@ -365,48 +385,109 @@ export function CarteEquipier({
   return (
     <Modal
       title="Profil"
-      trigger={(ouvrir) => (
-        <button
-          type="button"
-          onClick={ouvrir}
-          aria-haspopup="dialog"
-          className="w-full flex items-center gap-3 px-2 py-3 bg-transparent border-0 text-left cursor-pointer min-w-0 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <Pastille
-            src={a.photo}
-            alt=""
-            initiales={initialesDe(a.nom)}
-            taille={40}
-            className="bg-navy-soft text-navy"
-          />
-          <span className="min-w-0 flex-1 basis-0 block">
-            <span className="flex items-center gap-2 flex-wrap">
-              <span className="text-[14.5px] font-semibold text-ink">
-                {a.nom}
+      trigger={(ouvrir) =>
+        enCarte ? (
+          <button
+            type="button"
+            onClick={ouvrir}
+            aria-haspopup="dialog"
+            className="relative w-full h-full flex flex-col items-center text-center gap-1 rounded-[var(--radius-l)] border border-line bg-surface px-5 pt-6 pb-5 cursor-pointer transition-[border-color,box-shadow,transform] hover:border-faint hover:shadow-[0_8px_24px_rgba(15,29,44,0.08)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {cestMoi ? (
+              <span className="absolute top-3.5 right-3.5">
+                <Pill>Vous</Pill>
               </span>
-              {pastilles}
+            ) : null}
+            <span
+              className={`rounded-full p-[3px] mb-2 ${a.niveau === "administrateur" ? "bg-[linear-gradient(135deg,var(--marque-rouge),var(--marque-vert-clair))]" : "bg-line"}`}
+            >
+              <span className="block rounded-full bg-surface p-[3px]">
+                <Pastille
+                  src={a.photo}
+                  alt=""
+                  initiales={initialesDe(a.nom)}
+                  taille={76}
+                  className="bg-navy-soft text-navy text-[22px]"
+                />
+              </span>
             </span>
-            <span className="block text-[12.8px] text-muted truncate">
-              {a.fonction}
-              <span className="md:hidden"> · {a.email}</span>
+            <span className="text-[16px] font-semibold text-ink">{a.nom}</span>
+            <span className="text-[13px] text-muted">{a.fonction}</span>
+            <span className="flex items-center justify-center gap-1.5 flex-wrap mt-2">
+              <Pill tone={a.niveau === "administrateur" ? "ok" : "muted"}>
+                {NIVEAU_EQUIPE_LABEL[a.niveau]}
+              </Pill>
+              <Pill tone="info" icon={<Calculator size={11} aria-hidden />}>
+                {PROFIL_COMPTA_LABEL[profilEffectif(a.profilCompta, a.niveau)]}
+              </Pill>
+              {a.sansMotDePasse ? (
+                <Pill tone="warn">Jamais connecté</Pill>
+              ) : null}
             </span>
-          </span>
-          <span className="hidden md:block flex-1 basis-0 min-w-0 text-[13px] text-muted truncate">
-            {a.email}
-          </span>
-          <span className="hidden lg:block w-[150px] shrink-0 text-[13px] text-muted tabular-nums">
-            {a.tel ?? <span className="text-faint">—</span>}
-          </span>
-          <span className="hidden sm:block w-[120px] shrink-0 text-right text-[12.5px] text-faint">
-            Depuis le{" "}
-            {fmtDate(a.depuis, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </span>
-        </button>
-      )}
+            <span aria-hidden className="flex-1 min-h-4" />
+            <span className="w-full border-t border-line pt-3 flex flex-col gap-1 text-[13px] text-muted">
+              <span className="flex items-center justify-center gap-1.5 min-w-0">
+                <Mail size={13} aria-hidden className="shrink-0" />
+                <span className="truncate">{a.email}</span>
+              </span>
+              {a.tel ? (
+                <span className="flex items-center justify-center gap-1.5 tabular-nums">
+                  <Phone size={13} aria-hidden /> {a.tel}
+                </span>
+              ) : null}
+              <span className="text-[12.5px] text-faint">
+                Depuis le{" "}
+                {fmtDate(a.depuis, {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={ouvrir}
+            aria-haspopup="dialog"
+            className="w-full flex items-center gap-3 px-2 py-3 bg-transparent border-0 text-left cursor-pointer min-w-0 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <Pastille
+              src={a.photo}
+              alt=""
+              initiales={initialesDe(a.nom)}
+              taille={40}
+              className="bg-navy-soft text-navy"
+            />
+            <span className="min-w-0 flex-1 basis-0 block">
+              <span className="flex items-center gap-2 flex-wrap">
+                <span className="text-[14.5px] font-semibold text-ink">
+                  {a.nom}
+                </span>
+                {pastilles}
+              </span>
+              <span className="block text-[12.8px] text-muted truncate">
+                {a.fonction}
+                <span className="md:hidden"> · {a.email}</span>
+              </span>
+            </span>
+            <span className="hidden md:block flex-1 basis-0 min-w-0 text-[13px] text-muted truncate">
+              {a.email}
+            </span>
+            <span className="hidden lg:block w-[150px] shrink-0 text-[13px] text-muted tabular-nums">
+              {a.tel ?? <span className="text-faint">—</span>}
+            </span>
+            <span className="hidden sm:block w-[120px] shrink-0 text-right text-[12.5px] text-faint">
+              Depuis le{" "}
+              {fmtDate(a.depuis, {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </span>
+          </button>
+        )
+      }
     >
       {() => (
         <>
@@ -451,8 +532,8 @@ export function CarteEquipier({
                 )}
               </Detail>
               <Detail icone={<ShieldCheck size={15} />} cle="Rôle">
-                <b className="font-semibold">{NIVEAU_EQUIPE_LABEL[a.niveau]}</b>.{" "}
-                <span className="text-muted">{DROITS[a.niveau]}</span>
+                <b className="font-semibold">{NIVEAU_EQUIPE_LABEL[a.niveau]}</b>
+                . <span className="text-muted">{DROITS[a.niveau]}</span>
               </Detail>
               <Detail icone={<Calculator size={15} />} cle="Comptabilité">
                 <b className="font-semibold">

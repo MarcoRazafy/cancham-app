@@ -11,6 +11,7 @@ export function Modal({
   largeur,
   ouvert: ouvertImpose,
   onFermer,
+  tiroir = false,
 }: {
   trigger?: (ouvrir: () => void) => ReactNode;
   title: string;
@@ -19,6 +20,8 @@ export function Modal({
   largeur?: string;
   ouvert?: boolean;
   onFermer?: () => void;
+  /** S’ouvre en panneau collé à droite, sur toute la hauteur. */
+  tiroir?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [ouvertInterne, setOuvertInterne] = useState(false);
@@ -52,9 +55,13 @@ export function Modal({
         onClick={(e) => {
           if (e.target === e.currentTarget) setOuvert(false);
         }}
-        className={`m-auto w-[calc(100vw-32px)] ${
-          largeur ?? (wide ? "max-w-[680px]" : "max-w-[560px]")
-        } overflow-hidden rounded-[var(--radius-l)] border border-line bg-surface text-ink p-0 backdrop:bg-black/55 backdrop:backdrop-blur-[2px]`}
+        className={`${
+          tiroir
+            ? "m-0 ml-auto h-dvh max-h-dvh w-[min(460px,100vw)] max-w-none rounded-none border-0 border-l"
+            : `m-auto w-[calc(100vw-32px)] ${
+                largeur ?? (wide ? "max-w-[680px]" : "max-w-[560px]")
+              } rounded-[var(--radius-l)] border`
+        } overflow-hidden border-line bg-surface text-ink p-0 backdrop:bg-black/55 backdrop:backdrop-blur-[2px]`}
       >
         {ouvert ? (
           <>
@@ -71,7 +78,9 @@ export function Modal({
                 <X size={15} />
               </button>
             </div>
-            <div className="relative max-h-[70vh] overflow-y-auto">
+            <div
+              className={`relative overflow-y-auto ${tiroir ? "max-h-[calc(100dvh-69px)]" : "max-h-[70vh]"}`}
+            >
               {children(() => setOuvert(false))}
             </div>
           </>
