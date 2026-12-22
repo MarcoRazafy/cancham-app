@@ -33,7 +33,7 @@ export default async function InscriptionPage() {
       sous="Déposez votre demande en quelques minutes : l’équipe CanCham l’examine, puis vous complétez votre fiche à votre rythme."
     >
       <span className="surtitre text-marque-vert">Demande d’adhésion</span>
-      <h1 className="titre text-[clamp(26px,3.4vw,34px)] m-0 mt-2.5 mb-2">
+      <h1 className="titre text-[clamp(30px,3vw,40px)] m-0 mt-2.5 mb-2">
         Rejoindre CanCham
       </h1>
       <p className="text-[14.5px] text-muted m-0 mb-7">

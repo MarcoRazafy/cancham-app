@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Lock, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
 import {
   Alerte,
   CadreAuth,
@@ -48,7 +48,7 @@ export default async function ConnexionPage({
       sous="Retrouvez l’annuaire des membres, les rendez-vous de la chambre et vos échanges."
     >
       <span className="surtitre text-marque-rouge">Espace membre</span>
-      <h1 className="titre text-[clamp(25px,3vw,32px)] m-0 mt-2.5 mb-2">
+      <h1 className="titre text-[clamp(30px,3vw,40px)] m-0 mt-2.5 mb-2">
         Connexion
       </h1>
       <p className="text-[14.5px] text-muted m-0 mb-6">
@@ -129,6 +129,9 @@ export default async function ConnexionPage({
             detail="Tableau de bord, messages et rendez-vous se préparent."
           />
         </div>
+        <p className="flex items-center justify-center gap-2 text-[12.5px] text-muted m-0">
+          <ShieldCheck size={14} aria-hidden /> Connexion sécurisée
+        </p>
       </form>
 
       <p className="text-[13.5px] text-muted mt-6 mb-0 pt-5 border-t border-line">

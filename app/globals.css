@@ -1152,3 +1152,66 @@ html:has(.espace-admin) {
 .champ-fondu:focus-visible {
   outline: none;
 }
+
+/* Pages d’authentification : côté droit épuré (champs soulignés, bouton à reflet). */
+.auth-epure .champ-auth {
+  border: 0;
+  border-bottom: 1.5px solid var(--color-line, #e3e7ed);
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(var(--marque-vert), var(--marque-vert)) bottom / 0
+    2px no-repeat transparent;
+  transition:
+    background-size 0.35s ease,
+    border-color 0.2s ease;
+}
+.auth-epure .champ-auth:focus {
+  background-color: transparent;
+  background-size: 100% 2px;
+  box-shadow: none;
+}
+.auth-epure textarea.champ-auth {
+  border: 1.5px solid var(--color-line, #e3e7ed);
+  border-radius: 12px;
+}
+.auth-epure textarea.champ-auth:focus {
+  border-color: var(--marque-vert);
+  background-size: 0 0;
+}
+.auth-epure .btn-action {
+  position: relative;
+  overflow: hidden;
+  min-height: 54px;
+  border-radius: 999px;
+}
+.auth-epure .btn-action::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(255 255 255 / 0.45),
+    transparent
+  );
+  transform: skewX(-20deg);
+  animation: reflet-bouton 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes reflet-bouton {
+  0%,
+  55% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-epure .btn-action::after {
+    animation: none;
+  }
+}
+

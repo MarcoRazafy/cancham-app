@@ -69,46 +69,26 @@ export function CadreAuth({
         </div>
       </div>
 
-      <div className="relative h-full overflow-hidden bg-[#fbfcfe]">
-        <div aria-hidden className="grille-fine absolute inset-0" />
+      <div className="auth-epure relative h-full overflow-hidden bg-white">
         <div
           aria-hidden
-          className="absolute inset-0"
+          className="absolute left-0 inset-y-0 w-1 hidden lg:block"
           style={{
             background:
-              "radial-gradient(ellipse at center, rgb(255 255 255 / 0.82) 0%, rgb(255 255 255 / 0.55) 100%)",
-          }}
-        />
-        <div
-          aria-hidden
-          className="halo-marque absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full blur-3xl"
-          style={{
-            background:
-              "radial-gradient(circle, rgb(173 7 7 / 0.18), transparent 70%)",
-          }}
-        />
-        <div
-          aria-hidden
-          className="halo-marque absolute -bottom-32 -right-24 w-[520px] h-[520px] rounded-full blur-3xl"
-          style={{
-            background:
-              "radial-gradient(circle, rgb(0 113 64 / 0.18), transparent 70%)",
-            animationDelay: "-7s",
+              "linear-gradient(180deg, var(--marque-rouge), var(--marque-vert-clair))",
           }}
         />
 
-        <div className="relative h-full overflow-y-auto flex flex-col px-4 py-8 sm:px-6 lg:px-8">
+        <div className="relative h-full overflow-y-auto flex flex-col px-6 py-8 sm:px-10 lg:px-14">
           <main
             className={`apparition flex-1 flex flex-col justify-center w-full mx-auto ${
-              large ? "max-w-[660px]" : "max-w-[520px]"
+              large ? "max-w-[620px]" : "max-w-[460px]"
             }`}
           >
-            <div className="carte-filet filet-fixe filet-degrade rounded-[var(--radius-l)] border border-line bg-surface shadow-[0_18px_44px_-24px_rgb(15_29_44/0.35)] px-6 py-8 sm:px-10 sm:py-11">
-              <LienSite className="lg:hidden block mb-6">
-                <LogoOfficiel className="w-[178px] h-auto" priority />
-              </LienSite>
-              {children}
-            </div>
+            <LienSite className="lg:hidden block mb-8">
+              <LogoOfficiel className="w-[178px] h-auto" priority />
+            </LienSite>
+            {children}
           </main>
 
           <p className="text-[12px] text-faint text-center m-0 mt-8">
