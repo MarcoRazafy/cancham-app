@@ -754,9 +754,7 @@ export async function saveEvent(formData: FormData) {
     payant,
     prix,
     public: estPublic,
-    ...(estPublic
-      ? { placesPubliques: texte(formData, "placesPubliques") === "1" }
-      : {}),
+    placesPubliques: texte(formData, "placesPubliques") === "1",
     prixPublic,
     desc: presentation || "Détails à venir.",
     pourQui: texte(formData, "pourQui") || null,

@@ -77,11 +77,19 @@ export default async function EvenementDetailPage({
   const past = isPast(e.date);
   const restantes = e.cap - e.inscrits;
   const ouvert =
-    restantes > 0 && (!billets.length || billets.some((b) => b.restantes !== 0));
+    restantes > 0 &&
+    (!billets.length || billets.some((b) => b.restantes !== 0));
 
-  const faits: { cle: string; icone: React.ReactNode; valeur: string; detail?: string }[] = [
+  const faits: {
+    cle: string;
+    icone: React.ReactNode;
+    valeur: string;
+    detail?: string;
+  }[] = [
     { cle: "Date", icone: <CalendarDays size={13} />, valeur: fmtDate(e.date) },
-    ...(horaire ? [{ cle: "Horaire", icone: <Clock size={13} />, valeur: horaire }] : []),
+    ...(horaire
+      ? [{ cle: "Horaire", icone: <Clock size={13} />, valeur: horaire }]
+      : []),
     { cle: "Lieu", icone: <MapPin size={13} />, valeur: e.lieu },
     {
       cle: "Participation",
@@ -172,7 +180,9 @@ export default async function EvenementDetailPage({
             <div
               key={f.cle}
               className={`bg-surface px-5 py-3.5 min-w-0 lg:flex-1 ${
-                faits.length % 2 === 1 && i === faits.length - 1 ? "col-span-2" : ""
+                faits.length % 2 === 1 && i === faits.length - 1
+                  ? "col-span-2"
+                  : ""
               }`}
             >
               <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
@@ -198,10 +208,12 @@ export default async function EvenementDetailPage({
               </span>
             ) : ouvert ? (
               <>
-                <span className="text-[12.5px] text-muted whitespace-nowrap">
-                  {restantes} place{restantes > 1 ? "s" : ""} restante
-                  {restantes > 1 ? "s" : ""}
-                </span>
+                {e.placesPubliques ? (
+                  <span className="text-[12.5px] text-muted whitespace-nowrap">
+                    {restantes} place{restantes > 1 ? "s" : ""} restante
+                    {restantes > 1 ? "s" : ""}
+                  </span>
+                ) : null}
                 <RegisterButton
                   event={e}
                   libelle="S’inscrire"
@@ -214,7 +226,9 @@ export default async function EvenementDetailPage({
                 />
               </>
             ) : (
-              <span className="text-[13px] font-semibold text-ink">Complet</span>
+              <span className="text-[13px] font-semibold text-ink">
+                Complet
+              </span>
             )}
           </div>
         </div>
@@ -299,7 +313,9 @@ export default async function EvenementDetailPage({
                   {...matriceQr(r.code)}
                   billet={{
                     titre: e.titre,
-                    quand: [fmtDate(e.date), horaire].filter(Boolean).join(" · "),
+                    quand: [fmtDate(e.date), horaire]
+                      .filter(Boolean)
+                      .join(" · "),
                     lieu: e.lieu,
                     participant: [r.nom || user.nom, entreprise]
                       .filter(Boolean)
@@ -351,4 +367,3 @@ export default async function EvenementDetailPage({
     </>
   );
 }
-

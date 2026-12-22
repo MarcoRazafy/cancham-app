@@ -501,9 +501,15 @@ export function EventMeta({ event }: { event: CanchamEvent }) {
       <span className="inline-flex items-center gap-1">
         <MapPin size={13} /> {event.lieu}
       </span>
-      <span className="inline-flex items-center gap-1">
-        <Users size={13} /> {event.inscrits}/{event.cap}
-      </span>
+      {event.placesPubliques ? (
+        <span className="inline-flex items-center gap-1">
+          <Users size={13} /> {event.inscrits}/{event.cap}
+        </span>
+      ) : event.inscrits >= event.cap ? (
+        <span className="inline-flex items-center gap-1">
+          <Users size={13} /> Complet
+        </span>
+      ) : null}
       <span className="inline-flex items-center gap-1">
         <CreditCard size={13} />{" "}
         {event.payant ? fmtMoney(event.prix) : "Gratuit"}

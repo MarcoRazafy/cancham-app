@@ -391,26 +391,24 @@ export function FormulaireEvenement({
 
           <Rubrique titre="Diffusion">
             <ChoixDiffusion publique={publique} onChange={setPublique} />
-            {publique ? (
-              <label className="flex gap-3 items-start cursor-pointer px-0.5">
-                <input
-                  type="checkbox"
-                  name="placesPubliques"
-                  value="1"
-                  defaultChecked={event?.placesPubliques ?? true}
-                  className="mt-0.5 w-4 h-4 accent-[var(--accent)] cursor-pointer shrink-0"
-                />
-                <span className="min-w-0">
-                  <span className="block text-[13.4px] font-semibold text-ink">
-                    Afficher le nombre de places sur la page publique
-                  </span>
-                  <span className="block text-[12.3px] text-muted mt-0.5">
-                    Décoché : ni « places restantes » ni « Plus que N places ».
-                    « Complet » reste affiché.
-                  </span>
+            <label className="flex gap-3 items-start cursor-pointer px-0.5">
+              <input
+                type="checkbox"
+                name="placesPubliques"
+                value="1"
+                defaultChecked={event?.placesPubliques ?? true}
+                className="mt-0.5 w-4 h-4 accent-[var(--accent)] cursor-pointer shrink-0"
+              />
+              <span className="min-w-0">
+                <span className="block text-[13.4px] font-semibold text-ink">
+                  Afficher le nombre de places restantes
                 </span>
-              </label>
-            ) : null}
+                <span className="block text-[12.3px] text-muted mt-0.5">
+                  Décoché : ni sur la page publique ni dans l’espace membre. «
+                  Complet » reste affiché.
+                </span>
+              </span>
+            </label>
           </Rubrique>
 
           <Rubrique

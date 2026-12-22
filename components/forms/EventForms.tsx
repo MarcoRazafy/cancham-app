@@ -27,7 +27,10 @@ import {
   registerForEvent,
   toggleAttendance,
 } from "@/lib/actions/events";
-import { ChoixBillet, premierBilletLibre } from "@/components/forms/ChoixBillet";
+import {
+  ChoixBillet,
+  premierBilletLibre,
+} from "@/components/forms/ChoixBillet";
 import { prixBillet, type Billet } from "@/lib/billets-evenement";
 import { fmtMoney } from "@/lib/format";
 import type { ModeReglement } from "@/lib/modes-reglement";
@@ -68,7 +71,11 @@ export function RegisterButton({
   const billets = event.billets?.membres ?? [];
   const [billet, setBillet] = useState(() => premierBilletLibre(billets));
   // Prix du billet choisi ; sans billets chargés, le tarif résumé de l'événement
-  const prix = billets.length ? (billet?.prix ?? 0) : event.payant ? event.prix : 0;
+  const prix = billets.length
+    ? (billet?.prix ?? 0)
+    : event.payant
+      ? event.prix
+      : 0;
   const paiementEnLigne = prix > 0 && modesPaiement.length > 0;
   // Un billet payant se règle uniquement en ligne : sans paiement en ligne, pas d'inscription
   const bloque = prix > 0 && !paiementEnLigne;
@@ -100,13 +107,21 @@ export function RegisterButton({
             <div>
               <div className="font-semibold text-[15px]">{event.titre}</div>
               <div className="text-[12.5px] text-muted">
-                {event.lieu} · {restantes} place{restantes > 1 ? "s" : ""}{" "}
-                restante{restantes > 1 ? "s" : ""}
+                {event.lieu}
+                {event.placesPubliques
+                  ? ` · ${restantes} place${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
+                  : ""}
                 {surLaPage && billet ? ` · billet ${billet.nom}` : ""}
               </div>
             </div>
             {plusieurs && !surLaPage ? (
-              <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} tauxCad={tauxCad} />
+              <ChoixBillet
+                billets={billets}
+                initial={billet?.id}
+                onChoix={setBillet}
+                tauxCad={tauxCad}
+                afficherPlaces={event.placesPubliques}
+              />
             ) : null}
             <Field label="Nom de l’entreprise">
               <select
@@ -121,6 +136,7 @@ export function RegisterButton({
               contacts={contacts}
               moi={moi}
               restantes={restantes}
+              afficherPlaces={event.placesPubliques}
             />
             <ChampsCoordonnees
               email={coordonnees.email}
@@ -129,8 +145,10 @@ export function RegisterButton({
             {prix > 0 ? (
               <p className="text-[13px] text-warn bg-warn-soft rounded-[var(--radius-s)] px-3.5 py-3 m-0">
                 <b>
-                  {plusieurs && billet ? `Billet ${billet.nom}` : "Événement payant"} ·{" "}
-                  {fmtMoney(prix)} par personne
+                  {plusieurs && billet
+                    ? `Billet ${billet.nom}`
+                    : "Événement payant"}{" "}
+                  · {fmtMoney(prix)} par personne
                 </b>
                 <br />
                 Vous payez en ligne à l’écran suivant. Votre place est
@@ -170,7 +188,13 @@ export function RegisterButton({
   }
   return (
     <div className="flex flex-col gap-4">
-      <ChoixBillet billets={billets} initial={billet?.id} onChoix={setBillet} tauxCad={tauxCad} />
+      <ChoixBillet
+        billets={billets}
+        initial={billet?.id}
+        onChoix={setBillet}
+        tauxCad={tauxCad}
+        afficherPlaces={event.placesPubliques}
+      />
       {fenetre}
       {bloque ? <NoteIndisponible /> : null}
     </div>
@@ -225,10 +249,12 @@ function ChoixRepresentants({
   contacts,
   moi,
   restantes,
+  afficherPlaces,
 }: {
   contacts: ContactInscrivable[];
   moi: string;
   restantes: number;
+  afficherPlaces: boolean;
 }) {
   const [ouvert, setOuvert] = useState(false);
   const [choisis, setChoisis] = useState<string[]>(() =>
@@ -326,7 +352,9 @@ function ChoixRepresentants({
         {!choisis.length
           ? "Choisissez au moins une personne."
           : trop
-            ? `Il ne reste que ${restantes} place${restantes > 1 ? "s" : ""}.`
+            ? afficherPlaces
+              ? `Il ne reste que ${restantes} place${restantes > 1 ? "s" : ""}.`
+              : "Il ne reste pas assez de places pour tout le monde."
             : `${choisis.length} personne${choisis.length > 1 ? "s" : ""} inscrite${choisis.length > 1 ? "s" : ""}, chacune avec son QR code.`}
       </span>
     </div>
@@ -563,8 +591,8 @@ export function AddAttendeeButton({
             <p className="text-[13px] text-muted bg-surface-2 rounded-[var(--radius-s)] px-3.5 py-3 m-0">
               <b className="text-ink">Inscrit tout de suite, sans paiement.</b>
               <br />
-              Déjà sur place ? « Arrivée directe » l’enregistre présent, sans
-              QR code : e-mail et téléphone deviennent facultatifs.
+              Déjà sur place ? « Arrivée directe » l’enregistre présent, sans QR
+              code : e-mail et téléphone deviennent facultatifs.
             </p>
           </ModalBody>
           <ModalFooter>
