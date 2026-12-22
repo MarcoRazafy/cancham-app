@@ -66,6 +66,27 @@ async function lireHistorique<T>(suite = ""): Promise<T> {
   return (await rep.json()) as T;
 }
 
+const CLE_POSITION = "assistant-position";
+const MARGE = 8;
+
+function lirePosition(): { r: number; b: number } | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(CLE_POSITION) ?? "null");
+    return p && Number.isFinite(p.r) && Number.isFinite(p.b) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Place le bouton à r/b pixels du coin bas-droit, sans le laisser sortir de l’écran. */
+function placerBouton(el: HTMLElement | null, { r, b }: { r: number; b: number }) {
+  if (!el) return;
+  const maxR = window.innerWidth - el.offsetWidth - MARGE;
+  const maxB = window.innerHeight - el.offsetHeight - MARGE;
+  el.style.right = `${Math.round(Math.min(Math.max(r, MARGE), maxR))}px`;
+  el.style.bottom = `${Math.round(Math.min(Math.max(b, MARGE), maxB))}px`;
+}
+
 function lireEtat(): { etat: Etat; id: string | null } {
   try {
     const brut = sessionStorage.getItem(CLE);
@@ -90,6 +111,21 @@ export function AgentIA({ iaActive, prenom, lectureSeule = false }: { iaActive: 
   const [enCours, setEnCours] = useState(false);
   const [reprise, setReprise] = useState<Corps | null>(null);
   const [arretable, setArretable] = useState(false);
+  // Bouton flottant déplaçable : position (depuis le coin bas-droit) gardée dans le navigateur.
+  const bouton = useRef<HTMLButtonElement>(null);
+  const glisse = useRef<{ x: number; y: number; r: number; b: number; bouge: boolean } | null>(null);
+  const vientDeGlisser = useRef(false);
+
+  useEffect(() => {
+    const garde = lirePosition();
+    if (garde) placerBouton(bouton.current, garde);
+    const recaler = () => {
+      const el = bouton.current;
+      if (el?.style.right) placerBouton(el, { r: parseFloat(el.style.right), b: parseFloat(el.style.bottom) });
+    };
+    window.addEventListener("resize", recaler);
+    return () => window.removeEventListener("resize", recaler);
+  }, []);
   const charge = useRef(false);
   const conv = useRef<Porteur>({ id: null });
   const file = useRef<Promise<void>>(Promise.resolve());
@@ -306,8 +342,45 @@ export function AgentIA({ iaActive, prenom, lectureSeule = false }: { iaActive: 
         type="button"
         aria-label={ouvert ? "Fermer l’assistant IA" : "Assistant IA"}
         aria-expanded={ouvert}
-        onClick={basculer}
-        className="sur-laterale print:hidden fixed z-[60] right-4 bottom-4 w-14 h-14 rounded-full flex items-center justify-center text-white border-2 border-white/90 cursor-pointer shadow-[0_10px_28px_-6px_rgba(15,29,44,0.6)] transition-transform duration-200 hover:scale-105"
+        title="Assistant IA · glisser pour déplacer"
+        onPointerDown={(e) => {
+          const el = e.currentTarget;
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch {}
+          const r = el.getBoundingClientRect();
+          glisse.current = { x: e.clientX, y: e.clientY, r: window.innerWidth - r.right, b: window.innerHeight - r.bottom, bouge: false };
+        }}
+        onPointerMove={(e) => {
+          const g = glisse.current;
+          if (!g) return;
+          const dx = e.clientX - g.x;
+          const dy = e.clientY - g.y;
+          if (!g.bouge && Math.hypot(dx, dy) < 6) return;
+          g.bouge = true;
+          placerBouton(e.currentTarget, { r: g.r - dx, b: g.b - dy });
+        }}
+        onPointerUp={(e) => {
+          const g = glisse.current;
+          glisse.current = null;
+          if (!g?.bouge) return;
+          vientDeGlisser.current = true;
+          const el = e.currentTarget;
+          try {
+            localStorage.setItem(CLE_POSITION, JSON.stringify({ r: parseFloat(el.style.right), b: parseFloat(el.style.bottom) }));
+          } catch {}
+        }}
+        onPointerCancel={() => {
+          glisse.current = null;
+        }}
+        onClick={() => {
+          if (vientDeGlisser.current) {
+            vientDeGlisser.current = false;
+            return;
+          }
+          basculer();
+        }}
+        className="sur-laterale print:hidden fixed z-[60] right-4 bottom-4 w-14 h-14 rounded-full flex items-center justify-center text-white border-2 border-white/90 cursor-pointer touch-none select-none shadow-[0_10px_28px_-6px_rgba(15,29,44,0.6)] transition-transform duration-200 hover:scale-105"
         style={{ background: "var(--laterale)" }}
       >
         {ouvert ? <X size={24} aria-hidden /> : <SigleAssistant size={38} />}
