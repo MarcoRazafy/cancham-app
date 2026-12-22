@@ -1,15 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
-import { PointType } from "@/components/agenda/ElementAgenda";
-import { Card, Saillant } from "@/components/ui";
-import {
-  ecartJours,
-  fmtJour,
-  jourRelatif,
-  fmtHeure,
-  type ElementAgenda,
-} from "@/lib/agenda";
+import { ArrowRight } from "lucide-react";
+import { Card } from "@/components/ui";
+import { fmtHeure, type ElementAgenda } from "@/lib/agenda";
+import { parseISO } from "@/lib/format";
 
+// Vue d’ensemble du membre : les sept prochains jours, une pastille de date par élément.
 export function CetteSemaine({
   elements,
   aujourdhui,
@@ -18,76 +13,66 @@ export function CetteSemaine({
   aujourdhui: string;
 }) {
   return (
-    <Card className="carte-filet filet-fixe filet-bleu p-6 mb-5">
-      <div className="flex items-end justify-between gap-4 flex-wrap mb-3">
-        <div>
-          <h2 className="text-[19px] m-0">
-            Votre <Saillant>semaine</Saillant>
-          </h2>
-          <p className="text-[13.5px] text-muted m-0 mt-1">
-            Événements, échéances et rappels des sept prochains jours
-          </p>
-        </div>
+    <Card className="p-6 h-full">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <h2 className="text-[17px] m-0">Cette semaine</h2>
         <Link
           href="/membre/agenda"
           className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline hover:underline"
         >
-          Ouvrir l’agenda <ArrowRight size={14} />
+          Agenda <ArrowRight size={14} />
         </Link>
       </div>
 
       {elements.length ? (
-        <ul className="m-0 p-0 list-none flex flex-col">
-          {elements.map((e, i) => {
+        <ul className="m-0 p-0 list-none">
+          {elements.map((e) => {
+            const d = parseISO(e.jour);
+            const mois = d
+              .toLocaleDateString("fr-FR", { month: "short" })
+              .replace(".", "")
+              .toUpperCase();
+            const echeance = e.type === "echeance";
             return (
-              <li
-                key={e.id}
-                className={
-                  i < elements.length - 1 ? "border-b border-line" : ""
-                }
-              >
+              <li key={e.id} className="border-t border-line first:border-t-0">
                 <Link
                   href={
                     e.href ?? `/membre/agenda?date=${e.jour}&jour=${e.jour}`
                   }
-                  className="flex items-center gap-3.5 py-3 no-underline group"
+                  className="flex items-start gap-3 py-3 no-underline group"
                 >
-                  <span className="w-[92px] shrink-0 text-[12.5px] leading-tight">
-                    <span
-                      className={`block font-semibold ${
-                        e.jour === aujourdhui ? "text-accent" : "text-ink"
-                      }`}
-                    >
-                      {ecartJours(aujourdhui, e.jour) <= 1
-                        ? jourRelatif(e.jour, aujourdhui)
-                        : fmtJour(e.jour, {
-                            weekday: "short",
-                            day: "numeric",
-                          })}
+                  <span
+                    className={`w-11 shrink-0 rounded-[10px] py-1.5 text-center leading-none ${
+                      echeance
+                        ? "bg-success-soft text-success-strong"
+                        : "bg-accent-soft text-accent-strong"
+                    } ${e.jour === aujourdhui ? "ring-2 ring-accent/40" : ""}`}
+                  >
+                    <span className="block text-[16px] font-extrabold tabular-nums">
+                      {d.getDate()}
                     </span>
-                    <span className="block text-faint tabular-nums">
-                      {e.debut ? fmtHeure(e.debut) : "Journée"}
+                    <span className="block mt-0.5 text-[9.5px] font-bold tracking-wide">
+                      {mois}
                     </span>
                   </span>
-                  <PointType type={e.type} />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 pt-0.5">
                     <span
-                      className={`block text-[14.5px] font-semibold truncate ${
+                      className={`block text-[13.8px] font-semibold truncate group-hover:text-accent ${
                         e.urgent ? "text-bad" : "text-ink"
-                      } ${e.fait ? "line-through text-muted" : ""}`}
+                      }`}
                     >
                       {e.titre}
                     </span>
-                    {e.lieu || e.detail ? (
-                      <span className="block text-[12.5px] text-muted truncate">
-                        {[e.lieu, e.detail].filter(Boolean).join(" · ")}
-                      </span>
-                    ) : null}
+                    <span className="block text-[12.5px] text-muted truncate">
+                      {[
+                        e.debut ? fmtHeure(e.debut) : "Journée",
+                        e.lieu,
+                        e.detail,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                   </span>
-                  <ChevronRight
-                    size={17}
-                    className="text-faint shrink-0 group-hover:text-accent"
-                  />
                 </Link>
               </li>
             );

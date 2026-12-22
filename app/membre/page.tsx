@@ -1,23 +1,25 @@
 import { tauxCadAffiche } from "@/lib/taux-cad";
+import type { ReactNode } from "react";
+import type { CanchamEvent } from "@/lib/types";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
-  Briefcase,
+  CalendarDays,
   CheckCircle2,
   ChevronRight,
   Clock,
-  FileText,
+  Ticket,
   Lock,
   Mail,
   MapPin,
 } from "lucide-react";
 import { AvatarRond, OfferCard } from "@/components/domain";
-import { TexteLie } from "@/components/TexteLie";
 import { RegisterButton } from "@/components/forms/EventForms";
 import { Card, Saillant } from "@/components/ui";
 import { CetteSemaine } from "@/components/agenda/CetteSemaine";
+import { DefilementEvenements } from "@/components/membre/DefilementEvenements";
 import { ajouterJours, plageHoraire } from "@/lib/agenda";
 import { aujourdhuiISO, fmtMoney, isPast, parseISO } from "@/lib/format";
 import {
@@ -35,8 +37,6 @@ import {
   getMembresAnnuaire,
   getDernieresOffres,
   getRegistrations,
-  getResources,
-  getServices,
   getUnreadTotal,
 } from "@/lib/queries";
 import { modesProposes } from "@/lib/reglements";
@@ -57,8 +57,6 @@ export default async function VueDEnsemble() {
     inscriptions,
     nonLus,
     offres,
-    ressources,
-    services,
     semaine,
     contacts,
     modesPaiement,
@@ -68,8 +66,6 @@ export default async function VueDEnsemble() {
     getRegistrations(me.id),
     getUnreadTotal(user.id),
     getDernieresOffres(3),
-    getResources(),
-    getServices(),
     getAgenda(
       { userId: user.id, memberId: me.id },
       aujourdhui,
@@ -80,35 +76,111 @@ export default async function VueDEnsemble() {
   ]);
 
   const aVenir = events.filter((e) => !isPast(e.date));
-  const prochain = aVenir[0];
-  const dejaInscrit = prochain
-    ? inscriptions.some((r) => r.eventId === prochain.id)
-    : false;
 
   const aDecouvrir = annuaire.filter((m) => m.id !== me.id).slice(0, 3);
-  const ressource = ressources[0];
-  const service = services.find((s) => s.type === "payant") ?? services[0];
 
   const enAttente = ADHESION_PENDING.includes(me.statut);
   const bloque = retardBloque(me);
   const enRetard = isOverdueWarning(me);
 
+  const passes = events
+    .filter((e) => isPast(e.date))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const futurs = aVenir.length > 0;
+  const affiches = (futurs ? aVenir : passes).slice(0, 5);
+  const aFaire = semaine.filter((e) => !e.fait);
+
+  const diapos = affiches.map((e) => {
+    const inscrit = inscriptions.some((r) => r.eventId === e.id);
+    return (
+      <DiapoEvenement
+        key={e.id}
+        e={e}
+        passe={!futurs}
+        action={
+          !futurs ? (
+            <Link
+              href={`/membre/evenements/${e.id}`}
+              className="btn-contour btn-contour-sm text-ink hover:bg-surface-2"
+            >
+              Voir l’événement
+            </Link>
+          ) : inscrit ? (
+            <Link
+              href={`/membre/evenements/${e.id}`}
+              className="btn-contour btn-contour-sm text-success hover:bg-success-soft"
+            >
+              <CheckCircle2 size={15} /> Inscrit
+            </Link>
+          ) : (
+            <RegisterButton
+              event={e}
+              entreprise={me.nom}
+              contacts={contacts}
+              moi={user.id}
+              coordonnees={{ email: user.email, telephone: user.tel }}
+              modesPaiement={modesPaiement}
+              libelle="M’inscrire"
+              tauxCad={tauxCad}
+            />
+          )
+        }
+      />
+    );
+  });
+
   return (
     <>
-      <div className="flex items-start justify-between gap-6 flex-wrap mb-6">
-        <div>
-          <span className="surtitre text-faint">
-            Votre réseau Canada–Madagascar
-          </span>
-          <h1 className="text-[clamp(28px,3.4vw,38px)] m-0 mt-2">
-            Bonjour <Saillant>{user.nom.split(" ")[0]}</Saillant>,
-          </h1>
+      <section className="relative overflow-hidden rounded-[var(--radius-l)] bg-[linear-gradient(120deg,var(--marque-rouge)_0%,#5a0c16_50%,var(--marque-vert)_100%)] px-5 py-6 sm:px-8 sm:py-7 mb-5 text-white shadow-[0_14px_34px_-18px_rgba(90,12,22,0.7)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl"
+        />
+        <div className="relative flex flex-wrap items-end gap-5">
+          <div className="min-w-0 flex-1 basis-full md:basis-0">
+            <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/70">
+              Votre réseau Canada–Madagascar
+            </div>
+            <h1 className="m-0 mt-1 text-[clamp(28px,3.4vw,36px)] leading-tight text-white">
+              Bonjour {user.nom.split(" ")[0]},
+            </h1>
+            <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-[14px] text-white/85">
+              {me.nom}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold text-white backdrop-blur-sm">
+                {me.statut === "a_jour" ? (
+                  <CheckCircle2 size={13} aria-hidden />
+                ) : null}
+                {STATUT_ADHESION[me.statut] ?? "Adhésion"}
+              </span>
+            </p>
+          </div>
+          <dl className="m-0 flex flex-wrap gap-2.5">
+            <Chiffre
+              valeur={nonLus}
+              libelle={`Message${nonLus > 1 ? "s" : ""} non lu${nonLus > 1 ? "s" : ""}`}
+            />
+            <Chiffre
+              valeur={aVenir.length}
+              libelle={`Événement${aVenir.length > 1 ? "s" : ""} à venir`}
+            />
+            <Chiffre valeur={aFaire.length} libelle="Cette semaine" />
+          </dl>
         </div>
-
-        <Link href="/membre/annuaire" className="btn-action">
-          Explorer l’annuaire <ArrowRight size={16} />
-        </Link>
-      </div>
+        <div className="relative mt-5 flex flex-wrap gap-2.5">
+          <Link
+            href="/membre/annuaire"
+            className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-s)] bg-white px-5 text-[13.5px] font-bold text-accent no-underline shadow-sm hover:bg-white/90"
+          >
+            Explorer l’annuaire <ArrowRight size={16} aria-hidden />
+          </Link>
+          <Link
+            href="/membre/messagerie"
+            className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-s)] border border-white/25 bg-white/10 px-5 text-[13.5px] font-semibold text-white no-underline backdrop-blur-sm hover:bg-white/20"
+          >
+            <Mail size={16} aria-hidden /> Messagerie
+          </Link>
+        </div>
+      </section>
 
       <BandeauAdhesion
         enAttente={enAttente}
@@ -117,114 +189,36 @@ export default async function VueDEnsemble() {
         jours={joursDeRetard(me)}
       />
 
-      <Card className="carte-filet filet-fixe filet-degrade p-6 mb-5">
-        <div className="flex items-end justify-between gap-4 flex-wrap mb-4">
-          <div>
-            <h2 className="text-[19px] m-0">
-              Offres &amp; promotions {<Saillant ton="vert">membres</Saillant>}
-            </h2>
-            <p className="text-[13.5px] text-muted m-0 mt-1">
-              Les avantages que les adhérents se réservent entre eux
-            </p>
-          </div>
-          <Link
-            href="/membre/actualites"
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline hover:underline"
-          >
-            Toutes les offres <ArrowRight size={14} />
-          </Link>
-        </div>
-
-        {offres.length ? (
-          <div className="cascade grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {offres.map((o) => (
-              <OfferCard key={o.id} offer={o} />
-            ))}
-          </div>
-        ) : (
-          <p className="m-0 text-[13.5px] text-muted">
-            Aucune offre mise en avant pour le moment.
-          </p>
-        )}
-      </Card>
-
-      <div className="grid gap-4 mb-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] items-start">
-        <Card className="carte-filet filet-fixe filet-degrade p-0">
-          <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-4">
-            <h2 className="text-[19px] m-0">Votre prochain rendez-vous</h2>
+      <div className="grid gap-4 mb-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] items-stretch">
+        <Card className="carte-filet filet-fixe filet-degrade p-6">
+          <div className="flex items-end justify-between gap-4 flex-wrap mb-4">
+            <div>
+              <h2 className="text-[19px] m-0">
+                Offres &amp; promotions{" "}
+                {<Saillant ton="vert">membres</Saillant>}
+              </h2>
+              <p className="text-[13.5px] text-muted m-0 mt-1">
+                Les avantages que les adhérents se réservent entre eux
+              </p>
+            </div>
             <Link
-              href="/membre/evenements"
+              href="/membre/actualites"
               className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline hover:underline"
             >
-              Tous les événements <ArrowRight size={14} />
+              Toutes les offres <ArrowRight size={14} />
             </Link>
           </div>
 
-          {prochain ? (
-            <>
-              <Link
-                href={`/membre/evenements/${prochain.id}`}
-                className="relative mx-5 sm:mx-6 rounded-xl overflow-hidden aspect-[16/9] sm:aspect-[16/7] bg-surface-2 block group"
-              >
-                {prochain.photo ? (
-                  <Image
-                    src={prochain.photo}
-                    alt={prochain.titre}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 700px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                ) : null}
-              </Link>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 px-5 sm:px-6 py-5">
-                <div className="flex items-center gap-4 min-w-0 sm:contents">
-                  <PastilleDate date={prochain.date} />
-
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-[18px] m-0 mb-2">{prochain.titre}</h3>
-                    <div className="flex gap-4 flex-wrap text-[13px] text-muted">
-                      <span className="inline-flex items-center gap-1.5">
-                        <MapPin size={14} /> {prochain.lieu}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock size={14} />{" "}
-                        {plageHoraire(prochain.debut, prochain.fin) ??
-                          prochain.format}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0 sm:contents">
-                  <span className="inline-flex items-center text-[12px] font-semibold px-3 py-1.5 rounded-md bg-success-soft text-success-strong">
-                    {prochain.payant ? fmtMoney(prochain.prix) : "Inclus"}
-                  </span>
-
-                  {dejaInscrit ? (
-                    <Link
-                      href={`/membre/evenements/${prochain.id}`}
-                      className="btn-contour btn-contour-sm text-success hover:bg-success-soft"
-                    >
-                      <CheckCircle2 size={15} /> Inscrit
-                    </Link>
-                  ) : (
-                    <RegisterButton
-                      event={prochain}
-                      entreprise={me.nom}
-                      contacts={contacts}
-                      moi={user.id}
-                      coordonnees={{ email: user.email, telephone: user.tel }}
-                      modesPaiement={modesPaiement}
-                      libelle="M’inscrire"
-                      tauxCad={tauxCad}
-                    />
-                  )}
-                </div>
-              </div>
-            </>
+          {offres.length ? (
+            <div className="cascade grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {offres.map((o) => (
+                <OfferCard key={o.id} offer={o} />
+              ))}
+            </div>
           ) : (
-            <p className="px-6 pb-6 text-muted">Aucun rendez-vous programmé.</p>
+            <p className="m-0 text-[13.5px] text-muted">
+              Aucune offre mise en avant pour le moment.
+            </p>
           )}
         </Card>
 
@@ -232,7 +226,7 @@ export default async function VueDEnsemble() {
           <h2 className="text-[19px] m-0">
             Développez votre {<Saillant>réseau</Saillant>}
           </h2>
-          <p className="text-[13.5px] text-muted m-0 mt-1 mb-4">
+          <p className="text-[13.5px] text-muted m-0 mt-1 mb-2">
             Des entreprises à découvrir
           </p>
 
@@ -268,58 +262,48 @@ export default async function VueDEnsemble() {
               </Link>
             ))}
           </div>
-
-          <p className="text-[12.5px] text-muted mt-4 mb-3">
-            Trouvez des partenaires selon vos besoins.
-          </p>
           <Link
             href="/membre/annuaire"
-            className="btn-contour btn-contour-sm w-full text-accent hover:bg-accent-soft"
+            className="btn-contour btn-contour-sm w-full mt-3 text-accent hover:bg-accent-soft"
           >
             Ouvrir l’annuaire
           </Link>
         </Card>
       </div>
 
-      <CetteSemaine
-        elements={semaine.filter((e) => !e.fait).slice(0, 5)}
-        aujourdhui={aujourdhui}
-      />
+      <div className="grid gap-4 mb-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] items-stretch">
+        <Card className="p-0 overflow-hidden flex flex-col">
+          {diapos.length ? (
+            <DefilementEvenements
+              diapos={diapos}
+              titres={affiches.map((e) => e.titre)}
+            />
+          ) : (
+            <div className="m-5 flex-1 flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-2 px-6 py-10 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent">
+                <CalendarDays size={24} aria-hidden />
+              </span>
+              <h3 className="m-0 mt-3 text-[17px]">Aucun événement</h3>
+              <p className="m-0 mx-auto mt-1.5 max-w-[420px] text-[13.5px] text-muted">
+                Le prochain sera annoncé ici et dans vos notifications. En
+                attendant, rencontrez un membre du réseau.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                <Link href="/membre/rendez-vous" className="btn-action">
+                  Demander un rendez-vous B2B
+                </Link>
+                <Link
+                  href="/membre/annuaire"
+                  className="btn-contour btn-contour-sm text-accent hover:bg-accent-soft"
+                >
+                  Explorer l’annuaire
+                </Link>
+              </div>
+            </div>
+          )}
+        </Card>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Raccourci
-          icone={<Mail size={24} />}
-          surtitre="Vos échanges"
-          titre={`${nonLus} nouveau${nonLus > 1 ? "x" : ""} message${nonLus > 1 ? "s" : ""}`}
-          detail="Poursuivez vos discussions avec le réseau."
-          lien="Ouvrir la messagerie"
-          href="/membre/messagerie"
-          teinte="bleu"
-        />
-        {ressource ? (
-          <Raccourci
-            icone={<FileText size={24} />}
-            surtitre="Ressource à découvrir"
-            titre={ressource.titre}
-            pastille={
-              ressource.type === "gratuit" ? "Inclus" : fmtMoney(ressource.prix)
-            }
-            lien="Consulter"
-            href="/membre/ressources"
-            teinte="rouge"
-          />
-        ) : null}
-        {service ? (
-          <Raccourci
-            icone={<Briefcase size={24} />}
-            surtitre="Services CanCham"
-            titre={service.titre}
-            detail={service.desc}
-            lien="Voir les services"
-            href="/membre/offres-cancham"
-            teinte="vert"
-          />
-        ) : null}
+        <CetteSemaine elements={aFaire.slice(0, 5)} aujourdhui={aujourdhui} />
       </div>
     </>
   );
@@ -393,78 +377,89 @@ function BandeauAdhesion({
   );
 }
 
-const TEINTES_COMPTEUR = {
-  rouge: { tuile: "tuile-rouge", filet: "filet-rouge" },
-  vert: { tuile: "tuile-verte", filet: "filet-vert" },
-  bleu: { tuile: "tuile-bleue", filet: "filet-bleu" },
-} as const;
+const STATUT_ADHESION: Record<string, string> = {
+  a_jour: "Adhésion à jour",
+  en_attente: "Adhésion en attente de paiement",
+  en_retard: "Cotisation en retard",
+  candidature: "Candidature en cours",
+};
 
-function PastilleDate({ date }: { date: string }) {
-  const d = parseISO(date);
-  const mois = d
-    .toLocaleDateString("fr-FR", { month: "short" })
-    .replace(".", "")
-    .toUpperCase();
+function Chiffre({ valeur, libelle }: { valeur: number; libelle: string }) {
   return (
-    <span className="pastille w-[74px] shrink-0 rounded-xl bg-accent text-white text-center py-2.5">
-      <span className="titre block text-[26px] leading-none">
-        {d.getDate()}
-      </span>
-      <span className="block text-[10.5px] font-bold tracking-wider mt-1">
-        {mois}
-      </span>
-    </span>
+    <div className="min-w-[108px] rounded-[12px] border border-white/20 bg-white/10 px-4 py-2.5 backdrop-blur-sm">
+      <dd className="m-0 text-[24px] font-extrabold leading-none tabular-nums">
+        {valeur}
+      </dd>
+      <dt className="mt-1 text-[12px] text-white/75">{libelle}</dt>
+    </div>
   );
 }
 
-function Raccourci({
-  icone,
-  surtitre,
-  titre,
-  detail,
-  pastille,
-  lien,
-  href,
-  teinte = "rouge",
+function DiapoEvenement({
+  e,
+  passe,
+  action,
 }: {
-  icone: React.ReactNode;
-  surtitre: string;
-  titre: string;
-  detail?: string;
-  pastille?: string;
-  lien: string;
-  href: string;
-  teinte?: keyof typeof TEINTES_COMPTEUR;
+  e: CanchamEvent;
+  passe: boolean;
+  action: ReactNode;
 }) {
   return (
-    <Card
-      className={`tuile-hote carte-filet filet-fixe ${TEINTES_COMPTEUR[teinte].filet} p-5 flex gap-4`}
-    >
-      <span className={`tuile tuile-sm ${TEINTES_COMPTEUR[teinte].tuile}`}>
-        {icone}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-[13px] text-muted">{surtitre}</div>
-        <div className="flex items-start gap-2.5 mt-0.5">
-          <span className="text-[15px] font-semibold text-ink">{titre}</span>
-          {pastille ? (
-            <span className="text-[11.5px] font-semibold px-2.5 py-1 rounded-md bg-success-soft text-success-strong shrink-0">
-              {pastille}
-            </span>
-          ) : null}
+    <div className="grid sm:grid-cols-2 min-h-[250px]">
+      <Link
+        href={`/membre/evenements/${e.id}`}
+        className="relative min-h-[200px] overflow-hidden bg-surface-2 flex items-center justify-center group"
+      >
+        {e.photo ? (
+          <Image
+            src={e.photo}
+            alt={e.titre}
+            fill
+            sizes="(max-width: 640px) 100vw, 400px"
+            className={`object-cover transition-transform duration-500 group-hover:scale-[1.04] ${passe ? "grayscale-[35%]" : ""}`}
+          />
+        ) : (
+          <CalendarDays size={34} className="text-faint" aria-hidden />
+        )}
+      </Link>
+      <div className="flex flex-col p-5 sm:p-6 min-w-0">
+        <span className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-faint">
+          {passe ? "Événement passé" : "Votre prochain rendez-vous"}
+        </span>
+        <h3 className="m-0 mt-1.5 text-[19px] leading-snug line-clamp-2">
+          {e.titre}
+        </h3>
+        <ul className="m-0 mt-2.5 p-0 list-none flex flex-col gap-1.5 text-[13px] text-muted">
+          <li className="flex items-center gap-2">
+            <CalendarDays size={14} aria-hidden className="shrink-0" />
+            {parseISO(e.date).toLocaleDateString("fr-FR", {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })}
+            {e.debut ? ` · ${plageHoraire(e.debut, e.fin) ?? ""}` : ""}
+          </li>
+          <li className="flex items-center gap-2 min-w-0">
+            <MapPin size={14} aria-hidden className="shrink-0" />
+            <span className="truncate">{e.lieu}</span>
+          </li>
+          {passe ? null : (
+            <li className="flex items-center gap-2">
+              <Ticket size={14} aria-hidden className="shrink-0" />
+              {e.payant ? fmtMoney(e.prix) : "Inclus pour les membres"}
+            </li>
+          )}
+        </ul>
+        <div className="mt-auto pt-4 flex flex-wrap items-center gap-3">
+          {action}
+          <Link
+            href="/membre/evenements"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline hover:underline"
+          >
+            Tous les événements <ArrowRight size={14} />
+          </Link>
         </div>
-        {detail ? (
-          <p className="text-[12.5px] text-muted mt-1.5 mb-0 line-clamp-2">
-            <TexteLie texte={detail} />
-          </p>
-        ) : null}
-        <Link
-          href={href}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent no-underline mt-3 hover:underline"
-        >
-          {lien} <ArrowRight size={14} />
-        </Link>
       </div>
-    </Card>
+    </div>
   );
 }
