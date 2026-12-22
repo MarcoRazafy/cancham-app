@@ -178,6 +178,7 @@ export function ChampPhoto({
   aide = "JPEG, PNG ou WebP. Elle est redimensionnée à l’envoi.",
   ratio = "aspect-[16/9]",
   rond = false,
+  bandeau,
 }: {
   name: string;
   retirer?: string;
@@ -186,6 +187,8 @@ export function ChampPhoto({
   aide?: string;
   ratio?: string;
   rond?: boolean;
+  /** Sur un bandeau coloré : portrait rond à gauche, bouton à droite (le parent est en flex). */
+  bandeau?: { initiales: string };
 }) {
   const [choisie, setChoisie] = useState<string | null>(null);
   const [fichiers, setFichiers] = useState<File[]>([]);
@@ -193,6 +196,61 @@ export function ChampPhoto({
   const vue = choisie ?? (retiree ? null : (apercu ?? null));
   const { etats, jetons } = useEnvois(fichiers);
   const envoi = etats[0];
+
+  if (bandeau)
+    return (
+      <div className="contents">
+        <div className="shrink-0 rounded-full bg-white/90 p-[3px] shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
+          <div className="relative w-[96px] h-[96px] rounded-full overflow-hidden bg-white flex items-center justify-center text-accent-strong text-[28px] font-bold">
+            {vue ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={vue} alt="" className="w-full h-full object-cover" />
+                {envoi && !envoi.masque ? <VoileEnvoi envoi={envoi} /> : null}
+              </>
+            ) : (
+              bandeau.initiales
+            )}
+          </div>
+        </div>
+        <div className="order-last basis-full sm:basis-auto sm:ml-auto flex flex-col items-start sm:items-end gap-1.5">
+          <label className="inline-flex items-center gap-2 h-10 px-4 rounded-[var(--radius-s)] border border-white/30 bg-white/10 backdrop-blur-sm text-white text-[13px] font-semibold cursor-pointer hover:bg-white/20 focus-within:outline focus-within:outline-2 focus-within:outline-white">
+            <ImagePlus size={15} aria-hidden />
+            {vue ? "Changer la photo" : "Ajouter une photo"}
+            <input
+              type="file"
+              name={jetons ? undefined : name}
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                setChoisie(f ? URL.createObjectURL(f) : null);
+                setFichiers(f ? [f] : []);
+                if (f) setRetiree(false);
+              }}
+            />
+          </label>
+          <JetonsEnvoyes name={name} jetons={jetons} />
+          {choisie ? (
+            <span className="text-[12px] text-white/80">
+              Enregistrez pour garder la nouvelle photo.
+            </span>
+          ) : retirer && apercu ? (
+            <label className="flex items-center gap-1.5 text-[12px] text-white/75 cursor-pointer">
+              <input
+                type="checkbox"
+                name={retirer}
+                value="1"
+                checked={retiree}
+                onChange={(e) => setRetiree(e.target.checked)}
+                className="accent-white"
+              />
+              Retirer la photo
+            </label>
+          ) : null}
+        </div>
+      </div>
+    );
 
   return (
     <div>
