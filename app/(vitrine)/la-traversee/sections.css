@@ -1901,3 +1901,127 @@
     transition: none;
   }
 }
+
+/* Fenêtre « Contactez-nous » pour réserver une table */
+.marque .page-traversee .contact-fenetre {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--texte);
+  box-shadow: 0 30px 70px -20px rgba(15, 29, 44, 0.55);
+}
+.marque .page-traversee .contact-fenetre::backdrop {
+  background: rgba(15, 29, 44, 0.55);
+  backdrop-filter: blur(3px);
+}
+.marque .page-traversee .contact-fenetre[open] {
+  animation: contact-entree 0.22s var(--elan);
+}
+@keyframes contact-entree {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.marque .page-traversee .contact-boite {
+  position: relative;
+  padding: 28px 24px 24px;
+  border-top: 4px solid transparent;
+  border-image: var(--fil) 1;
+}
+.marque .page-traversee .contact-fermer {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brume);
+  color: var(--texte);
+  cursor: pointer;
+}
+.marque .page-traversee .contact-fermer:hover {
+  background: var(--trait);
+}
+.marque .page-traversee .contact-boite .contact-sur {
+  margin: 0;
+  font: 700 12px/1.2 var(--corps);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rouge);
+}
+.marque .page-traversee .contact-boite h3 {
+  margin: 6px 48px 4px 0;
+  font: 800 24px/1.2 var(--titre);
+  color: var(--texte);
+}
+.marque .page-traversee .contact-boite .contact-intro {
+  margin: 0 0 18px;
+  font: 400 15px/1.5 var(--corps);
+  color: var(--doux);
+}
+.marque .page-traversee .contact-choix {
+  display: grid;
+  gap: 10px;
+}
+.marque .page-traversee .contact-ligne {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  color: var(--texte);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+.marque .page-traversee .contact-ligne:hover,
+.marque .page-traversee .contact-ligne:focus-visible {
+  border-color: var(--texte);
+  background: var(--brume);
+  transform: translateY(-1px);
+}
+.marque .page-traversee .contact-logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 4px 8px rgba(15, 29, 44, 0.18));
+}
+.marque .page-traversee .contact-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.marque .page-traversee .contact-texte {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.marque .page-traversee .contact-texte strong {
+  font: 700 16px/1.25 var(--corps);
+}
+.marque .page-traversee .contact-texte small {
+  font: 400 14px/1.35 var(--corps);
+  color: var(--doux);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marque .page-traversee .contact-fenetre[open] {
+    animation: none;
+  }
+  .marque .page-traversee .contact-ligne {
+    transition: none;
+  }
+}

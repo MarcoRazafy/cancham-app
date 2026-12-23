@@ -1,10 +1,10 @@
 import { equivalentCad } from "@/lib/devises";
 import Image from "next/image";
 import { COORDONNEES } from "@/lib/coordonnees";
+import { ContactTable } from "@/components/public/traversee/ContactTable";
 import { fmtMoney } from "@/lib/format";
 import {
   EVENEMENT,
-  LIENS,
   offreTable,
   BOUTON_FERME,
   phrasePlaces,
@@ -144,9 +144,7 @@ export function Billet({
                   </span>
                 </li>
               </ul>
-              <a className="btn btn-nuit" href={LIENS.table}>
-                Réserver une table →
-              </a>
+              <ContactTable />
             </div>
           </div>
         </div>
