@@ -7,7 +7,6 @@ const CARTES = [
     alt: "Participants à l’accueil d’un événement CanCham",
     etiquette: "Forum",
     ton: "t-rouge",
-    heure: "9 h 00 – 10 h 00",
     titre: "Forum entreprises et entrepreneurs",
     texte: "Optimiser la productivité d’une entreprise à l’ère du numérique.",
   },
@@ -16,7 +15,6 @@ const CARTES = [
     alt: "Intervenante au micro lors d’une rencontre CanCham",
     etiquette: "Conférence",
     ton: "t-bleu",
-    heure: "10 h 30 – 11 h 30",
     titre: "Écosystème de financement",
     texte: "Subventions, prêt bancaire, investissements.",
   },
@@ -25,7 +23,6 @@ const CARTES = [
     alt: "Deux participantes échangent lors d’un événement CanCham",
     etiquette: "Canada",
     ton: "t-bleu",
-    heure: "14 h 00 – 16 h 00",
     titre: "Cap sur le Canada",
     texte: "Entreprendre, immigrer, travailler et étudier au Canada.",
   },
@@ -76,7 +73,6 @@ export function Programme() {
                 <span className={`tagc ${c.ton}`}>{c.etiquette}</span>
               </div>
               <div className="corps">
-                <span className={`pill ${c.ton}`}>{c.heure}</span>
                 <h3>{c.titre}</h3>
                 <p>{c.texte}</p>
               </div>
@@ -93,7 +89,6 @@ export function Programme() {
               <span className="tagc t-rouge">Événement phare</span>
             </div>
             <div className="corps">
-              <span className="pill">Dès 19 h 00</span>
               <h3>
                 Gala du 10<sup>e</sup> anniversaire
               </h3>
