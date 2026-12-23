@@ -5,6 +5,10 @@ import { prisma } from "@/lib/db";
 import { lireDoc, sansBalise, TYPES_SECTION, type Section } from "@/lib/lettre-blocs";
 import { FORMULES, fmtMontant, type FormuleId } from "@/lib/membership";
 import { chaine, choix, extrait, jour, n, nombre, objet, t, type Outil } from "@/lib/agent/outils-commun";
+import { libelleFormule } from "@/lib/membership";
+import { getFinancesAnnee, getRepartitionFormules, getRepartitionPays } from "@/lib/queries-admin";
+import { getTendances } from "@/lib/tendances-admin";
+import { chercherFiches } from "@/lib/agent/guide-plateforme";
 import { LECTURES_COMPTA } from "@/lib/agent/outils-compta";
 import { LECTURES_EVENEMENTS } from "@/lib/agent/outils-evenements";
 import { LECTURES_GESTION } from "@/lib/agent/outils-gestion";
@@ -42,7 +46,38 @@ const jourDe = (v: unknown) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
+/** Chiffres affichés par le tableau de bord : pays, formules, finances et courbes. */
+export async function chiffresTableauDeBord() {
+  const [pays, formules, finances, tendances] = await Promise.all([
+    getRepartitionPays(), getRepartitionFormules(), getFinancesAnnee(new Date().getFullYear()), getTendances(),
+  ]);
+  const adherents = pays.madagascar + pays.canada + pays.autres;
+  const part = (x: number) => (adherents ? `${Math.round((x / adherents) * 100)} %` : "0 %");
+  const { mois, ...series } = tendances.annee;
+  return {
+    membres_par_pays: { adherents_hors_candidatures: adherents, madagascar: `${pays.madagascar} (${part(pays.madagascar)})`, canada: `${pays.canada} (${part(pays.canada)})`, autres_pays: `${pays.autres} (${part(pays.autres)})` },
+    repartition_des_adherents: formules.map((f) => ({ formule: libelleFormule(f.formule), membres: f.n })),
+    finances_de_l_annee: {
+      encaisse: [fmtMontant(finances.encaisse.MGA, "MGA"), fmtMontant(finances.encaisse.CAD, "CAD")],
+      a_encaisser: [fmtMontant(finances.aEncaisser.MGA, "MGA"), fmtMontant(finances.aEncaisser.CAD, "CAD")],
+      factures: finances.factures,
+      factures_en_attente: finances.enAttente,
+    },
+    encaissements_6_mois: tendances.encaissements.mois.map((m, i) => ({ mois: m.libelle, montant: fmtMontant(tendances.encaissements.valeurs[i] ?? 0, "MGA") })),
+    tendance_12_mois: mois.map((m, i) => ({ mois: m.libelle, inscriptions_evenements: series.inscriptions[i] ?? 0, demandes_adhesion: series.demandes[i] ?? 0, nouveaux_membres: series.membres[i] ?? 0 })),
+  };
+}
+
 export const LECTURES_PLUS: Outil[] = [
+  {
+    nom: "guide_page",
+    description: "Le détail d’une page de la plateforme (back-office ou espace membre) : ses sections, onglets, boutons et ce qu’on y fait. Donne l’adresse (/admin/rendez-vous) ou le nom de la page (Tags, Journal des e-mails…).",
+    schema: objet({ page: chaine("Adresse ou nom de la page") }),
+    lire: async (e) => {
+      const fiches = chercherFiches(t(e.page));
+      return fiches.length ? fiches.map((f) => ({ page: f.nom, adresse: f.chemins[0], detail: f.detail })) : { erreur: "Aucune page ne correspond : regarde la liste des pages dans tes consignes." };
+    },
+  },
   ...LECTURES_EVENEMENTS,
   ...LECTURES_GESTION,
   ...LECTURES_COMPTA,

@@ -10,7 +10,7 @@ import { docDepuisTexte, sansBalise } from "@/lib/lettre-blocs";
 import { FORMULES, fmtMontant } from "@/lib/membership";
 import { ACTIONS_PLUS, decrireSections, DEVISE, devise, ecrireAuMembre, INTERVENANTS, montant, PROGRAMME, RESEAUX_CANCHAM, SECTION, sectionsDepuis } from "@/lib/agent/outils-actions";
 import { appeler, chaine, definition, jour, liste, n, nombre, objet, t, type Entree, type ResultatAction } from "@/lib/agent/outils-commun";
-import { LECTURES_PLUS, RECHERCHES_PLUS, rechercherPlus } from "@/lib/agent/outils-lectures";
+import { chiffresTableauDeBord, LECTURES_PLUS, RECHERCHES_PLUS, rechercherPlus } from "@/lib/agent/outils-lectures";
 
 export type { ResultatAction } from "@/lib/agent/outils-commun";
 
@@ -22,7 +22,7 @@ const BILLETS = {
 };
 
 const LECTURES: Anthropic.Beta.BetaTool[] = [
-  { name: "tableau_de_bord", description: "Chiffres clés de la Chambre : membres par statut, factures à encaisser et en retard, prochains événements.", input_schema: objet({}), strict: true },
+  { name: "tableau_de_bord", description: "Les chiffres du tableau de bord : membres par situation et par pays (Madagascar, Canada, autres), répartition des adhérents par formule, finances de l’année, factures à encaisser et en retard, encaissements des 6 derniers mois, tendance des 12 derniers mois, prochains événements.", input_schema: objet({}), strict: true },
   {
     name: "rechercher",
     description: "Cherche par mot des membres, événements, factures, candidatures (demandes d’adhésion), contacts (personnes), newsletters, conversations de la messagerie ou offres. Texte vide = les plus récents.",
@@ -98,6 +98,7 @@ export async function executerLecture(nom: string, e: Entree): Promise<unknown> 
       factures_a_encaisser: aEncaisser.map((d) => ({ nombre: d._count._all, total: fmtMontant(d._sum.montant ?? 0, d.devise) })),
       factures_en_retard: enRetard,
       prochains_evenements: prochains.map((p) => ({ id: p.id, titre: p.titre, date: jour(p.date), inscrits: p._count.participants, places: p.cap })),
+      ...(await chiffresTableauDeBord()),
     };
   }
   if (nom === "rechercher") {

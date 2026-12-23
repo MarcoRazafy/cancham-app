@@ -66,6 +66,22 @@ async function lireHistorique<T>(suite = ""): Promise<T> {
   return (await rep.json()) as T;
 }
 
+/** Ce que l’équipe voit dans la page : titres, onglets, boutons, colonnes et libellés, sans le contenu des cellules. */
+function lireEcran(): string {
+  const racine = document.querySelector("main");
+  if (!racine) return "";
+  const vus = new Set<string>();
+  const morceaux: string[] = [];
+  racine.querySelectorAll("h1, h2, h3, h4, [role=tab], th, label, legend, summary, button, [aria-current=page]").forEach((el) => {
+    if (el.closest("[data-agent-ia]") || el.getClientRects().length === 0) return;
+    const texte = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+    if (texte.length < 2 || texte.length > 80 || vus.has(texte)) return;
+    vus.add(texte);
+    morceaux.push(/^H[1-4]$/.test(el.tagName) ? `[${texte}]` : texte);
+  });
+  return morceaux.join(" | ").slice(0, 3000);
+}
+
 const CLE_POSITION = "assistant-position";
 const MARGE = 8;
 
@@ -208,7 +224,7 @@ export function AgentIA({ iaActive, prenom, lectureSeule = false }: { iaActive: 
       const rep = await fetch("/api/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...corps, page: `${location.pathname}${location.search}` }),
+        body: JSON.stringify({ ...corps, page: `${location.pathname}${location.search}`, ecran: lireEcran() }),
         signal: controle.signal,
       });
       const r = (await rep.json().catch(() => ({}))) as ReponseAgent;
@@ -340,6 +356,7 @@ export function AgentIA({ iaActive, prenom, lectureSeule = false }: { iaActive: 
     <>
       <button
         type="button"
+        data-agent-ia
         aria-label={ouvert ? "Fermer l’assistant IA" : "Assistant IA"}
         aria-expanded={ouvert}
         title="Assistant IA · glisser pour déplacer"
@@ -392,6 +409,7 @@ export function AgentIA({ iaActive, prenom, lectureSeule = false }: { iaActive: 
       {ouvert ? (
         <div
           role="dialog"
+          data-agent-ia
           aria-label="Assistant IA"
           className={`print:hidden fixed z-[61] flex bg-surface text-ink overflow-hidden ${
             plein

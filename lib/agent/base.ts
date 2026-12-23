@@ -73,6 +73,9 @@ const PAGES: [RegExp, string][] = [
 const FAUX_ID = new Set(["nouveau", "nouvelle", "statistiques", "export", "export-seuls"]);
 
 /** Adresse de la page ouverte, si elle est bien une page du back-office. */
+/** Le texte d’écran envoyé par le navigateur, nettoyé et borné. */
+export const ecranSur = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 3000) : "");
+
 export const pageSure = (page: unknown) => (typeof page === "string" && /^\/admin[\w\-/?=&%.]{0,200}$/.test(page) ? page : null);
 
 /** Ce que l’équipe a sous les yeux, pour que « ce membre » ou « cet événement » ait un sens. */
