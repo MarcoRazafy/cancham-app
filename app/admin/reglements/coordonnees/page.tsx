@@ -27,8 +27,8 @@ export default async function CoordonneesPaiement() {
         }
       />
 
-      <form action={enregistrerCoordonneesPaiement} className="grid gap-4">
-        <Card className="grid gap-4 p-6">
+      <form action={enregistrerCoordonneesPaiement} className="grid grid-cols-1 gap-4">
+        <Card className="grid grid-cols-1 gap-4 p-6">
           <h2 className="m-0 text-[15.5px] font-semibold">Compte bancaire</h2>
           <Field
             label="Titulaire du compte"
@@ -67,7 +67,7 @@ export default async function CoordonneesPaiement() {
           </div>
         </Card>
 
-        <Card className="grid gap-4 p-6">
+        <Card className="grid grid-cols-1 gap-4 p-6">
           <h2 className="m-0 text-[15.5px] font-semibold">
             Portefeuilles mobiles
           </h2>
@@ -96,7 +96,7 @@ export default async function CoordonneesPaiement() {
           </div>
         </Card>
 
-        <Card className="grid gap-4 p-6">
+        <Card className="grid grid-cols-1 gap-4 p-6">
           <h2 className="m-0 text-[15.5px] font-semibold">
             Espèces et plateformes
           </h2>

@@ -5,7 +5,7 @@ import { MODES, ORDRE_MODES, type ModeReglement } from "@/lib/modes-reglement";
 export function GrilleMoyens({
   modes,
   bientot = [],
-  colonnes = "sm:grid-cols-2 lg:grid-cols-4",
+  colonnes = "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",
 }: {
   modes: ModeReglement[];
   bientot?: ModeReglement[];

@@ -222,7 +222,7 @@ function FicheEntreprise({
           Contact principal
         </h4>
         {c ? (
-          <dl className="m-0 grid gap-2 text-[13.4px]">
+          <dl className="m-0 grid grid-cols-1 gap-2 text-[13.4px]">
             <div className="flex items-center gap-2.5">
               <dt className="sr-only">Nom</dt>
               <User size={15} className="shrink-0 text-muted" aria-hidden />

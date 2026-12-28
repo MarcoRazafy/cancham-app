@@ -16,7 +16,7 @@ export default async function Desabonnement({
       data: { desabonneLe: new Date() },
     });
   return (
-    <main className="min-h-screen grid place-items-center p-6 bg-surface-2">
+    <main className="min-h-screen grid grid-cols-1 place-items-center p-6 bg-surface-2">
       <div className="max-w-[440px] rounded-[var(--radius-l)] border border-line bg-surface p-8 text-center">
         <h1 className="text-[22px] m-0 mb-2">
           {ok ? "Vous êtes désabonné(e)" : "Lien invalide"}

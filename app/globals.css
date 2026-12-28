@@ -90,6 +90,13 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   margin: 0;
+  /* Un mot plus long que la ligne (courriel, URL, nom collé) se coupe au lieu de déborder ; les autres restent entiers. */
+  overflow-wrap: break-word;
+}
+
+/* Les tableaux défilent dans leur cadre : leurs colonnes gardent des mots entiers. */
+table {
+  overflow-wrap: normal;
 }
 
 h1,
@@ -1093,7 +1100,7 @@ html:has(.espace-admin) {
   font-size: 16px;
   line-height: 1.7;
   color: var(--text);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .texte-riche p,
 .texte-riche ul,

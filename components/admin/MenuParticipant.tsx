@@ -67,7 +67,7 @@ export function MenuParticipant({
       <Modal title={nom} ouvert={fenetre === "menu"} onFermer={fermeture("menu")}>
         {() => (
           <ModalBody>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               {qr ? (
                 <Choix icone={<QrCode size={16} />} onClick={() => setFenetre("qr")}>
                   Voir le QR code

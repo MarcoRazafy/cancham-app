@@ -67,7 +67,7 @@ export function Compteur({
       }`}
     >
       <span className={`tuile tuile-sm ${TEINTES[teinte].tuile}`}>{icone}</span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 wrap-normal">
         <span className="block text-[13px] text-muted">{libelle}</span>
         <span className="titre block text-[28px] leading-tight text-ink tabular-nums mt-0.5">
           {valeur}

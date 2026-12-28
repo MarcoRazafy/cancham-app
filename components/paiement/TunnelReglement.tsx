@@ -45,7 +45,7 @@ export function TunnelReglement({
         </h2>
         <p className="m-0 mt-1.5 text-[13.4px] text-muted">{objet}</p>
 
-        <div className="mt-5 grid gap-2.5">
+        <div className="mt-5 grid grid-cols-1 gap-2.5">
           {mode === "virement" ? (
             <>
               <Copiable

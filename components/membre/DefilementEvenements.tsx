@@ -39,7 +39,7 @@ export function DefilementEvenements({
       onFocus={() => setPause(true)}
       onBlur={() => setPause(false)}
     >
-      <div className="grid">
+      <div className="grid grid-cols-1">
         {diapos.map((d, i) => (
           <div
             key={i}

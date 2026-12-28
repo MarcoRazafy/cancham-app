@@ -817,7 +817,7 @@ function ChampBesoins({ initial }: { initial: string }) {
       <div className="flex flex-col gap-2">
         {lignes.map((l, i) => (
           <div key={l.id} className="flex items-start gap-2">
-            <div className="grid min-w-0 flex-1">
+            <div className="grid grid-cols-1 min-w-0 flex-1">
               <div
                 aria-hidden
                 className={`${INPUT} invisible whitespace-pre-wrap break-words [grid-area:1/1]`}

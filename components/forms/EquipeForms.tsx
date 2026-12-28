@@ -62,7 +62,7 @@ function ChoixNiveau({
       <legend className="text-[12.8px] font-semibold text-ink mb-1.5 p-0">
         Rôle
       </legend>
-      <div className={`grid gap-2.5 ${colonne ? "" : "sm:grid-cols-2"}`}>
+      <div className={`grid grid-cols-1 gap-2.5 ${colonne ? "" : "sm:grid-cols-2"}`}>
         {(["administrateur", "manager"] as const).map((n) => (
           <label
             key={n}
@@ -104,7 +104,7 @@ export function FormulaireNouvelEquipier({
       onSubmit={() => onEnvoye && setTimeout(onEnvoye, 0)}
       className="flex flex-col gap-4"
     >
-      <div className={`grid gap-4 ${colonne ? "" : "sm:grid-cols-2"}`}>
+      <div className={`grid grid-cols-1 gap-4 ${colonne ? "" : "sm:grid-cols-2"}`}>
         <Field label="Adresse e-mail">
           <input
             type="email"

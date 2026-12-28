@@ -83,7 +83,7 @@ export function MenuRessource({
         <>
           <ModalBody>
             <p className="m-0 text-[13.4px] text-muted">{titre}</p>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <Choix
                 icone={<Copy size={16} />}
                 titre="Copier"
