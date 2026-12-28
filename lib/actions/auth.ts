@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { fermerSession, ouvrirSession, verifier } from "@/lib/auth";
+import { fermerSession, ouvrirSession, SANS_ACCES, verifier } from "@/lib/auth";
 import { minutes, oublier, origineAppelante, tentative } from "@/lib/limite";
 
 const texte = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -14,7 +14,6 @@ const FENETRE = 15 * 60 * 1000;
 const ACCUEIL: Record<string, string> = {
   membre: "/membre",
   admin: "/admin",
-  visiteur: "/membre/profil",
 };
 
 function echec(message: string, email: string, suite = ""): never {
@@ -70,6 +69,13 @@ export async function connexion(formData: FormData) {
 
   if (!u || !verifier(motDePasse, u.motDePasse)) {
     echec("Adresse ou mot de passe incorrect.", email, suite);
+  }
+
+  // Un compte « visiteur » (ex. ancien membre de l’équipe sans fiche membre) n’a aucun espace :
+  // lui ouvrir une session le ferait tourner entre /auth et /membre.
+  if (u.role === "visiteur") {
+    oublier(`connexion:${origine}:${email}`);
+    echec(SANS_ACCES, email);
   }
 
   if (u.role === "membre" && u.member?.statut === "refusee") {

@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { lireSession, NOM_COOKIE, sessionPerimee } from "@/lib/auth";
+import {
+  lireSession,
+  NOM_COOKIE,
+  SANS_ACCES,
+  sessionPerimee,
+} from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isAccessLocked, PAGES_TOUJOURS_OUVERTES } from "@/lib/membership";
 
@@ -37,7 +42,6 @@ function versDomainePrincipal(request: NextRequest): NextResponse | null {
 const ACCUEIL: Record<string, string> = {
   membre: "/membre",
   admin: "/admin",
-  visiteur: CONNEXION,
 };
 
 export default async function proxy(request: NextRequest) {
@@ -78,6 +82,13 @@ export default async function proxy(request: NextRequest) {
     return vers("/admin/rendez-vous", {
       msg: "Ce lien ouvre la prise de rendez-vous des membres : il fonctionne pour un membre connecté.",
     });
+  }
+  // Session d’un compte devenu « visiteur » (retiré de l’équipe, sans fiche membre) :
+  // on la ferme, sinon /auth et l’espace se renverraient la personne sans fin.
+  if (user.role === "visiteur") {
+    const reponse = vers(CONNEXION, { erreur: SANS_ACCES });
+    reponse.cookies.delete(NOM_COOKIE);
+    return reponse;
   }
   if (user.role !== espace) return vers(ACCUEIL[user.role] ?? CONNEXION);
 

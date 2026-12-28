@@ -30,7 +30,7 @@ export default async function ConnexionPage({
   const enAttente = attente === "1" && !erreur;
 
   const connecte = await utilisateurConnecte();
-  if (connecte && !enAttente) {
+  if (connecte && connecte.role !== "visiteur" && !enAttente) {
     redirect(connecte.role === "admin" ? "/admin" : "/membre");
   }
 

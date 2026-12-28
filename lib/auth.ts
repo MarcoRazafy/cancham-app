@@ -81,3 +81,7 @@ export function lireSession(jeton: string | undefined): Session | null {
 }
 
 export const NOM_COOKIE = COOKIE;
+
+/** Message montré à un compte « visiteur » : il n’a aucun espace sur la plateforme. */
+export const SANS_ACCES =
+  "Ce compte n’a plus accès à la plateforme. Écrivez à la chambre si vous pensez qu’il s’agit d’une erreur.";

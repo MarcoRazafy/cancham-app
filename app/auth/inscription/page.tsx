@@ -17,7 +17,8 @@ import { utilisateurConnecte } from "@/lib/session";
 
 export default async function InscriptionPage() {
   const connecte = await utilisateurConnecte();
-  if (connecte) redirect(connecte.role === "admin" ? "/admin" : "/membre");
+  if (connecte && connecte.role !== "visiteur")
+    redirect(connecte.role === "admin" ? "/admin" : "/membre");
 
   return (
     <CadreAuth
