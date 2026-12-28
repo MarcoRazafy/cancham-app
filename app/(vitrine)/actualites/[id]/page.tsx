@@ -161,7 +161,7 @@ export default async function ActualitePubliquePage({
                 Les avantages que les adhérents de la chambre se réservent entre
                 eux.
               </p>
-              <div className="grid gap-4 mt-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 mt-5 sm:grid-cols-2">
                 {offres.map((o) => (
                   <CarteOffre key={o.id} offre={o} />
                 ))}
@@ -179,7 +179,7 @@ export default async function ActualitePubliquePage({
         {autres.length ? (
           <section className="scene mt-14">
             <h2 className={`${TITRE_BLOC} reveler`}>À lire aussi</h2>
-            <div className="grid gap-5 mt-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 mt-6 md:grid-cols-2 lg:grid-cols-3">
               {autres.map((r, i) => (
                 <CarteActualite
                   key={r.id}

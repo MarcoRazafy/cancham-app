@@ -36,7 +36,7 @@ export function FactureDocument({ facture: f }: { facture: FactureDetaillee }) {
           </div>
         </header>
 
-        <div className="grid gap-8 sm:grid-cols-2 mt-10">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 mt-10">
           <div>
             <div className="surtitre text-[#8797a6] mb-2">Émetteur</div>
             <div className="font-bold text-[14.5px]">

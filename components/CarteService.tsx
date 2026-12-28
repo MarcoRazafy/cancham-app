@@ -88,7 +88,7 @@ export function CarteService({
         className="m-auto w-[min(1280px,95vw)] max-h-[94vh] p-0 rounded-[var(--radius-l)] border-0 bg-surface text-ink shadow-2xl backdrop:bg-[#0f1d2c]/70 backdrop:backdrop-blur-sm"
       >
         {ouverte ? (
-          <div className="grid md:grid-cols-[1.35fr_1fr]">
+          <div className="grid grid-cols-1 md:grid-cols-[1.35fr_1fr]">
             <div className="bg-surface-2 p-6 flex flex-col gap-3.5">
               <div className="relative aspect-[4/3] rounded-[var(--radius-m)] overflow-hidden">
                 {photos[courante] ? (

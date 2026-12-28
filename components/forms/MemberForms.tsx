@@ -98,7 +98,7 @@ export function AddMemberButton() {
                 className={INPUT}
               />
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Secteur d’activité">
                 <select name="secteur" defaultValue="" className={INPUT}>
                   <OptionsSecteurs />
@@ -113,7 +113,7 @@ export function AddMemberButton() {
                 />
               </Field>
             </div>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Représentant / contact clé">
                 <input
                   type="text"
@@ -131,7 +131,7 @@ export function AddMemberButton() {
                 />
               </Field>
             </div>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field
                 label="Courriel"
                 hint="Son accès lui sera envoyé ici, par « Envoyer l’accès »."
@@ -267,7 +267,7 @@ export function RegisterPaymentButton({
                 <option>Chèque</option>
               </select>
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field
                 label={`Montant (${devise === "CAD" ? "dollars canadiens" : "Ariary"})`}
                 hint={`${libelleFormule(formule)} : ${fmtMontant(montant, devise)} par an`}
@@ -626,7 +626,7 @@ export function EditProfileButton({
                 className={INPUT}
               />
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
               <Field label="Secteur d’activité">
                 <select name="secteur" defaultValue={secteur} className={INPUT}>
                   <OptionsSecteurs actuel={secteur} />
@@ -703,7 +703,7 @@ export function EditProfileButton({
                 className={INPUT}
               />
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <ChampImage
                 name="cover"
                 label="Photo de couverture"
@@ -892,7 +892,7 @@ export function AddContactButton({
                 className={INPUT}
               />
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field
                 label="Courriel"
                 hint="Il recevra un lien pour choisir son mot de passe."
@@ -1108,7 +1108,7 @@ export function EditContactButton({
                 </Field>
               </div>
             </div>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Courriel">
                 <input
                   type="email"

@@ -92,7 +92,7 @@ export function OngletRemise({
   const retour = lienCompta("/admin/comptabilite/rapports", annee, { mois });
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start">
       <Panneau
         titre="Dossier du mois"
         sousTitre="Opérations complètes et comptes rapprochés avant la remise"

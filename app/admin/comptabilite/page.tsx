@@ -98,7 +98,7 @@ export default async function TableauComptable({
       />
 
       {ops.length ? (
-        <div className="cascade grid gap-4 mb-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="cascade grid grid-cols-1 gap-4 mb-6 sm:grid-cols-2 xl:grid-cols-4">
           <Compteur
             icone={<Landmark size={22} />}
             teinte="bleu"

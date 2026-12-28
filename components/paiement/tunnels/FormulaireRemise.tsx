@@ -57,7 +57,7 @@ export function FormulaireRemise({
         <legend className="mb-1.5 text-[14px] font-semibold text-ink">
           Où ?
         </legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className={CARTE}>
             <input
               type="radio"
@@ -114,7 +114,7 @@ export function FormulaireRemise({
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label
             htmlFor="jour-remise"

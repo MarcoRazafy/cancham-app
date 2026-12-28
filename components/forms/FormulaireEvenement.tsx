@@ -202,7 +202,7 @@ export function FormulaireEvenement({
                   key={e.cle}
                   className="border border-line rounded-[var(--radius-m)] p-3.5 bg-surface-2"
                 >
-                  <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] items-end">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[120px_1fr_auto] items-end">
                     <Field label="Heure">
                       <input
                         name="etapeHeure"
@@ -324,7 +324,7 @@ export function FormulaireEvenement({
                         </BoutonIcone>
                       </div>
                     </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <Field label="Nom">
                         <input
                           name="intervenantNom"

@@ -35,7 +35,7 @@ export function TunnelMvola(p: PropsTunnel) {
   return (
     <div
       style={couleurs(p.mode)}
-      className="grid overflow-hidden rounded-[var(--radius-l)] border border-line bg-surface lg:grid-cols-[minmax(0,400px)_1fr]"
+      className="grid grid-cols-1 overflow-hidden rounded-[var(--radius-l)] border border-line bg-surface lg:grid-cols-[minmax(0,400px)_1fr]"
     >
       <aside className="bg-[var(--pf-fond)] p-7 text-[var(--pf-encre)]">
         <div className="flex items-center gap-4">

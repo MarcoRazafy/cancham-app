@@ -112,7 +112,7 @@ export default async function AdminEvenements({
       />
 
       {liste.length ? (
-        <div className="cascade grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="cascade grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {liste.map((e) => {
             const d = parseISO(e.date);
             const complet = e.inscrits >= e.cap;

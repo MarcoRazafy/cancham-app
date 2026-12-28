@@ -179,7 +179,7 @@ function Personne({
 }) {
   const champs = (
     <>
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <Field label="Nom et prénom" hint={hint}>
           <input
             type="text"
@@ -204,7 +204,7 @@ function Personne({
         </Field>
       </div>
       {facultatif ? (
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Téléphone (facultatif)">
             <input
               type="tel"

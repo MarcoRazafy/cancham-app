@@ -207,7 +207,7 @@ export async function RessourcesPage({
             />
           </Card>
         ) : list.length ? (
-          <div className="cascade grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="cascade grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {list.map((r) => (
               <ResourceCard
                 key={r.id}

@@ -197,7 +197,7 @@ export default async function ProfilPage({
       contenu={
         factures ? (
           <>
-            <div className="grid gap-4 mb-[22px] md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 mb-[22px] md:grid-cols-2 xl:grid-cols-4">
               <Stat
                 k="Formule"
                 v={

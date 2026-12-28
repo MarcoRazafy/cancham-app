@@ -41,7 +41,7 @@ export default async function AdminServices() {
       <h2 className="text-[19px] m-0">{titre}</h2>
       <p className="text-[13px] text-muted m-0 mt-1 mb-4">{aide}</p>
       {items.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((s, i) => (
             <ServiceCard
               key={s.id}
@@ -102,7 +102,7 @@ export default async function AdminServices() {
         actions={<ServiceFormButton rendezvous={rendezvous} />}
       />
 
-      <div className="grid gap-4 mb-7 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 mb-7 sm:grid-cols-3">
         <Compteur
           icone={<Briefcase size={22} />}
           teinte="bleu"

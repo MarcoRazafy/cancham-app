@@ -411,7 +411,7 @@ export function EditeurPage({
           e.preventDefault();
         }
       }}
-      className="grid items-start gap-5 lg:grid-cols-[292px_minmax(0,1fr)]"
+      className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[292px_minmax(0,1fr)]"
     >
       {ressource ? (
         <input type="hidden" name="resourceId" value={ressource.id} />

@@ -196,7 +196,7 @@ export async function LectureRessourcePage({
           {parcours && (precedente || suivante) ? (
             <nav
               aria-label="Étapes voisines"
-              className="mt-4 grid gap-3 sm:grid-cols-2"
+              className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
               {precedente ? (
                 <Link

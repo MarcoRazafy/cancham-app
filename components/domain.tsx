@@ -1069,7 +1069,7 @@ export function ListeContacts({
 
   if (epure)
     return (
-      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         {contacts.map((c) => (
           <div key={c.id} className="flex gap-3 items-start min-w-0">
             <AvatarRond

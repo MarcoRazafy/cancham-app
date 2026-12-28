@@ -84,7 +84,7 @@ export default async function ReglagesCompta({
               className="m-0 p-0 border-0 min-w-0 flex flex-col gap-3.5"
             >
               <legend className="sr-only">Soldes d’ouverture</legend>
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 {etat.tresoreries.map((t) => (
                   <Field
                     key={t.id}
@@ -319,7 +319,7 @@ export default async function ReglagesCompta({
         {comptable ? (
           <form
             action={ajouterSousCompte}
-            className="mt-5 pt-4 border-t border-line grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)_auto] items-end"
+            className="mt-5 pt-4 border-t border-line grid grid-cols-1 gap-3 sm:grid-cols-[160px_minmax(0,1fr)_auto] items-end"
           >
             <input type="hidden" name="retour" value={retour} />
             <Field label="Nouveau sous-compte (6 chiffres)">

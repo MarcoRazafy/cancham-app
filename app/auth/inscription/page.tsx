@@ -44,7 +44,7 @@ export default async function InscriptionPage() {
       <form action={deposerCandidature} className="flex flex-col gap-3.5">
         <input type="hidden" name="retour" value="/auth/inscription" />
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <ChampAuth label="Nom" icone={<User size={16} />}>
             <Saisie
               avecIcone
@@ -111,7 +111,7 @@ export default async function InscriptionPage() {
           </div>
         </div>
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <ChampAuth label="Ville" icone={<MapPin size={16} />}>
             <Saisie
               avecIcone

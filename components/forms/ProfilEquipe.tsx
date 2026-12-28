@@ -61,7 +61,7 @@ export function FormulaireProfilEquipe({
       />
       <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_300px] items-start p-5 sm:p-8">
         <div className="flex flex-col gap-4 min-w-0">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Nom complet">
               <input
                 name="nom"
@@ -150,7 +150,7 @@ export function FormulaireMotDePasse({
             className={INPUT}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Nouveau mot de passe"
             hint={`${minimum} caractères au moins.`}

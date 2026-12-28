@@ -190,7 +190,7 @@ function EtapeVous({ user }: { user: Utilisateur }) {
   const [prenom, ...reste] = provisoire ? [""] : user.nom.split(" ");
   return (
     <>
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <ChampAuth label="Prénom" icone={<User size={16} />}>
           <Saisie
             avecIcone
@@ -239,7 +239,7 @@ function EtapeEntreprise({ membre }: { membre: Member }) {
         <legend className="block text-[13px] font-semibold text-ink mb-2">
           Vous adhérez en tant que
         </legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <ChoixCarte
             name="type"
             value="morale"
@@ -273,7 +273,7 @@ function EtapeEntreprise({ membre }: { membre: Member }) {
         />
       </ChampAuth>
 
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <ChampAuth label="Secteur d’activité">
           <select
             name="secteur"
@@ -295,7 +295,7 @@ function EtapeEntreprise({ membre }: { membre: Member }) {
         </ChampAuth>
       </div>
 
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <ChampAuth label="Statut juridique">
           <select
             name="statutJuridique"
@@ -489,7 +489,7 @@ function EtapeProduits({ membre }: { membre: Member }) {
           className={`${CHAMP_AUTH} px-3.5`}
         />
       </ChampAuth>
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <ChampAuth
           label="Prix indicatif (facultatif)"
           hint="En clair : « 25 000 Ar le flacon », « Sur devis »…"

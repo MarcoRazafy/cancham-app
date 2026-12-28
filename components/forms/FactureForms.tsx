@@ -99,7 +99,7 @@ export function NouvelleFactureButton({
                 </select>
               </Field>
             </div>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Date">
                 <input
                   type="date"
@@ -176,7 +176,7 @@ export function MarquerPayeeButton({
                 ? " C’est une cotisation : le membre repassera à jour."
                 : ""}
             </p>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Mode de paiement">
                 <select name="mode" className={INPUT} defaultValue="Espèces">
                   {MODES.map((m) => (

@@ -40,7 +40,7 @@ export default async function CoordonneesPaiement() {
               className={INPUT}
             />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Banque">
               <input name="banque" defaultValue={c.banque} className={INPUT} />
             </Field>
@@ -54,7 +54,7 @@ export default async function CoordonneesPaiement() {
           >
             <input name="rib" defaultValue={c.rib} className={INPUT} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label="IBAN"
               hint="Proposé au membre avec le RIB, pour un virement."
@@ -75,7 +75,7 @@ export default async function CoordonneesPaiement() {
             Utiles tant que l’encaissement automatique n’est pas branché : le
             membre envoie au numéro, puis annonce son règlement.
           </p>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="MVola">
               <input name="mvola" defaultValue={c.mvola} className={INPUT} />
             </Field>

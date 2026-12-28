@@ -214,7 +214,7 @@ export default async function EvenementAdmin({
       </Link>
 
       <Card className="p-0 overflow-hidden mb-5">
-        <div className="grid md:grid-cols-[320px_1fr]">
+        <div className="grid grid-cols-1 md:grid-cols-[320px_1fr]">
           <Partage nom={`evenement-${e.id}`}>
             <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[210px] bg-surface-2">
               {e.photo ? (

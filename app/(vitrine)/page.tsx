@@ -393,7 +393,7 @@ export default async function PublicHome() {
         className={`${CONTENEUR} w-full pt-10 pb-14 scroll-mt-[112px] ${PLEIN_ECRAN}`}
       >
         <div>
-          <div className="scene grid gap-x-10 gap-y-4 lg:grid-cols-2 lg:items-end">
+          <div className="scene grid grid-cols-1 gap-x-10 gap-y-4 lg:grid-cols-2 lg:items-end">
             <h2 className={`${TITRE_SECTION} reveler`}>
               Vous avez votre place <Saillant>chez nous.</Saillant>
             </h2>
@@ -407,7 +407,7 @@ export default async function PublicHome() {
             </p>
           </div>
 
-          <div className="scene grid gap-6 sm:grid-cols-2 mt-7">
+          <div className="scene grid grid-cols-1 gap-6 sm:grid-cols-2 mt-7">
             {PROFILS.map((p, i) => (
               <article
                 key={p.titre}
@@ -509,7 +509,7 @@ export default async function PublicHome() {
         >
           <div className={`${CONTENEUR} w-full py-16`}>
             <div className="scene">
-              <div className="grid gap-x-10 gap-y-4 lg:grid-cols-2 lg:items-end mt-2.5">
+              <div className="grid grid-cols-1 gap-x-10 gap-y-4 lg:grid-cols-2 lg:items-end mt-2.5">
                 <h2 style={retard(80)} className={`${TITRE_SECTION} reveler`}>
                   Ce qui se passe <Saillant>chez nous.</Saillant>
                 </h2>
@@ -556,7 +556,7 @@ export default async function PublicHome() {
         />
 
         <div className={`${CONTENEUR} py-16 md:py-24`}>
-          <div className="scene grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:items-start">
+          <div className="scene grid grid-cols-1 gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:items-start">
             <div>
               <h2 className={`${TITRE_SECTION} reveler xl:text-[50px]`}>
                 Celles et ceux qui portent <Saillant>la chambre.</Saillant>
@@ -621,7 +621,7 @@ export default async function PublicHome() {
             <div className="reveler surtitre text-white">
               Le bureau du Conseil
             </div>
-            <div className="mt-6 grid gap-5 min-[52rem]:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-5 min-[52rem]:grid-cols-2 xl:grid-cols-3">
               {BUREAU.map((m, i) => (
                 <CarteElu
                   key={m.nom}

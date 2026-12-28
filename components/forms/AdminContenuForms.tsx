@@ -306,7 +306,7 @@ export function OffreButton({
               <legend className="mb-1.5 block p-0 text-[12.3px] font-semibold text-muted">
                 Où afficher l’offre
               </legend>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {(Object.keys(EMPLACEMENTS_OFFRE) as EmplacementOffre[]).map(
                   (e) => (
                     <label
@@ -448,7 +448,7 @@ export function FormulaireRessource({
             className={INPUT}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Catégorie">
             <select
               name="cat"

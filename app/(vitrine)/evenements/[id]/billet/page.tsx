@@ -177,7 +177,7 @@ export default async function BilletsPublics({
               ))}
             </ul>
           ) : (
-            <div className="grid gap-6 mt-7 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 mt-7 sm:grid-cols-2">
               {billets.map((b) => (
                 <div key={b.code}>
                   <div className="mb-1 text-[14px] font-semibold text-ink">

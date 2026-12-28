@@ -32,7 +32,7 @@ export function SqueletteEnTete() {
 
 export function SqueletteCompteurs({ nombre = 4 }: { nombre?: number }) {
   return (
-    <div className="grid gap-4 mb-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 mb-5 sm:grid-cols-2 xl:grid-cols-4">
       {Array.from({ length: nombre }, (_, i) => (
         <div
           key={i}
@@ -58,7 +58,7 @@ export function SqueletteCartes({
   hauteurImage?: number;
 }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: nombre }, (_, i) => (
         <div
           key={i}

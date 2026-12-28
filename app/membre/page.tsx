@@ -210,7 +210,7 @@ export default async function VueDEnsemble() {
           </div>
 
           {offres.length ? (
-            <div className="cascade grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="cascade grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {offres.map((o) => (
                 <OfferCard key={o.id} offer={o} />
               ))}
@@ -405,7 +405,7 @@ function DiapoEvenement({
   action: ReactNode;
 }) {
   return (
-    <div className="grid sm:grid-cols-2 min-h-[250px]">
+    <div className="grid grid-cols-1 sm:grid-cols-2 min-h-[250px]">
       <Link
         href={`/membre/evenements/${e.id}`}
         className="relative min-h-[200px] overflow-hidden bg-surface-2 flex items-center justify-center group"

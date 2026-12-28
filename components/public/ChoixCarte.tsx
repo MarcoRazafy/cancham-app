@@ -61,7 +61,7 @@ export function ChoixCarte({
 export function ChoixFormules({ actuelle }: { actuelle?: FormuleId | null }) {
   return (
     <div className="@container">
-      <div className="grid gap-3 @md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         {ORDRE_FORMULES.map((f) => (
           <ChoixCarte
             key={f}

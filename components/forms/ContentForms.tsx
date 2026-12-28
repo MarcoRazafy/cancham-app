@@ -157,7 +157,7 @@ export function ServiceFormButton({
                 className={INPUT}
               />
             </Field>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Type">
                 <select
                   name="type"

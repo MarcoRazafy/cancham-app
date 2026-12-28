@@ -92,7 +92,7 @@ function ChampsPresentation({ dossier: d }: { dossier?: DossierRessource }) {
         <legend className="px-1.5 text-[12.3px] font-semibold text-muted">
           Auteur
         </legend>
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Nom" hint="Vide : le dossier n’affiche pas d’auteur.">
             <input
               name="auteurNom"

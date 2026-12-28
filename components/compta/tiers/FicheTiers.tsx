@@ -73,7 +73,7 @@ export function FicheTiers({
             <input type="hidden" name="retour" value={retour} />
             {tiers ? <input type="hidden" name="id" value={tiers.id} /> : null}
             <ModalBody>
-              <div className="grid gap-3.5 sm:grid-cols-[minmax(0,1fr)_180px]">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[minmax(0,1fr)_180px]">
                 <Field label="Nom ou raison sociale">
                   <input
                     name="nom"
@@ -106,7 +106,7 @@ export function FicheTiers({
                   className={INPUT}
                 />
               </Field>
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <Field label="NIF">
                   <input
                     name="nif"

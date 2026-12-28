@@ -84,7 +84,7 @@ export function AjouterContact({
               </select>
             </Field>
             {nouvelle ? (
-              <div className="grid gap-3.5 md:grid-cols-3 rounded-[var(--radius-m)] border border-line bg-surface-2 p-3.5">
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 rounded-[var(--radius-m)] border border-line bg-surface-2 p-3.5">
                 <div className="md:col-span-3">
                   <ChoixLogo />
                 </div>
@@ -112,7 +112,7 @@ export function AjouterContact({
                 </Field>
               </div>
             ) : null}
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               <Field label="Nom du contact">
                 <input
                   name="nom"
@@ -409,7 +409,7 @@ function Import({ fermer }: { fermer: () => void }) {
                 Les colonnes ont été devinées d’après leur titre : vérifiez-les.
                 Les tags peuvent être séparés par des virgules.
               </p>
-              <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {CHAMPS_IMPORT.map((c) => {
                   const exemple =
                     corr[c.cle] >= 0

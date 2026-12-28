@@ -134,7 +134,7 @@ export default async function EvenementPublic({
             </Agrandir>
           ) : null}
 
-          <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
             <div className="lg:col-start-1 lg:row-start-1 min-w-0">
               <span className="surtitre text-marque-rouge">{e.format}</span>
               <h1

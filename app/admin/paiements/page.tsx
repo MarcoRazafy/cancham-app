@@ -91,7 +91,7 @@ export default async function AdminPaiements({
         }
       />
 
-      <div className="grid gap-4 mb-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-2 xl:grid-cols-4">
         <Compteur
           icone={<CheckCircle2 size={22} />}
           teinte="vert"

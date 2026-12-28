@@ -187,7 +187,7 @@ export function PiedPublique() {
   return (
     <footer className="border-t border-white/10 bg-[var(--marque-nuit)] mt-auto">
       <div
-        className={`scene ${CONTENEUR} py-12 grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]`}
+        className={`scene ${CONTENEUR} py-12 grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]`}
       >
         <div className="reveler">
           <Link

@@ -67,7 +67,7 @@ export default async function CotisationsPage({
         title={<>Cotisations &amp; {<Saillant>factures</Saillant>}</>}
       />
 
-      <div className="grid gap-4 mb-6 lg:grid-cols-[1.4fr_1fr] items-start">
+      <div className="grid grid-cols-1 gap-4 mb-6 lg:grid-cols-[1.4fr_1fr] items-start">
         <Card className="p-6">
           <div className="flex items-center gap-4 flex-wrap">
             <span
@@ -107,7 +107,7 @@ export default async function CotisationsPage({
             <BlocCotisation cotisation={cotisation} modes={modes} />
           ) : null}
 
-          <div className="grid gap-4 mt-6 pt-5 border-t border-line sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 mt-6 pt-5 border-t border-line sm:grid-cols-3">
             <Donnee libelle="Membre depuis" valeur={fmtDate(m.adhesion)} />
             <Donnee
               libelle="Total réglé"

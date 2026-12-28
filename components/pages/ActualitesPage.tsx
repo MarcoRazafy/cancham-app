@@ -68,7 +68,7 @@ export async function ActualitesPage({
 
   return (
     <>
-      <div className="grid gap-7 items-start xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-7 items-start xl:grid-cols-2">
         <div className="min-w-0">
           <ViewHead title="Actualités" />
 
@@ -202,7 +202,7 @@ export async function ActualitesPage({
             {admin ? <OffreButton membres={proposants} /> : null}
           </div>
           {offers.length ? (
-            <div className="cascade grid gap-3 sm:grid-cols-2">
+            <div className="cascade grid grid-cols-1 gap-3 sm:grid-cols-2">
               {offers.map((o) => {
                 const carte = (
                   <OfferCard

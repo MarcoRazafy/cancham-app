@@ -60,7 +60,7 @@ export default async function ContactPage({
         </div>
       ) : null}
 
-      <div className="grid gap-4 items-start lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 items-start lg:grid-cols-[1.35fr_1fr]">
         <Card className="carte-filet filet-fixe filet-degrade p-6">
           <Kicker>Formulaire de contact</Kicker>
           <h2 className="mt-1.5 mb-1 text-[19px]">
@@ -75,7 +75,7 @@ export default async function ContactPage({
             action={envoyerDemandeContact}
             className="flex flex-col gap-3.5"
           >
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <label className="block">
                 <span className="block text-[12.3px] font-semibold text-muted mb-1.5">
                   Motif

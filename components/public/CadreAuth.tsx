@@ -19,7 +19,7 @@ export function CadreAuth({
   children: React.ReactNode;
 }) {
   return (
-    <div className="h-dvh overflow-hidden grid lg:grid-cols-[minmax(0,65fr)_minmax(440px,35fr)]">
+    <div className="h-dvh overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(440px,35fr)]">
       <div className="relative hidden lg:block h-full overflow-hidden bg-marque-nuit">
         <Image
           src={photo}
