@@ -30,7 +30,7 @@ export default async function AdminEquipe() {
             Qui peut faire <Saillant>quoi</Saillant>
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-[14px]">
             <thead>
               <tr className="bg-surface-2 text-[12.5px] text-muted">

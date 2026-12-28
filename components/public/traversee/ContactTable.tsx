@@ -82,7 +82,7 @@ export function ContactTable() {
   return (
     <>
       <button type="button" className="btn btn-nuit" aria-haspopup="dialog" onClick={() => fenetre.current?.showModal()}>
-        Contactez-nous · {COORDONNEES.telephone}
+        Contactez-nous · {COORDONNEES.telephone.replace(/ /g, "\u00a0")}
       </button>
       <dialog
         ref={fenetre}

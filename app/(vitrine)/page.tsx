@@ -437,7 +437,7 @@ export default async function PublicHome() {
           <div className="scene reveler flex justify-center mt-9">
             <LienAncre
               href="#newsletter"
-              className="btn-action shadow-[0_4px_24px_rgba(200,16,46,0.35)]"
+              className="btn-action max-w-full whitespace-normal! text-center leading-snug shadow-[0_4px_24px_rgba(200,16,46,0.35)]"
             >
               S’inscrire à notre newsletter <ArrowRight size={17} />
             </LienAncre>

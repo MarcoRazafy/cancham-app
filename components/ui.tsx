@@ -306,7 +306,7 @@ export function Avatar({
 
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto border border-line rounded-[var(--radius-m)] bg-surface">
+    <div className="relative overflow-x-auto border border-line rounded-[var(--radius-m)] bg-surface">
       <table className="w-full border-collapse text-[13.3px]">{children}</table>
     </div>
   );

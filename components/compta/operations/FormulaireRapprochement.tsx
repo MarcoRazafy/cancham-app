@@ -185,7 +185,7 @@ export function FormulaireRapprochement({
           <h4 className="m-0 mb-2 surtitre text-faint">
             Historique · {t.nom}
           </h4>
-          <div className="overflow-x-auto border border-line rounded-[var(--radius-m)]">
+          <div className="relative overflow-x-auto border border-line rounded-[var(--radius-m)]">
             <table className="w-full border-collapse text-[12.8px]">
               <thead>
                 <tr className="bg-surface-2">

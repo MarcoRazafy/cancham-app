@@ -17,7 +17,7 @@ export function BoutonEnvoi({
     <button
       type="submit"
       disabled={pending}
-      className={`btn-action ${pleineLargeur ? "w-full" : ""} whitespace-normal text-center leading-snug px-4 sm:px-[26px]`}
+      className={`btn-action ${pleineLargeur ? "w-full" : ""} whitespace-normal! text-center leading-snug px-4! sm:px-[26px]!`}
     >
       {pending ? (
         <LoaderCircle size={17} aria-hidden className="animate-spin shrink-0" />

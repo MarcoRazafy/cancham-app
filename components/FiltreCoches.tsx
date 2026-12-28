@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
 export type GroupeCoches = {
@@ -24,6 +24,8 @@ export function FiltreCoches({
   choisis: string[];
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  // Menu aligné à droite du bouton quand il n’a pas la place de s’ouvrir vers la droite
+  const [aDroite, setADroite] = useState(false);
   const options = groupes.flatMap((g) => g.options);
   const retenus = options.filter((o) => choisis.includes(o.valeur));
   const resume =
@@ -65,7 +67,19 @@ export function FiltreCoches({
   };
 
   return (
-    <details ref={ref} className="relative group/coches">
+    <details
+      ref={ref}
+      className="relative group/coches"
+      onToggle={(e) => {
+        const d = e.currentTarget;
+        if (!d.open) return;
+        const b = d.getBoundingClientRect();
+        const largeur = Math.min(300, window.innerWidth - 32);
+        setADroite(
+          b.left + largeur > window.innerWidth - 16 && b.right - largeur >= 16,
+        );
+      }}
+    >
       <summary
         aria-label={`${libelle} : ${resume}`}
         className={`list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 cursor-pointer select-none rounded-[var(--radius-s)] border bg-surface px-3 py-2.5 text-[13.5px] min-w-[190px] transition-colors duration-150 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 ${
@@ -82,7 +96,9 @@ export function FiltreCoches({
         />
       </summary>
 
-      <div className="absolute z-30 left-0 mt-1.5 w-[min(300px,calc(100vw-32px))] max-h-[min(420px,70vh)] overflow-y-auto rounded-[var(--radius-m)] border border-line bg-surface shadow-[var(--shadow-lg,var(--shadow))] p-1.5">
+      <div
+        className={`absolute z-30 ${aDroite ? "right-0" : "left-0"} mt-1.5 w-[min(300px,calc(100vw-32px))] max-h-[min(420px,70vh)] overflow-y-auto rounded-[var(--radius-m)] border border-line bg-surface shadow-[var(--shadow-lg,var(--shadow))] p-1.5`}
+      >
         {groupes.map((g, i) => (
           <fieldset
             key={g.famille ?? i}

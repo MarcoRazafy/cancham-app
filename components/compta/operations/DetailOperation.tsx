@@ -413,7 +413,7 @@ export function DetailOperation({
           ) : null}
         </dl>
 
-        <div className="overflow-x-auto border border-line rounded-[var(--radius-m)]">
+        <div className="relative overflow-x-auto border border-line rounded-[var(--radius-m)]">
           <table className="w-full border-collapse text-[12.8px]">
             <caption className="sr-only">Écriture en partie double</caption>
             <thead>

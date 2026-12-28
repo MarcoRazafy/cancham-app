@@ -482,7 +482,7 @@ export default async function PageOperations({
         </Card>
       ) : (
         <>
-          <Card className="hidden xl:block p-0 overflow-x-auto">
+          <Card className="relative hidden xl:block p-0 overflow-x-auto">
             <table className="w-full border-collapse text-[13.2px]">
               <thead>
                 <tr className="bg-surface-2">

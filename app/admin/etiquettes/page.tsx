@@ -104,7 +104,7 @@ export default async function AdminEtiquettes({
           }
         />
 
-        <Card className="p-0 overflow-x-auto">
+        <Card className="relative p-0 overflow-x-auto">
           <div className="px-5 pt-4 pb-3 font-semibold text-ink">
             {avec.length} entreprise{avec.length > 1 ? "s" : ""}
           </div>

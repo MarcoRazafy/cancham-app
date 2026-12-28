@@ -131,7 +131,7 @@ export function ListeTags({
       </FiltresAuto>
 
       {tags.length ? (
-        <Card className="p-0 overflow-x-auto">
+        <Card className="relative p-0 overflow-x-auto">
           <table className="w-full border-collapse text-[13.4px]">
             <thead>
               <tr className="bg-surface-2">

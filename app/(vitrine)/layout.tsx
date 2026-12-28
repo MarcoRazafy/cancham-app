@@ -12,7 +12,7 @@ export default function VitrineLayout({
   return (
     <div className="marque min-h-screen flex flex-col [@media(display-mode:standalone)]:invisible">
       <RenvoiApplication />
-      <div className="vitrine-sombre flex flex-col min-h-screen">
+      <div className="vitrine-sombre flex flex-col min-h-screen overflow-x-clip">
         <EnTetePublique />
         {children}
         <PiedPublique />

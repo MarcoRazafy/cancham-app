@@ -128,7 +128,7 @@ export function TableauEntreprises({
         )}
       </div>
 
-      <div className="bg-surface border border-line rounded-[var(--radius-m)] shadow-[var(--shadow)] overflow-x-auto">
+      <div className="bg-surface border border-line rounded-[var(--radius-m)] shadow-[var(--shadow)] relative overflow-x-auto">
         <table className="w-full border-collapse text-[13.4px]">
           <thead>
             <tr className="bg-surface-2">
